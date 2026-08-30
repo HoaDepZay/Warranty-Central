@@ -12,7 +12,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+            \App\Repositories\Contracts\PartRepositoryInterface::class,
+            \App\Repositories\Eloquent\PartRepository::class
+        );
     }
 
     /**

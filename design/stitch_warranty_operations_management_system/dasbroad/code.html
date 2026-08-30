@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dashboard - WarrantyPro</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "error-rose": "#e11d48",
+                        "secondary-container": "#d4e3ff",
+                        "primary-fixed": "#dce1ff",
+                        "on-primary": "#ffffff",
+                        "on-secondary-fixed-variant": "#39485e",
+                        "row-hover": "#f1f5f9",
+                        "on-tertiary-fixed-variant": "#6f3817",
+                        "primary": "#00236f",
+                        "inverse-surface": "#2f3035",
+                        "on-surface": "#1a1b20",
+                        "outline": "#757682",
+                        "inverse-on-surface": "#f2f0f7",
+                        "secondary-fixed-dim": "#b8c7e2",
+                        "on-error-container": "#93000a",
+                        "inverse-primary": "#b6c4ff",
+                        "surface": "#faf8ff",
+                        "success-mint": "#10b981",
+                        "surface-container-lowest": "#ffffff",
+                        "tertiary-fixed": "#ffdbcb",
+                        "error": "#ba1a1a",
+                        "on-primary-container": "#90a8ff",
+                        "tertiary-container": "#673111",
+                        "on-secondary-container": "#56657c",
+                        "warning-amber": "#f59e0b",
+                        "surface-tint": "#4059aa",
+                        "error-container": "#ffdad6",
+                        "on-secondary-fixed": "#0c1c30",
+                        "primary-container": "#1e3a8a",
+                        "on-tertiary": "#ffffff",
+                        "on-tertiary-fixed": "#341100",
+                        "tertiary-fixed-dim": "#ffb691",
+                        "surface-variant": "#e3e1e8",
+                        "on-primary-fixed-variant": "#264191",
+                        "outline-variant": "#c5c5d3",
+                        "on-surface-variant": "#444651",
+                        "surface-container-highest": "#e3e1e8",
+                        "on-primary-fixed": "#00164e",
+                        "on-secondary": "#ffffff",
+                        "tertiary": "#4b1c00",
+                        "background": "#faf8ff",
+                        "secondary-fixed": "#d4e3ff",
+                        "surface-container": "#efedf4",
+                        "surface-border": "#e2e8f0",
+                        "surface-container-high": "#e9e7ee",
+                        "primary-fixed-dim": "#b6c4ff",
+                        "on-background": "#1a1b20",
+                        "surface-bright": "#faf8ff",
+                        "secondary": "#505f76",
+                        "on-tertiary-container": "#e79a71",
+                        "on-error": "#ffffff",
+                        "surface-container-low": "#f4f3fa",
+                        "surface-dim": "#dbd9e0"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "section-gap": "48px",
+                        "margin": "32px",
+                        "topbar-height": "64px",
+                        "unit": "4px",
+                        "sidebar-width": "260px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "body-md": ["Inter"],
+                        "display": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "data-tabular": ["Inter"],
+                        "headline-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "display": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "data-tabular": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #FAF8FF; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface antialiased overflow-x-hidden min-h-screen flex">
+<!-- SideNavBar -->
+<nav class="bg-surface dark:bg-inverse-surface border-r border-surface-border dark:border-outline-variant fixed left-0 top-0 h-full w-sidebar-width hidden md:flex flex-col h-full py-6 z-50">
+<div class="px-6 mb-8 flex items-center gap-3">
+<img alt="WarrantyPro Logo" class="w-8 h-8 rounded-DEFAULT object-contain" data-alt="A highly detailed corporate logo for WarrantyPro, featuring a sleek, modern minimalist design. The logo incorporates a geometric shield and checkmark motif in deep primary navy blue (#00236f) on a pure white background. The aesthetic is clean, professional, and trustworthy, suitable for enterprise software." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfiKBKgUb2eHIMWgepJ4PdRbWm4BfS69w7NVl-bour7JtGhuWVQe5nD1QBfUIlOBnpp3e_i2x6l9UVqI_etsR-PXLfaakjIe_BhMKYydBYDisJ2t7ypr87K5vahQgMOscxDKE_BqYR6Lfd7D5541dbaihsxIJlYtZW87-6jVAdyQnL9W8a3Xa6RKVh2K96Q8Zge39djkId_BIT4Icbm8FeEvD5i4E23fRJb8A4_F4V9N5tk3js6gzj"/>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-inverse-primary">WarrantyPro</h1>
+<p class="font-label-sm text-label-sm text-secondary">Management System</p>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1 font-body-md text-body-md font-label-caps text-label-caps">
+<li>
+<a class="relative flex items-center gap-3 px-4 py-3 bg-primary/5 text-primary font-semibold border-l-4 border-primary transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                        Dashboard
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 transition-colors transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="assignment">assignment</span>
+                        Cases
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 transition-colors transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+                        Inventory
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 transition-colors transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="badge">badge</span>
+                        Employees
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 transition-colors transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+                        Settings
+                    </a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col md:ml-sidebar-width min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-md border-b border-surface-border dark:border-outline-variant fixed top-0 right-0 h-topbar-height z-40 flex items-center justify-between px-gutter w-full md:w-[calc(100%-260px)] ml-auto">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-64 hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-sm">search</span>
+<input class="w-full pl-9 pr-4 py-1.5 bg-surface-container-low border border-surface-border rounded-DEFAULT font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all" placeholder="Search cases, inventory..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant dark:text-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant dark:text-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-surface-border ml-2">
+<img alt="Administrator Profile" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate administrator in a bright, modern office setting. The individual is dressed in business casual attire, smiling subtly. The lighting is soft and natural, contributing to a clean, trustworthy, and efficient aesthetic suitable for enterprise software user profiles." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNEqE5mCme7rdzYjbXQhUL3KHLHBbTKm5VXm3S65iFdFaRCn9CYPUUlbDfjcqIMByTUeP7xyvi5xHlsU-RGaWwF9AyQJm4Q9MAhiTvdyS-91ULKIlBQOTGk--RnbdeKxO1VfdI3aO4a_wtE1dkjbaxixVIOalhI40YB-vvrr5BgIEJQ4AG4V2HaXF40FBsXZ0GlzFUAInVL6H_puL0Wp49DqCqlOS8tQysr0HUUPOHwlYU0wlN3iQ1"/>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 mt-topbar-height p-gutter md:p-margin bg-surface">
+<div class="mb-section-gap">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Overview</h2>
+<p class="font-body-md text-body-md text-secondary">Real-time metrics and system health monitoring.</p>
+</div>
+<!-- Bento Grid - High Level Metrics -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter mb-section-gap">
+<!-- Metric 1 -->
+<div class="bg-surface-container-lowest border border-surface-border rounded-lg p-6 hover:bg-row-hover transition-colors">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Total Active Cases</span>
+<div class="w-8 h-8 rounded-DEFAULT bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-sm">folder_open</span>
+</div>
+</div>
+<div class="font-display text-display text-on-surface mb-1">1,248</div>
+<div class="font-label-sm text-label-sm text-success-mint flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">trending_up</span> +5.2% this week
+                    </div>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container-lowest border border-surface-border rounded-lg p-6 hover:bg-row-hover transition-colors">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Pending Assignments</span>
+<div class="w-8 h-8 rounded-DEFAULT bg-warning-amber/10 flex items-center justify-center text-warning-amber">
+<span class="material-symbols-outlined text-sm">pending_actions</span>
+</div>
+</div>
+<div class="font-display text-display text-on-surface mb-1">84</div>
+<div class="font-label-sm text-label-sm text-secondary flex items-center gap-1">
+                        Requires scheduling
+                    </div>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container-lowest border border-error-rose/30 rounded-lg p-6 hover:bg-row-hover transition-colors relative overflow-hidden">
+<div class="absolute top-0 right-0 w-16 h-16 bg-error-rose/5 rounded-bl-full"></div>
+<div class="flex items-center justify-between mb-4 relative z-10">
+<span class="font-label-caps text-label-caps text-error-rose font-bold uppercase">Low Stock Alerts</span>
+<div class="w-8 h-8 rounded-DEFAULT bg-error-rose/10 flex items-center justify-center text-error-rose">
+<span class="material-symbols-outlined text-sm">warning</span>
+</div>
+</div>
+<div class="font-display text-display text-error-rose mb-1 relative z-10">12</div>
+<div class="font-label-sm text-label-sm text-error-rose flex items-center gap-1 relative z-10">
+<span class="material-symbols-outlined text-sm">arrow_forward</span> Review needed
+                    </div>
+</div>
+<!-- Metric 4 -->
+<div class="bg-surface-container-lowest border border-surface-border rounded-lg p-6 hover:bg-row-hover transition-colors">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Active Technicians</span>
+<div class="w-8 h-8 rounded-DEFAULT bg-success-mint/10 flex items-center justify-center text-success-mint">
+<span class="material-symbols-outlined text-sm">engineering</span>
+</div>
+</div>
+<div class="font-display text-display text-on-surface mb-1">45/52</div>
+<div class="font-label-sm text-label-sm text-secondary flex items-center gap-1">
+                        Currently in field
+                    </div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

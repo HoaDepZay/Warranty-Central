@@ -1,0 +1,90 @@
+{
+  "auth": {
+    "login": "Login",
+    "register": "Register",
+    "email": "Email Address",
+    "password": "Password",
+    "remember_me": "Remember me",
+    "forgot_password": "Forgot your password?",
+    "log_in_button": "Log in",
+    "logout": "Log Out"
+  },
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "cases": "Cases",
+    "inventory": "Inventory",
+    "employees": "Employees",
+    "settings": "Settings",
+    "system_name": "Management System"
+  },
+  "topbar": {
+    "search": "Search cases, inventory...",
+    "search_employees": "Search employees...",
+    "profile": "Profile"
+  },
+  "dashboard": {
+    "title": "Overview",
+    "subtitle": "Real-time metrics and system health monitoring.",
+    "total_cases": "Total Active Cases",
+    "cases_trend": "+5.2% this week",
+    "pending_assignments": "Pending Assignments",
+    "pending_desc": "Requires scheduling",
+    "low_stock": "Low Stock Alerts",
+    "low_stock_desc": "Review needed",
+    "active_employees": "Active Employees",
+    "employees_desc": "Total accounts in system"
+  },
+  "employee_management": {
+    "title": "Employee Management",
+    "subtitle": "Manage staff roles, access, and monitor workload distribution.",
+    "add_employee": "Add Employee",
+    "edit_employee": "Edit Employee",
+    "current_workload": "Current Workload",
+    "active_cases": "{{count}} active cases",
+    "max_capacity": "Max Capacity",
+    "manage_access": "Manage Access",
+    "assign_case": "Assign Case",
+    "delete": "Delete",
+    "no_employees": "No employees found."
+  },
+  "roles": {
+    "admin": "Admin",
+    "receptionist": "Receptionist",
+    "technician": "Technician"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "on_site": "On-site"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "update": "Update",
+    "success": "Success",
+    "error": "Error"
+  },
+  "inventory": {
+    "title": "Inventory Management",
+    "subtitle": "Manage component stock levels, requests, and activity.",
+    "export": "Export",
+    "request_stock": "Request Stock",
+    "search_placeholder": "Search SKU, Name...",
+    "table": {
+      "image": "Image",
+      "sku": "SKU",
+      "name": "Name",
+      "stock_level": "Stock Level",
+      "price": "Price",
+      "actions": "Actions"
+    },
+    "units": "units",
+    "out_of_stock_badge": "OOS",
+    "no_parts_found": "No parts found.",
+    "activity_log": "Activity Log",
+    "stock_added": "Stock Added",
+    "stock_depleted": "Stock Depleted / Used",
+    "stock_adjusted": "Stock Adjusted",
+    "no_recent_activity": "No recent activity."
+  }
+}

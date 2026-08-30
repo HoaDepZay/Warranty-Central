@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Warranty Case #TCK-8923 - Warranty Management System</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "outline": "#757682",
+                        "background": "#faf8ff",
+                        "surface": "#faf8ff",
+                        "secondary-fixed-dim": "#b8c7e2",
+                        "on-secondary-container": "#56657c",
+                        "surface-container-lowest": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2f3035",
+                        "on-tertiary-container": "#e79a71",
+                        "primary-container": "#1e3a8a",
+                        "on-primary-fixed": "#00164e",
+                        "error": "#ba1a1a",
+                        "error-container": "#ffdad6",
+                        "inverse-primary": "#b6c4ff",
+                        "warning-amber": "#f59e0b",
+                        "surface-dim": "#dbd9e0",
+                        "surface-container-low": "#f4f3fa",
+                        "secondary-container": "#d4e3ff",
+                        "on-surface-variant": "#444651",
+                        "primary-fixed-dim": "#b6c4ff",
+                        "tertiary-fixed-dim": "#ffb691",
+                        "inverse-on-surface": "#f2f0f7",
+                        "on-error": "#ffffff",
+                        "tertiary-fixed": "#ffdbcb",
+                        "surface-container": "#efedf4",
+                        "surface-bright": "#faf8ff",
+                        "on-surface": "#1a1b20",
+                        "on-primary-fixed-variant": "#264191",
+                        "surface-variant": "#e3e1e8",
+                        "primary": "#00236f",
+                        "surface-border": "#e2e8f0",
+                        "surface-container-highest": "#e3e1e8",
+                        "on-secondary-fixed": "#0c1c30",
+                        "on-tertiary": "#ffffff",
+                        "primary-fixed": "#dce1ff",
+                        "row-hover": "#f1f5f9",
+                        "on-secondary-fixed-variant": "#39485e",
+                        "on-error-container": "#93000a",
+                        "on-tertiary-fixed-variant": "#6f3817",
+                        "secondary-fixed": "#d4e3ff",
+                        "on-secondary": "#ffffff",
+                        "surface-container-high": "#e9e7ee",
+                        "secondary": "#505f76",
+                        "success-mint": "#10b981",
+                        "error-rose": "#e11d48",
+                        "tertiary": "#4b1c00",
+                        "outline-variant": "#c5c5d3",
+                        "on-tertiary-fixed": "#341100",
+                        "surface-tint": "#4059aa",
+                        "tertiary-container": "#673111",
+                        "on-primary-container": "#90a8ff",
+                        "on-background": "#1a1b20"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "sidebar-width": "260px",
+                        "unit": "4px",
+                        "topbar-height": "64px",
+                        "section-gap": "48px",
+                        "gutter": "24px",
+                        "margin": "32px"
+                    },
+                    "fontFamily": {
+                        "body-md": ["Inter"],
+                        "data-tabular": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "display": ["Inter"],
+                        "label-caps": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "data-tabular": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "display": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background font-body-md text-on-surface h-screen overflow-hidden flex">
+<!-- Side Navigation -->
+<nav class="bg-surface dark:bg-inverse-surface border-r border-surface-border dark:border-outline-variant w-[260px] h-screen fixed left-0 top-0 flex flex-col h-full py-margin px-0 transition-all duration-200 ease-in-out hidden md:flex z-50">
+<div class="px-gutter mb-margin">
+<h1 class="font-headline-lg text-headline-lg text-primary dark:text-primary-fixed-dim">WarrantyPro</h1>
+<p class="font-body-md text-body-md text-secondary">Enterprise Admin</p>
+</div>
+<div class="flex-1 overflow-y-auto">
+<a class="flex items-center px-gutter py-3 text-secondary dark:text-secondary-fixed-dim hover:bg-row-hover dark:hover:bg-on-secondary-container/10 transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+<a class="flex items-center px-gutter py-3 border-l-4 border-primary bg-primary/5 text-primary font-bold" href="#">
+<span class="material-symbols-outlined mr-3" style="font-variation-settings: 'FILL' 1;">security</span>
+<span class="font-body-md text-body-md">Warranty Claims</span>
+</a>
+<a class="flex items-center px-gutter py-3 text-secondary dark:text-secondary-fixed-dim hover:bg-row-hover dark:hover:bg-on-secondary-container/10 transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">inventory_2</span>
+<span class="font-body-md text-body-md">Inventory</span>
+</a>
+<a class="flex items-center px-gutter py-3 text-secondary dark:text-secondary-fixed-dim hover:bg-row-hover dark:hover:bg-on-secondary-container/10 transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">build</span>
+<span class="font-body-md text-body-md">Service Centers</span>
+</a>
+<a class="flex items-center px-gutter py-3 text-secondary dark:text-secondary-fixed-dim hover:bg-row-hover dark:hover:bg-on-secondary-container/10 transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">analytics</span>
+<span class="font-body-md text-body-md">Reporting</span>
+</a>
+<a class="flex items-center px-gutter py-3 text-secondary dark:text-secondary-fixed-dim hover:bg-row-hover dark:hover:bg-on-secondary-container/10 transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">settings</span>
+<span class="font-body-md text-body-md">Settings</span>
+</a>
+</div>
+<div class="mt-auto border-t border-surface-border pt-4">
+<a class="flex items-center px-gutter py-3 text-secondary hover:bg-row-hover transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">help</span>
+<span class="font-body-md text-body-md">Help Center</span>
+</a>
+<a class="flex items-center px-gutter py-3 text-secondary hover:bg-row-hover transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">logout</span>
+<span class="font-body-md text-body-md">Log Out</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-0 md:ml-sidebar-width flex flex-col h-screen">
+<!-- Top App Bar -->
+<header class="bg-surface dark:bg-inverse-surface border-b border-surface-border dark:border-outline-variant h-[64px] flex justify-between items-center px-gutter h-topbar-height sticky top-0 z-40">
+<div class="flex items-center">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant dark:text-surface-variant">Warranty Management System</h2>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors focus-within:ring-2 focus-within:ring-primary/10 transition-shadow rounded-full p-2">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors focus-within:ring-2 focus-within:ring-primary/10 transition-shadow rounded-full p-2">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container overflow-hidden flex items-center justify-center border border-surface-border">
+<img alt="User Profile" class="w-full h-full object-cover" data-alt="A professional headshot of an IT technician in a well-lit modern office environment. The technician is wearing a crisp navy blue collared shirt. The lighting is soft and natural, suggesting daytime. The background is a slightly blurred minimal office space with white walls and subtle grey accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJB6iWJd1zeUdvyti1S2YT8LITH0NsMgRlAb7wY8Tj3MVHxVHHv3u34EEUg_E7eAI1awGqKcKjMfS9i6fb3toOWWG-zg8_BD-4QhbmtNSfIaUjfTOVI0EENCGbO0Sykrm3ROJiso76bn_5Hoae3UMLZeH0Pjpo8P0bpPJbSZpzvCOnHuPj2xcoZK3CVUsrt3nRdXq_KAGj5wr3S2xLyQt48mX2rwOi2YnmPgCsYPXg5QNSgQNdUnK5"/>
+</div>
+</div>
+</header>
+<!-- Main Content Grid -->
+<main class="flex-1 overflow-y-auto p-gutter bg-background">
+<div class="max-w-[1600px] mx-auto h-full">
+<!-- Page Header -->
+<div class="mb-section-gap flex justify-between items-end border-b border-surface-border pb-4">
+<div>
+<div class="flex items-center gap-3 mb-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">Case #TCK-8923</span>
+<span class="bg-error-rose/10 text-error-rose font-label-caps text-label-caps px-2 py-1 rounded">URGENT</span>
+</div>
+<p class="font-body-md text-body-md text-secondary">Opened: Oct 24, 2023 • SLA: 4 Hours Remaining</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 bg-transparent border border-primary text-primary rounded font-body-md text-body-md hover:bg-primary/5 transition-colors">
+                            Escalate
+                        </button>
+<button class="px-4 py-2 bg-primary text-on-primary rounded font-body-md text-body-md hover:bg-primary/90 transition-colors">
+                            Resolve Case
+                        </button>
+</div>
+</div>
+<!-- 3 Column Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter h-[calc(100vh-220px)]">
+<!-- Left Column: Details -->
+<div class="lg:col-span-3 flex flex-col gap-6">
+<!-- Device Info Card -->
+<div class="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-4">
+<h3 class="font-label-caps text-label-caps text-secondary mb-2">Device Information</h3>
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 bg-surface-container rounded flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant">laptop_mac</span>
+</div>
+<div>
+<p class="font-data-tabular text-data-tabular text-on-surface">Dell XPS 15 (9520)</p>
+<p class="font-body-md text-body-md text-secondary">SN: 8F92K1A</p>
+</div>
+</div>
+<div class="border-t border-surface-border pt-4 mt-2">
+<div class="flex justify-between mb-2">
+<span class="font-body-md text-body-md text-secondary">Warranty Status</span>
+<span class="flex items-center gap-1 font-data-tabular text-data-tabular text-success-mint">
+<span class="material-symbols-outlined text-[16px]">verified</span> Active
+                                    </span>
+</div>
+<!-- Progress bar for warranty -->
+<div class="w-full h-1 bg-row-hover rounded-full overflow-hidden">
+<div class="h-full bg-success-mint w-[65%]"></div>
+</div>
+<p class="font-label-sm text-label-sm text-secondary mt-1 text-right">Expires: Aug 2025</p>
+</div>
+</div>
+<!-- Customer Info Card -->
+<div class="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-4">
+<h3 class="font-label-caps text-label-caps text-secondary mb-2">Customer Details</h3>
+<div class="flex flex-col gap-3">
+<div>
+<p class="font-label-sm text-label-sm text-secondary">Organization</p>
+<p class="font-data-tabular text-data-tabular text-on-surface">Acme Corp</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-secondary">Contact Person</p>
+<p class="font-data-tabular text-data-tabular text-on-surface">Sarah Jenkins (IT Director)</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-secondary">Issue Description</p>
+<p class="font-body-md text-body-md text-on-surface mt-1 p-3 bg-surface-container-low rounded border border-surface-border/50 text-sm">
+                                        "Screen is flickering heavily when on battery power. Battery also drains from 100% to zero in under 45 minutes."
+                                    </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Middle Column: Internal Chat -->
+<div class="lg:col-span-6 bg-surface-container-lowest border border-surface-border rounded-lg flex flex-col overflow-hidden">
+<div class="px-6 py-4 border-b border-surface-border bg-surface-container-low flex justify-between items-center">
+<h3 class="font-label-caps text-label-caps text-secondary flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">forum</span> Internal Technician Chat
+                            </h3>
+<span class="flex items-center gap-2 font-label-sm text-label-sm text-secondary">
+<span class="w-2 h-2 rounded-full bg-success-mint"></span> Mike Chen is online
+                            </span>
+</div>
+<!-- Chat Messages -->
+<div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6 bg-surface-bright">
+<!-- System Message -->
+<div class="flex justify-center">
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-3 py-1 rounded-full">Today, 09:15 AM</span>
+</div>
+<!-- Tech Message (Left) -->
+<div class="flex gap-4 max-w-[85%]">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center shrink-0">
+<span class="font-data-tabular text-data-tabular text-on-secondary-container">MC</span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-baseline gap-2">
+<span class="font-data-tabular text-data-tabular text-on-surface">Mike Chen</span>
+<span class="font-label-sm text-label-sm text-secondary">09:42 AM</span>
+</div>
+<div class="bg-surface-container-low border border-surface-border p-3 rounded-lg rounded-tl-none">
+<p class="font-body-md text-body-md text-on-surface">I've run the diagnostics on the XPS. The battery health is at 42% capacity and the display cable seems frayed near the hinge causing the flicker.</p>
+</div>
+</div>
+</div>
+<!-- Manager Message (Right) -->
+<div class="flex gap-4 max-w-[85%] self-end flex-row-reverse">
+<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
+<span class="font-data-tabular text-data-tabular text-on-primary">You</span>
+</div>
+<div class="flex flex-col gap-1 items-end">
+<div class="flex items-baseline gap-2 flex-row-reverse">
+<span class="font-data-tabular text-data-tabular text-on-surface">Manager</span>
+<span class="font-label-sm text-label-sm text-secondary">09:45 AM</span>
+</div>
+<div class="bg-primary/5 border border-primary/20 p-3 rounded-lg rounded-tr-none">
+<p class="font-body-md text-body-md text-on-surface">Understood. Go ahead and request both replacements. Do we have the 4K panel in local stock for the 9520?</p>
+</div>
+</div>
+</div>
+<!-- Tech Message (Left) -->
+<div class="flex gap-4 max-w-[85%]">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center shrink-0">
+<span class="font-data-tabular text-data-tabular text-on-secondary-container">MC</span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-baseline gap-2">
+<span class="font-data-tabular text-data-tabular text-on-surface">Mike Chen</span>
+<span class="font-label-sm text-label-sm text-secondary">09:48 AM</span>
+</div>
+<div class="bg-surface-container-low border border-surface-border p-3 rounded-lg rounded-tl-none">
+<p class="font-body-md text-body-md text-on-surface">Just checked. The panel is in regional transit. I'll lock it for this ticket. Battery is in stock here.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Chat Input -->
+<div class="p-4 border-t border-surface-border bg-surface">
+<div class="flex gap-3">
+<div class="relative flex-1">
+<input class="w-full bg-surface-container-lowest border border-surface-border rounded px-4 py-2 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all" placeholder="Type a message to Mike..." type="text"/>
+</div>
+<button class="bg-primary text-on-primary px-4 py-2 rounded flex items-center justify-center hover:bg-primary/90 transition-colors">
+<span class="material-symbols-outlined text-[20px]">send</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Right Column: Parts Management -->
+<div class="lg:col-span-3 flex flex-col gap-6">
+<div class="bg-surface-container-lowest border border-surface-border rounded-lg flex flex-col h-full overflow-hidden">
+<div class="px-6 py-4 border-b border-surface-border flex justify-between items-center">
+<h3 class="font-label-caps text-label-caps text-secondary">Parts Management</h3>
+<span class="bg-surface-container px-2 py-1 rounded text-xs font-data-tabular">2 Items</span>
+</div>
+<div class="p-6 flex flex-col gap-4 flex-1">
+<!-- Part 1 -->
+<div class="border border-surface-border rounded p-4 hover:bg-row-hover transition-colors">
+<div class="flex justify-between items-start mb-2">
+<div>
+<p class="font-data-tabular text-data-tabular text-on-surface">OEM 86Wh Battery</p>
+<p class="font-label-sm text-label-sm text-secondary">PN: DELL-BAT-9520</p>
+</div>
+<span class="bg-success-mint/10 text-success-mint font-label-caps text-[10px] px-2 py-1 rounded">LOCKED</span>
+</div>
+<div class="flex items-center gap-2 mt-3 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">warehouse</span> Local Bin A4
+                                    </div>
+</div>
+<!-- Part 2 -->
+<div class="border border-surface-border rounded p-4 hover:bg-row-hover transition-colors">
+<div class="flex justify-between items-start mb-2">
+<div>
+<p class="font-data-tabular text-data-tabular text-on-surface">15.6" 4K UHD+ Touch</p>
+<p class="font-label-sm text-label-sm text-secondary">PN: DELL-SCR-4K20</p>
+</div>
+<span class="bg-warning-amber/10 text-warning-amber font-label-caps text-[10px] px-2 py-1 rounded">IN TRANSIT</span>
+</div>
+<div class="flex items-center gap-2 mt-3 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">local_shipping</span> ETA: Tomorrow, 10 AM
+                                    </div>
+</div>
+</div>
+<div class="p-4 border-t border-surface-border bg-surface-container-low">
+<button class="w-full py-2 border border-dashed border-primary text-primary rounded font-body-md text-body-md hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span> Request Additional Part
+                                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

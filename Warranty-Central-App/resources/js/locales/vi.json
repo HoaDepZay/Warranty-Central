@@ -1,0 +1,90 @@
+{
+  "auth": {
+    "login": "Đăng nhập",
+    "register": "Đăng ký",
+    "email": "Địa chỉ Email",
+    "password": "Mật khẩu",
+    "remember_me": "Ghi nhớ đăng nhập",
+    "forgot_password": "Quên mật khẩu?",
+    "log_in_button": "Đăng nhập",
+    "logout": "Đăng xuất"
+  },
+  "sidebar": {
+    "dashboard": "Bảng điều khiển",
+    "cases": "Đơn bảo hành",
+    "inventory": "Kho linh kiện",
+    "employees": "Nhân sự",
+    "settings": "Cài đặt",
+    "system_name": "Hệ thống Quản lý"
+  },
+  "topbar": {
+    "search": "Tìm kiếm đơn, linh kiện...",
+    "search_employees": "Tìm kiếm nhân viên...",
+    "profile": "Hồ sơ"
+  },
+  "dashboard": {
+    "title": "Tổng quan",
+    "subtitle": "Chỉ số thời gian thực và giám sát sức khỏe hệ thống.",
+    "total_cases": "Tổng Đơn Đang Xử Lý",
+    "cases_trend": "Tăng 5.2% tuần này",
+    "pending_assignments": "Đơn Chờ Phân Công",
+    "pending_desc": "Cần xếp lịch ngay",
+    "low_stock": "Cảnh Báo Sắp Hết Hàng",
+    "low_stock_desc": "Cần nhập thêm linh kiện",
+    "active_employees": "Nhân Viên Đang Hoạt Động",
+    "employees_desc": "Tổng tài khoản trên hệ thống"
+  },
+  "employee_management": {
+    "title": "Quản lý Nhân sự",
+    "subtitle": "Quản lý vai trò, quyền truy cập và giám sát phân bổ công việc.",
+    "add_employee": "Thêm Nhân viên",
+    "edit_employee": "Cập nhật Nhân viên",
+    "current_workload": "Khối lượng công việc",
+    "active_cases": "{{count}} đơn đang xử lý",
+    "max_capacity": "Quá tải",
+    "manage_access": "Cấp quyền",
+    "assign_case": "Giao đơn",
+    "delete": "Xóa",
+    "no_employees": "Chưa có dữ liệu nhân viên."
+  },
+  "roles": {
+    "admin": "Quản lý (Admin)",
+    "receptionist": "Tiếp tân",
+    "technician": "Kỹ thuật viên"
+  },
+  "status": {
+    "online": "Trực tuyến",
+    "offline": "Ngoại tuyến",
+    "on_site": "Đang đi hiện trường"
+  },
+  "common": {
+    "save": "Lưu lại",
+    "cancel": "Hủy",
+    "update": "Cập nhật",
+    "success": "Thành công",
+    "error": "Lỗi"
+  },
+  "inventory": {
+    "title": "Quản lý Linh kiện",
+    "subtitle": "Kiểm soát lượng tồn kho, yêu cầu nhập hàng và lịch sử xuất nhập.",
+    "export": "Xuất Excel",
+    "request_stock": "Yêu cầu Nhập hàng",
+    "search_placeholder": "Tìm kiếm Mã SKU, Tên...",
+    "table": {
+      "image": "Hình ảnh",
+      "sku": "Mã (SKU)",
+      "name": "Tên linh kiện",
+      "stock_level": "Tồn kho",
+      "price": "Giá bán",
+      "actions": "Thao tác"
+    },
+    "units": "đơn vị",
+    "out_of_stock_badge": "HẾT",
+    "no_parts_found": "Chưa có dữ liệu linh kiện.",
+    "activity_log": "Nhật ký Giao dịch",
+    "stock_added": "Nhập kho",
+    "stock_depleted": "Xuất kho / Sử dụng",
+    "stock_adjusted": "Điều chỉnh / Kiểm kho",
+    "no_recent_activity": "Chưa có giao dịch nào gần đây."
+  }
+}

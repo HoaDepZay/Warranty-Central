@@ -6,22 +6,26 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
+    return redirect()->route('login');
 });
 
 Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
+    return Inertia::render('Dashboard', [
+        'totalUsers' => \App\Models\User::count(),
+        'totalTickets' => \App\Models\Ticket::count(),
+        'totalParts' => \App\Models\Part::count(),
+    ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/cases', [\App\Http\Controllers\TicketController::class, 'index'])->name('cases.index');
+    Route::resource('inventory', \App\Http\Controllers\PartController::class);
+    
+    // User Management (Admin only)
+    Route::resource('users', \App\Http\Controllers\UserController::class)->middleware('is_admin');
 });
 
 require __DIR__.'/auth.php';
