@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useState, FormEvent } from 'react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import SelectInput from '@/Components/SelectInput';
 
 dayjs.extend(relativeTime);
 
@@ -12,10 +13,12 @@ interface Part {
     id: number;
     sku: string;
     name: string;
+    brand: { id: number; name: string } | null;
+    category: { id: number; name: string } | null;
     image_url: string | null;
     price: string;
     cost_price: string;
-    stock: number;
+    total_stock: number;
     min_stock_level: number;
 }
 
@@ -39,16 +42,50 @@ interface InventoryProps extends PageProps {
         links: any[];
     };
     recentLogs: PartTransaction[];
-    filters: { search: string | null };
+    filters: { 
+        search: string | null; 
+        brand_id: string | null; 
+        category_id: string | null;
+        warehouse_id: string | null;
+        price_range: string | null;
+    };
+    brands: { id: number; name: string }[];
+    categories: { id: number; name: string }[];
+    warehouses: { id: number; name: string }[];
 }
 
-export default function Index({ parts, recentLogs, filters }: InventoryProps) {
+export default function Index({ parts, recentLogs, filters, brands, categories, warehouses }: InventoryProps) {
     const { t } = useTranslation();
     const [search, setSearch] = useState(filters.search || '');
+    const [brandId, setBrandId] = useState(filters.brand_id || '');
+    const [categoryId, setCategoryId] = useState(filters.category_id || '');
+    const [warehouseId, setWarehouseId] = useState(filters.warehouse_id || '');
+    const [priceRange, setPriceRange] = useState(filters.price_range || '');
 
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
-        router.get(route('inventory.index'), { search }, { preserveState: true, preserveScroll: true });
+        router.get(route('inventory.index'), { 
+            search, 
+            brand_id: brandId, 
+            category_id: categoryId,
+            warehouse_id: warehouseId,
+            price_range: priceRange
+        }, { preserveState: true });
+    };
+
+    const handleFilterChange = (field: 'brand_id' | 'category_id' | 'warehouse_id' | 'price_range', val: string) => {
+        if (field === 'brand_id') setBrandId(val);
+        if (field === 'category_id') setCategoryId(val);
+        if (field === 'warehouse_id') setWarehouseId(val);
+        if (field === 'price_range') setPriceRange(val);
+        
+        router.get(route('inventory.index'), { 
+            search, 
+            brand_id: field === 'brand_id' ? val : brandId,
+            category_id: field === 'category_id' ? val : categoryId,
+            warehouse_id: field === 'warehouse_id' ? val : warehouseId,
+            price_range: field === 'price_range' ? val : priceRange
+        }, { preserveState: true });
     };
 
     return (
@@ -67,10 +104,18 @@ export default function Index({ parts, recentLogs, filters }: InventoryProps) {
                             <span className="material-symbols-outlined text-[18px]">download</span>
                             {t('inventory.export')}
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded hover:bg-primary-container transition-colors font-label-caps text-label-caps">
-                            <span className="material-symbols-outlined text-[18px]">add_shopping_cart</span>
-                            {t('inventory.request_stock')}
-                        </button>
+                        <Link href={route('transfers.index')} className="flex items-center gap-2 px-4 py-2 border border-surface-border text-on-surface rounded bg-transparent hover:bg-row-hover transition-colors font-label-caps text-label-caps">
+                            <span className="material-symbols-outlined text-[18px]">local_shipping</span>
+                            {t('inventory.transfer_tickets')}
+                        </Link>
+                        <Link href={route('warehouses.index')} className="flex items-center gap-2 px-4 py-2 border border-surface-border text-on-surface rounded bg-transparent hover:bg-row-hover transition-colors font-label-caps text-label-caps">
+                            <span className="material-symbols-outlined text-[18px]">warehouse</span>
+                            {t('inventory.manage_warehouses')}
+                        </Link>
+                        <Link href={route('inventory.create')} className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded hover:bg-primary-container transition-colors font-label-caps text-label-caps">
+                            <span className="material-symbols-outlined text-[18px]">add</span>
+                            {t('inventory.add_part')}
+                        </Link>
                     </div>
                 </div>
 
@@ -78,20 +123,62 @@ export default function Index({ parts, recentLogs, filters }: InventoryProps) {
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-gutter">
                     {/* Main Table Area */}
                     <div className="lg:col-span-3 bg-surface-container-lowest border border-surface-border rounded-lg overflow-hidden flex flex-col h-[700px]">
-                        <div className="p-4 border-b border-surface-border flex justify-between items-center bg-surface">
-                            <form onSubmit={handleSearch} className="relative w-64">
-                                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary">search</span>
-                                <input 
-                                    className="w-full pl-10 pr-4 py-2 border border-surface-border rounded text-body-md focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all outline-none bg-surface-container-lowest" 
-                                    placeholder={t('inventory.search_placeholder')} 
-                                    type="text"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
+                        <div className="p-4 border-b border-surface-border flex flex-col gap-3 bg-surface">
+                            <form onSubmit={handleSearch} className="flex flex-wrap items-center gap-3 w-full">
+                                <div className="relative min-w-[200px] flex-1">
+                                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-sm">
+                                        search
+                                    </span>
+                                    <input
+                                        type="text"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        className="w-full pl-9 pr-4 py-2 bg-surface-container-low border border-surface-border rounded-DEFAULT font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
+                                        placeholder={t('inventory.search_placeholder')}
+                                    />
+                                </div>
+                                <div className="w-36">
+                                    <SelectInput 
+                                        value={warehouseId}
+                                        onChange={val => handleFilterChange('warehouse_id', val.toString())}
+                                        placeholder="Kho hàng"
+                                        className="w-full"
+                                        options={[{ value: '', label: 'Tất cả kho' }, ...warehouses.map(w => ({ value: w.id.toString(), label: w.name }))]}
+                                    />
+                                </div>
+                                <div className="w-36">
+                                    <SelectInput 
+                                        value={categoryId}
+                                        onChange={val => handleFilterChange('category_id', val.toString())}
+                                        placeholder="Danh mục"
+                                        className="w-full"
+                                        options={[{ value: '', label: 'Tất cả DM' }, ...categories.map(c => ({ value: c.id.toString(), label: c.name }))]}
+                                    />
+                                </div>
+                                <div className="w-36">
+                                    <SelectInput 
+                                        value={brandId}
+                                        onChange={val => handleFilterChange('brand_id', val.toString())}
+                                        placeholder="Thương hiệu"
+                                        className="w-full"
+                                        options={[{ value: '', label: 'Tất cả hãng' }, ...brands.map(b => ({ value: b.id.toString(), label: b.name }))]}
+                                    />
+                                </div>
+                                <div className="w-40">
+                                    <SelectInput 
+                                        value={priceRange}
+                                        onChange={val => handleFilterChange('price_range', val.toString())}
+                                        placeholder="Mức giá"
+                                        className="w-full"
+                                        options={[
+                                            { value: '', label: 'Mọi mức giá' },
+                                            { value: '0-1m', label: 'Dưới 1 triệu' },
+                                            { value: '1m-5m', label: '1 - 5 triệu' },
+                                            { value: '5m+', label: 'Trên 5 triệu' },
+                                        ]}
+                                    />
+                                </div>
                             </form>
-                            <div className="flex gap-2">
-                                <button className="p-2 text-secondary hover:bg-row-hover rounded transition-colors"><span className="material-symbols-outlined">filter_list</span></button>
-                            </div>
                         </div>
                         <div className="overflow-auto flex-1">
                             <table className="w-full text-left border-collapse">
@@ -100,20 +187,25 @@ export default function Index({ parts, recentLogs, filters }: InventoryProps) {
                                         <th className="p-4 font-label-caps text-label-caps text-secondary font-medium whitespace-nowrap">{t('inventory.table.image')}</th>
                                         <th className="p-4 font-label-caps text-label-caps text-secondary font-medium whitespace-nowrap">{t('inventory.table.sku')}</th>
                                         <th className="p-4 font-label-caps text-label-caps text-secondary font-medium whitespace-nowrap">{t('inventory.table.name')}</th>
+                                        <th className="p-4 font-label-caps text-label-caps text-secondary font-medium whitespace-nowrap">Thương hiệu</th>
                                         <th className="p-4 font-label-caps text-label-caps text-secondary font-medium whitespace-nowrap">{t('inventory.table.stock_level')}</th>
                                         <th className="p-4 font-label-caps text-label-caps text-secondary font-medium whitespace-nowrap">{t('inventory.table.price')}</th>
-                                        <th className="p-4 font-label-caps text-label-caps text-secondary font-medium text-right whitespace-nowrap">{t('inventory.table.actions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="font-data-tabular text-data-tabular">
                                     {parts.data.map(part => {
-                                        const isOutOfStock = part.stock <= 0;
-                                        const isLowStock = part.stock <= part.min_stock_level && !isOutOfStock;
+                                        const stock = part.total_stock || 0;
+                                        const isOutOfStock = stock <= 0;
+                                        const isLowStock = stock <= part.min_stock_level && !isOutOfStock;
                                         const isNormalStock = !isOutOfStock && !isLowStock;
 
                                         return (
-                                            <tr key={part.id} className={`border-b border-surface-border transition-colors ${isOutOfStock ? 'bg-error-container/10' : 'hover:bg-row-hover'}`}>
-                                                <td className="p-4">
+                                            <tr 
+                                                key={part.id} 
+                                                onClick={() => router.visit(route('inventory.show', part.id))}
+                                                className={`border-b border-surface-border transition-colors cursor-pointer ${isOutOfStock ? 'bg-error-container/10' : 'hover:bg-row-hover'}`}
+                                            >
+                                                <td className="p-4" onClick={(e) => e.stopPropagation()}>
                                                     <div className="w-10 h-10 rounded bg-gray-200 overflow-hidden flex items-center justify-center">
                                                         {part.image_url ? (
                                                             <img src={part.image_url} alt={part.name} className="w-full h-full object-cover" />
@@ -123,11 +215,17 @@ export default function Index({ parts, recentLogs, filters }: InventoryProps) {
                                                     </div>
                                                 </td>
                                                 <td className={`p-4 ${isOutOfStock ? 'text-on-surface-variant opacity-70' : 'text-on-surface-variant'}`}>{part.sku}</td>
-                                                <td className={`p-4 font-medium flex items-center gap-2 ${isOutOfStock ? 'text-on-surface opacity-70' : 'text-on-surface'}`}>
-                                                    <Link href={route('inventory.show', part.id)} className="hover:text-primary transition-colors underline-offset-2 hover:underline">
-                                                        {part.name}
-                                                    </Link>
-                                                    {isOutOfStock && <span className="px-2 py-0.5 rounded bg-error-rose/10 text-error-rose font-label-caps text-[10px]">{t('inventory.out_of_stock_badge')}</span>}
+                                                <td className={`p-4 font-medium flex flex-col justify-center h-[73px] ${isOutOfStock ? 'text-on-surface opacity-70' : 'text-on-surface'}`}>
+                                                    <div className="flex items-center gap-2">
+                                                        <span>{part.name}</span>
+                                                        {isOutOfStock && <span className="px-2 py-0.5 rounded bg-error-rose/10 text-error-rose font-label-caps text-[10px]">{t('inventory.out_of_stock_badge')}</span>}
+                                                    </div>
+                                                    <div className="flex gap-2 items-center text-label-sm text-secondary font-normal mt-1">
+                                                        {part.category && <span className="px-2 py-0.5 bg-surface-variant rounded">{part.category.name}</span>}
+                                                    </div>
+                                                </td>
+                                                <td className={`p-4 ${isOutOfStock ? 'text-on-surface-variant opacity-70' : 'text-on-surface-variant'}`}>
+                                                    {part.brand ? part.brand.name : '-'}
                                                 </td>
                                                 <td className="p-4">
                                                     <div className={`flex items-center gap-2 ${isOutOfStock ? 'text-error-rose' : ''}`}>
@@ -136,13 +234,12 @@ export default function Index({ parts, recentLogs, filters }: InventoryProps) {
                                                         {isNormalStock && <span className="w-2 h-2 rounded-full bg-success-mint"></span>}
                                                         
                                                         <span className={isLowStock ? 'text-warning-amber font-medium' : ''}>
-                                                            {part.stock} {t('inventory.units')}
+                                                            {stock} {t('inventory.units')}
                                                         </span>
                                                     </div>
                                                 </td>
-                                                <td className={`p-4 ${isOutOfStock ? 'text-on-surface-variant opacity-70' : 'text-on-surface-variant'}`}>${parseFloat(part.price).toFixed(2)}</td>
-                                                <td className="p-4 text-right">
-                                                    <button className="text-primary hover:text-primary-container p-1"><span className="material-symbols-outlined text-[20px]">more_vert</span></button>
+                                                <td className={`p-4 ${isOutOfStock ? 'text-on-surface-variant opacity-70' : 'text-on-surface-variant'}`}>
+                                                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(parseFloat(part.price))}
                                                 </td>
                                             </tr>
                                         );

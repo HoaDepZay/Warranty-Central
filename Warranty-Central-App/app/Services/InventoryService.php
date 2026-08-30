@@ -16,9 +16,9 @@ class InventoryService
     /**
      * Lấy danh sách linh kiện có phân trang và tìm kiếm
      */
-    public function getPartsList(?string $search, int $perPage = 10): LengthAwarePaginator
+    public function getPartsList(?string $search, int $perPage = 10, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null): LengthAwarePaginator
     {
-        return $this->partRepository->getPaginatedParts($search, $perPage);
+        return $this->partRepository->getPaginatedParts($search, $perPage, $brandId, $categoryId, $warehouseId, $priceRange);
     }
 
     /**
@@ -35,5 +35,104 @@ class InventoryService
     public function getPartDetails(Part $part): Part
     {
         return $this->partRepository->getPartWithTransactions($part);
+    }
+
+    /**
+     * Thực hiện nghiệp vụ nhập, xuất, chuyển kho
+     */
+    public function adjustStock(Part $part, array $data, int $userId): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($part, $data, $userId) {
+            $type = $data['type'];
+            $qty = (int) $data['quantity'];
+            $fromWarehouseId = $data['warehouse_id'];
+
+            if ($type === 'in') {
+                $this->updateWarehouseStock($part, $fromWarehouseId, $qty);
+            } elseif ($type === 'out' || $type === 'adjustment') {
+                $this->updateWarehouseStock($part, $fromWarehouseId, -$qty);
+            } elseif ($type === 'transfer') {
+                $toWarehouseId = $data['to_warehouse_id'];
+                // Deduct from source
+                $this->updateWarehouseStock($part, $fromWarehouseId, -$qty);
+                // Add to destination
+                $this->updateWarehouseStock($part, $toWarehouseId, $qty);
+            }
+
+            // Record transaction
+            \App\Models\PartTransaction::create([
+                'part_id' => $part->id,
+                'user_id' => $userId,
+                'warehouse_id' => $fromWarehouseId,
+                'to_warehouse_id' => $data['to_warehouse_id'] ?? null,
+                'type' => $type,
+                'quantity' => ($type === 'out' || $type === 'adjustment') ? -$qty : $qty, // transfer quantity is usually logged as positive
+                'description' => $data['description'] ?? null,
+            ]);
+        });
+    }
+
+    private function updateWarehouseStock(Part $part, int $warehouseId, int $changeQty): void
+    {
+        $existing = $part->warehouses()->where('warehouse_id', $warehouseId)->first();
+        if ($existing) {
+            $newStock = $existing->pivot->stock + $changeQty;
+            if ($newStock < 0) {
+                throw new \Exception("Stock in warehouse cannot be negative.");
+            }
+            $part->warehouses()->updateExistingPivot($warehouseId, ['stock' => $newStock]);
+        } else {
+            if ($changeQty < 0) {
+                throw new \Exception("Cannot deduct stock from a warehouse with 0 stock.");
+            }
+            $part->warehouses()->attach($warehouseId, ['stock' => $changeQty]);
+        }
+    }
+
+    /**
+     * Thực hiện chuyển nhiều linh kiện cùng lúc (Phiếu chuyển kho)
+     */
+    public function createBatchTransfer(array $data, int $userId): \App\Models\StockTransfer
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($data, $userId) {
+            $transferCode = 'TRF-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(4));
+
+            $transfer = \App\Models\StockTransfer::create([
+                'transfer_code' => $transferCode,
+                'from_warehouse_id' => $data['from_warehouse_id'],
+                'to_warehouse_id' => $data['to_warehouse_id'],
+                'user_id' => $userId,
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            foreach ($data['items'] as $item) {
+                $part = \App\Models\Part::findOrFail($item['part_id']);
+                $qty = (int)$item['quantity'];
+
+                // Deduct from source
+                $this->updateWarehouseStock($part, $data['from_warehouse_id'], -$qty);
+                // Add to destination
+                $this->updateWarehouseStock($part, $data['to_warehouse_id'], $qty);
+
+                // Save transfer item
+                $transfer->items()->create([
+                    'part_id' => $part->id,
+                    'quantity' => $qty,
+                ]);
+
+                // Record in part_transactions
+                \App\Models\PartTransaction::create([
+                    'part_id' => $part->id,
+                    'user_id' => $userId,
+                    'warehouse_id' => $data['from_warehouse_id'],
+                    'to_warehouse_id' => $data['to_warehouse_id'],
+                    'type' => 'transfer',
+                    'quantity' => $qty,
+                    'description' => "[BATCH TRANSFER] {$transferCode}" . (!empty($data['notes']) ? " - {$data['notes']}" : ""),
+                ]);
+            }
+
+            return $transfer;
+        });
     }
 }

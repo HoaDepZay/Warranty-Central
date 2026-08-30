@@ -23,9 +23,14 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::get('/cases', [\App\Http\Controllers\TicketController::class, 'index'])->name('cases.index');
     Route::resource('inventory', \App\Http\Controllers\PartController::class);
+    Route::post('inventory/{inventory}/adjust-stock', [\App\Http\Controllers\PartController::class, 'adjustStock'])->name('inventory.adjust-stock');
     
     // User Management (Admin only)
     Route::resource('users', \App\Http\Controllers\UserController::class)->middleware('is_admin');
+    Route::resource('warehouses', \App\Http\Controllers\WarehouseController::class)->middleware('is_admin');
+    Route::resource('brands', \App\Http\Controllers\BrandController::class)->middleware('is_admin');
+    Route::resource('categories', \App\Http\Controllers\CategoryController::class)->middleware('is_admin');
+    Route::resource('transfers', \App\Http\Controllers\StockTransferController::class)->only(['index', 'create', 'store']);
 });
 
 require __DIR__.'/auth.php';

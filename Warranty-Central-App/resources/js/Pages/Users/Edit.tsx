@@ -4,6 +4,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
+import SelectInput from '@/Components/SelectInput';
 import { FormEventHandler } from 'react';
 import { User } from '@/types';
 
@@ -61,18 +62,17 @@ export default function Edit({ user }: { user: User }) {
 
                             <div>
                                 <InputLabel htmlFor="role" value="Vai trò" />
-                                <select
+                                <SelectInput
                                     id="role"
-                                    name="role"
                                     value={data.role}
-                                    className="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
-                                    onChange={(e) => setData('role', e.target.value)}
-                                    required
-                                >
-                                    <option value="technician">Kỹ thuật viên</option>
-                                    <option value="receptionist">Tiếp tân</option>
-                                    <option value="admin">Quản lý (Admin)</option>
-                                </select>
+                                    onChange={(val) => setData('role', val.toString())}
+                                    className="mt-1 block w-full"
+                                    options={[
+                                        { value: 'technician', label: 'Kỹ thuật viên' },
+                                        { value: 'receptionist', label: 'Tiếp tân' },
+                                        { value: 'admin', label: 'Quản lý (Admin)' }
+                                    ]}
+                                />
                                 <InputError message={errors.role} className="mt-2" />
                             </div>
 

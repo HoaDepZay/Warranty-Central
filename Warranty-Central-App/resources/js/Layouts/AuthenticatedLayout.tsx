@@ -74,19 +74,47 @@ export default function AuthenticatedLayout({
                             </Link>
                         </li>
                         {user.role === 'admin' && (
-                            <li>
-                                <Link
-                                    href={route('users.index')}
-                                    className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out ${
-                                        url.startsWith('/users')
-                                            ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                            : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
-                                    }`}
-                                >
-                                    <span className="material-symbols-outlined">badge</span>
-                                    {t('sidebar.employees')}
-                                </Link>
-                            </li>
+                            <>
+                                <li>
+                                    <Link
+                                        href={route('brands.index')}
+                                        className={`relative flex items-center gap-3 px-4 py-3 pl-8 transition-all duration-200 ease-in-out ${
+                                            url.startsWith('/brands')
+                                                ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
+                                                : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-sm">sell</span>
+                                        Thương hiệu
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href={route('categories.index')}
+                                        className={`relative flex items-center gap-3 px-4 py-3 pl-8 transition-all duration-200 ease-in-out ${
+                                            url.startsWith('/categories')
+                                                ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
+                                                : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-sm">category</span>
+                                        Danh mục
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href={route('users.index')}
+                                        className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out ${
+                                            url.startsWith('/users')
+                                                ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
+                                                : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined">badge</span>
+                                        {t('sidebar.employees')}
+                                    </Link>
+                                </li>
+                            </>
                         )}
                         <li>
                             <Link

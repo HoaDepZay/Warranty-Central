@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['part_id', 'user_id', 'ticket_id', 'type', 'quantity', 'description'])]
+#[Fillable(['part_id', 'user_id', 'ticket_id', 'warehouse_id', 'to_warehouse_id', 'type', 'quantity', 'description'])]
 class PartTransaction extends Model
 {
     public function part(): BelongsTo
@@ -22,5 +22,15 @@ class PartTransaction extends Model
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class, 'warehouse_id');
+    }
+
+    public function toWarehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class, 'to_warehouse_id');
     }
 }

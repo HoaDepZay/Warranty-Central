@@ -10,12 +10,28 @@ use Illuminate\Database\Eloquent\Collection;
 
 class PartRepository implements PartRepositoryInterface
 {
-    public function getPaginatedParts(?string $search, int $perPage = 10): LengthAwarePaginator
+    public function getPaginatedParts(?string $search, int $perPage = 10, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null): LengthAwarePaginator
     {
         return Part::query()
+            ->with(['brand', 'category'])
+            ->withSum('warehouses as total_stock', 'part_warehouse.stock')
             ->when($search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%")
+                $query->where(function($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
                       ->orWhere('sku', 'like', "%{$search}%");
+                });
+            })
+            ->when($brandId, fn($q) => $q->where('brand_id', $brandId))
+            ->when($categoryId, fn($q) => $q->where('category_id', $categoryId))
+            ->when($warehouseId, function($query, $wId) {
+                $query->whereHas('warehouses', function($q) use ($wId) {
+                    $q->where('warehouses.id', $wId);
+                });
+            })
+            ->when($priceRange, function($query, $range) {
+                if ($range === '0-1m') $query->where('price', '<', 1000000);
+                if ($range === '1m-5m') $query->whereBetween('price', [1000000, 5000000]);
+                if ($range === '5m+') $query->where('price', '>=', 5000000);
             })
             ->latest()
             ->paginate($perPage)
@@ -24,7 +40,7 @@ class PartRepository implements PartRepositoryInterface
 
     public function getRecentTransactions(int $limit = 10): Collection
     {
-        return PartTransaction::with(['part', 'user', 'ticket'])
+        return PartTransaction::with(['part', 'user', 'ticket', 'warehouse', 'toWarehouse'])
             ->latest()
             ->take($limit)
             ->get();
@@ -32,9 +48,12 @@ class PartRepository implements PartRepositoryInterface
 
     public function getPartWithTransactions(Part $part): Part
     {
-        $part->load(['transactions' => function ($query) {
-            $query->with(['user', 'ticket'])->latest();
-        }]);
+        $part->load([
+            'warehouses',
+            'transactions' => function ($query) {
+                $query->with(['user', 'ticket', 'warehouse', 'toWarehouse'])->latest();
+            }
+        ]);
 
         return $part;
     }
