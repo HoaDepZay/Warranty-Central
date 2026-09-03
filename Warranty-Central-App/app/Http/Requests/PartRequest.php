@@ -22,11 +22,17 @@ class PartRequest extends FormRequest
             'brand_id' => ['nullable', 'exists:brands,id'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'max:5120'],
-            'image_url' => ['nullable', 'string', 'max:2048'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'max:5120'],
+            'deleted_images' => ['nullable', 'array'],
+            'deleted_images.*' => ['exists:part_images,id'],
             'price' => ['required', 'numeric', 'min:0'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'min_stock_level' => ['required', 'integer', 'min:0'],
+            'unit_id' => ['nullable', 'exists:units,id'],
+            'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'is_active' => ['boolean'],
+            'is_serialized' => ['boolean'],
         ];
     }
 }

@@ -14,64 +14,64 @@ export default {
     theme: {
         extend: {
             colors: {
-                "error-rose": "#e11d48",
-                "secondary-container": "#d4e3ff",
-                "primary-fixed": "#dce1ff",
+                "error-rose": "#ef4444",
+                "secondary-container": "#f1f5f9",
+                "primary-fixed": "#dbeafe",
                 "on-primary": "#ffffff",
-                "on-secondary-fixed-variant": "#39485e",
+                "on-secondary-fixed-variant": "#475569",
                 "row-hover": "#f8fafc",
-                "on-tertiary-fixed-variant": "#6f3817",
-                "primary": "#00236f",
+                "on-tertiary-fixed-variant": "#78350f",
+                "primary": "#3b82f6", // Bright Blue
                 "inverse-surface": "#1e293b",
-                "on-surface": "#0f172a", // Darker black for better contrast
-                "outline": "#64748b", // Darker border/outline
-                "inverse-on-surface": "#f8fafc",
-                "secondary-fixed-dim": "#b8c7e2",
-                "on-error-container": "#93000a",
-                "inverse-primary": "#b6c4ff",
-                "surface": "#f1f5f9", // Crisp slate background
-                "success-mint": "#059669", // Darker green
+                "on-surface": "#0f172a", 
+                "outline": "#94a3b8", 
+                "inverse-on-surface": "#ffffff",
+                "secondary-fixed-dim": "#cbd5e1",
+                "on-error-container": "#7f1d1d",
+                "inverse-primary": "#bfdbfe",
+                "surface": "#ffffff", // Crisp white surface
+                "success-mint": "#10b981", // Bright green
                 "surface-container-lowest": "#ffffff",
-                "tertiary-fixed": "#ffdbcb",
-                "error": "#b91c1c",
-                "on-primary-container": "#90a8ff",
-                "tertiary-container": "#673111",
-                "on-secondary-container": "#334155",
-                "warning-amber": "#d97706",
-                "surface-tint": "#4059aa",
-                "error-container": "#ffdad6",
-                "on-secondary-fixed": "#0c1c30",
-                "primary-container": "#1e3a8a",
+                "tertiary-fixed": "#ffedd5",
+                "error": "#ef4444",
+                "on-primary-container": "#1e3a8a",
+                "tertiary-container": "#f59e0b",
+                "on-secondary-container": "#1e293b",
+                "warning-amber": "#f59e0b",
+                "surface-tint": "#60a5fa",
+                "error-container": "#fee2e2",
+                "on-secondary-fixed": "#0f172a",
+                "primary-container": "#2563eb", // Darker blue for hover states
                 "on-tertiary": "#ffffff",
-                "on-tertiary-fixed": "#341100",
-                "tertiary-fixed-dim": "#ffb691",
-                "surface-variant": "#e2e8f0",
-                "on-primary-fixed-variant": "#264191",
-                "outline-variant": "#94a3b8",
-                "on-surface-variant": "#334155", // Darker secondary text
+                "on-tertiary-fixed": "#451a03",
+                "tertiary-fixed-dim": "#fed7aa",
+                "surface-variant": "#f1f5f9",
+                "on-primary-fixed-variant": "#1d4ed8",
+                "outline-variant": "#cbd5e1",
+                "on-surface-variant": "#475569", 
                 "surface-container-highest": "#e2e8f0",
-                "on-primary-fixed": "#00164e",
+                "on-primary-fixed": "#1e3a8a",
                 "on-secondary": "#ffffff",
-                "tertiary": "#4b1c00",
-                "background": "#f1f5f9",
-                "secondary-fixed": "#d4e3ff",
-                "surface-container": "#e2e8f0",
-                "surface-border": "#cbd5e1", // Darker borders for crispness
-                "surface-container-high": "#e2e8f0",
-                "primary-fixed-dim": "#b6c4ff",
+                "tertiary": "#d97706",
+                "background": "#f8fafc", // Light gray background
+                "secondary-fixed": "#e2e8f0",
+                "surface-container": "#f8fafc",
+                "surface-border": "#e2e8f0", // Lighter border
+                "surface-container-high": "#f1f5f9",
+                "primary-fixed-dim": "#93c5fd",
                 "on-background": "#0f172a",
                 "surface-bright": "#ffffff",
-                "secondary": "#334155", // Darker secondary text for readability
-                "on-tertiary-container": "#e79a71",
+                "secondary": "#64748b", // Lighter secondary
+                "on-tertiary-container": "#fffbeb",
                 "on-error": "#ffffff",
-                "surface-container-low": "#f8fafc",
-                "surface-dim": "#cbd5e1"
+                "surface-container-low": "#ffffff",
+                "surface-dim": "#e2e8f0"
             },
             borderRadius: {
-                "DEFAULT": "0.125rem",
-                "lg": "0.25rem",
-                "xl": "0.5rem",
-                "full": "0.75rem"
+                "DEFAULT": "0.5rem", // 8px
+                "lg": "0.75rem", // 12px
+                "xl": "1rem", // 16px
+                "full": "9999px"
             },
             spacing: {
                 "section-gap": "48px",

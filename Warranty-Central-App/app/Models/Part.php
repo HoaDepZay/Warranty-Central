@@ -7,10 +7,36 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['sku', 'name', 'brand_id', 'category_id', 'description', 'image_url', 'price', 'cost_price', 'min_stock_level'])]
+#[Fillable(['sku', 'name', 'brand_id', 'category_id', 'unit_id', 'supplier_id', 'description', 'price', 'cost_price', 'min_stock_level', 'is_active', 'is_serialized'])]
 class Part extends Model
 {
+    use SoftDeletes;
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'is_serialized' => 'boolean',
+    ];
+
+    protected $appends = ['image_url'];
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(PartImage::class);
+    }
+
+    public function primaryImage(): HasOne
+    {
+        return $this->hasOne(PartImage::class)->where('is_primary', true);
+    }
+
+    public function getImageUrlAttribute()
+    {
+        return $this->primaryImage ? $this->primaryImage->image_url : null;
+    }
+
     public function tickets(): BelongsToMany
     {
         return $this->belongsToMany(Ticket::class)
@@ -20,7 +46,7 @@ class Part extends Model
 
     public function warehouses(): BelongsToMany
     {
-        return $this->belongsToMany(Warehouse::class)->withPivot('stock')->withTimestamps();
+        return $this->belongsToMany(Warehouse::class)->withPivot('stock', 'rack_location', 'min_stock_level')->withTimestamps();
     }
 
     public function transactions(): HasMany
@@ -37,6 +63,22 @@ class Part extends Model
     {
         return $this->belongsTo(Category::class);
     }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    public function serials(): HasMany
+    {
+        return $this->hasMany(PartSerial::class);
+    }
+
 
     protected static function booted(): void
     {

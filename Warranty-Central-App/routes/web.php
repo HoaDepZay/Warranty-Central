@@ -25,11 +25,23 @@ Route::middleware('auth')->group(function () {
     Route::resource('inventory', \App\Http\Controllers\PartController::class);
     Route::post('inventory/{inventory}/adjust-stock', [\App\Http\Controllers\PartController::class, 'adjustStock'])->name('inventory.adjust-stock');
     
+    // Retail Orders (Bán lẻ)
+    Route::resource('customers', \App\Http\Controllers\CustomerController::class);
+    Route::get('retail', [\App\Http\Controllers\RetailOrderController::class, 'index'])->name('retail.index');
+    Route::get('retail/create', [\App\Http\Controllers\RetailOrderController::class, 'create'])->name('retail.create');
+    Route::post('retail', [\App\Http\Controllers\RetailOrderController::class, 'store'])->name('retail.store');
+    Route::get('retail/{order}', [\App\Http\Controllers\RetailOrderController::class, 'show'])->name('retail.show');
+    Route::put('retail/{order}', [\App\Http\Controllers\RetailOrderController::class, 'update'])->name('retail.update');
+    Route::post('retail/{order}/cancel', [\App\Http\Controllers\RetailOrderController::class, 'cancel'])->name('retail.cancel');
+    Route::delete('retail/{order}', [\App\Http\Controllers\RetailOrderController::class, 'destroy'])->name('retail.destroy');
+    
     // User Management (Admin only)
     Route::resource('users', \App\Http\Controllers\UserController::class)->middleware('is_admin');
     Route::resource('warehouses', \App\Http\Controllers\WarehouseController::class)->middleware('is_admin');
     Route::resource('brands', \App\Http\Controllers\BrandController::class)->middleware('is_admin');
     Route::resource('categories', \App\Http\Controllers\CategoryController::class)->middleware('is_admin');
+    Route::resource('units', \App\Http\Controllers\UnitController::class)->middleware('is_admin')->only(['store']);
+    Route::resource('suppliers', \App\Http\Controllers\SupplierController::class)->middleware('is_admin')->only(['store']);
     Route::resource('transfers', \App\Http\Controllers\StockTransferController::class)->only(['index', 'create', 'store']);
 });
 

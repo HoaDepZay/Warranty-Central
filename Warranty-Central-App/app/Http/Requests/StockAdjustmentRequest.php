@@ -22,6 +22,7 @@ class StockAdjustmentRequest extends FormRequest
             'quantity' => ['required', 'integer', 'min:1'],
             'warehouse_id' => ['required', 'exists:warehouses,id'],
             'description' => ['nullable', 'string', 'max:255'],
+            'supplier_id' => ['nullable', 'exists:suppliers,id'],
         ];
 
         if ($type === 'transfer') {

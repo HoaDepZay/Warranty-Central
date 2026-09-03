@@ -47,6 +47,8 @@ class PartController extends Controller implements HasMiddleware
             'brands' => \App\Models\Brand::all(),
             'categories' => \App\Models\Category::all(),
             'warehouses' => \App\Models\Warehouse::all(),
+            'units' => \App\Models\Unit::all(),
+            'suppliers' => \App\Models\Supplier::all(),
         ]);
     }
 
@@ -66,39 +68,68 @@ class PartController extends Controller implements HasMiddleware
         return Inertia::render('Inventory/Create', [
             'brands' => \App\Models\Brand::all(),
             'categories' => \App\Models\Category::all(),
+            'units' => \App\Models\Unit::all(),
+            'suppliers' => \App\Models\Supplier::all(),
         ]);
     }
 
     public function store(\App\Http\Requests\PartRequest $request)
     {
         $validated = $request->validated();
-        if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('parts', 's3');
-            $validated['image_url'] = \Illuminate\Support\Facades\Storage::disk('s3')->url($path);
-        }
         
         $part = Part::create($validated);
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $index => $image) {
+                $path = $image->store('parts', 's3');
+                $part->images()->create([
+                    'image_url' => \Illuminate\Support\Facades\Storage::disk('s3')->url($path),
+                    'is_primary' => $index === 0,
+                ]);
+            }
+        }
+
         return redirect()->route('inventory.show', $part->id)->with('success', 'Part created successfully.');
     }
 
     public function edit(Part $inventory)
     {
         return Inertia::render('Inventory/Edit', [
-            'part' => $inventory,
+            'part' => $inventory->load('images'),
             'brands' => \App\Models\Brand::all(),
             'categories' => \App\Models\Category::all(),
+            'units' => \App\Models\Unit::all(),
+            'suppliers' => \App\Models\Supplier::all(),
         ]);
     }
 
     public function update(\App\Http\Requests\PartRequest $request, Part $inventory)
     {
         $validated = $request->validated();
-        if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('parts', 's3');
-            $validated['image_url'] = \Illuminate\Support\Facades\Storage::disk('s3')->url($path);
+        
+        $inventory->update($validated);
+
+        if ($request->has('deleted_images')) {
+            $inventory->images()->whereIn('id', $request->deleted_images)->delete();
         }
 
-        $inventory->update($validated);
+        if ($request->hasFile('images')) {
+            $hasPrimary = $inventory->images()->where('is_primary', true)->exists();
+            foreach ($request->file('images') as $index => $image) {
+                $path = $image->store('parts', 's3');
+                $inventory->images()->create([
+                    'image_url' => \Illuminate\Support\Facades\Storage::disk('s3')->url($path),
+                    'is_primary' => !$hasPrimary && $index === 0,
+                ]);
+                $hasPrimary = true;
+            }
+        }
+
+        if (!$inventory->images()->where('is_primary', true)->exists() && $inventory->images()->count() > 0) {
+            $first = $inventory->images()->first();
+            $first->update(['is_primary' => true]);
+        }
+
         return redirect()->route('inventory.show', $inventory->id)->with('success', 'Part updated successfully.');
     }
 

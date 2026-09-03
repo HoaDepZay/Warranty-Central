@@ -11,6 +11,6 @@ class Warehouse extends Model
 {
     public function parts(): BelongsToMany
     {
-        return $this->belongsToMany(Part::class)->withPivot('stock')->withTimestamps();
+        return $this->belongsToMany(Part::class)->withPivot('stock', 'rack_location', 'min_stock_level')->withTimestamps();
     }
 }

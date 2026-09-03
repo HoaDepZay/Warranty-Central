@@ -13,7 +13,7 @@ class PartRepository implements PartRepositoryInterface
     public function getPaginatedParts(?string $search, int $perPage = 10, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null): LengthAwarePaginator
     {
         return Part::query()
-            ->with(['brand', 'category'])
+            ->with(['brand', 'category', 'unit', 'supplier', 'primaryImage'])
             ->withSum('warehouses as total_stock', 'part_warehouse.stock')
             ->when($search, function ($query, $search) {
                 $query->where(function($q) use ($search) {
@@ -49,7 +49,7 @@ class PartRepository implements PartRepositoryInterface
     public function getPartWithTransactions(Part $part): Part
     {
         $part->load([
-            'warehouses',
+            'brand', 'category', 'warehouses', 'unit', 'supplier', 'images', 'primaryImage',
             'transactions' => function ($query) {
                 $query->with(['user', 'ticket', 'warehouse', 'toWarehouse'])->latest();
             }

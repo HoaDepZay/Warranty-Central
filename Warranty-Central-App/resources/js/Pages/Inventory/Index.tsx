@@ -15,11 +15,14 @@ interface Part {
     name: string;
     brand: { id: number; name: string } | null;
     category: { id: number; name: string } | null;
+    unit: { id: number; name: string; short_name: string | null } | null;
     image_url: string | null;
     price: string;
     cost_price: string;
     total_stock: number;
     min_stock_level: number;
+    is_active: boolean;
+    is_serialized: boolean;
 }
 
 interface PartTransaction {
@@ -217,11 +220,12 @@ export default function Index({ parts, recentLogs, filters, brands, categories, 
                                                 <td className={`p-4 ${isOutOfStock ? 'text-on-surface-variant opacity-70' : 'text-on-surface-variant'}`}>{part.sku}</td>
                                                 <td className={`p-4 font-medium flex flex-col justify-center h-[73px] ${isOutOfStock ? 'text-on-surface opacity-70' : 'text-on-surface'}`}>
                                                     <div className="flex items-center gap-2">
-                                                        <span>{part.name}</span>
+                                                        <span>{part.name} {!part.is_active && <span className="text-xs text-error-rose ml-1">(Ngừng KD)</span>}</span>
                                                         {isOutOfStock && <span className="px-2 py-0.5 rounded bg-error-rose/10 text-error-rose font-label-caps text-[10px]">{t('inventory.out_of_stock_badge')}</span>}
                                                     </div>
                                                     <div className="flex gap-2 items-center text-label-sm text-secondary font-normal mt-1">
                                                         {part.category && <span className="px-2 py-0.5 bg-surface-variant rounded">{part.category.name}</span>}
+                                                        {part.is_serialized && <span className="px-2 py-0.5 bg-primary/10 text-primary rounded border border-primary/20">SN</span>}
                                                     </div>
                                                 </td>
                                                 <td className={`p-4 ${isOutOfStock ? 'text-on-surface-variant opacity-70' : 'text-on-surface-variant'}`}>

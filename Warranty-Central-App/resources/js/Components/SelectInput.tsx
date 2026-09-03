@@ -26,7 +26,9 @@ export default function SelectInput({
     id
 }: SelectInputProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
     const containerRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
 
     const selectedOption = options.find(opt => opt.value.toString() === value?.toString());
 
@@ -35,17 +37,26 @@ export default function SelectInput({
         const handleClickOutside = (event: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
+                setSearchQuery(''); // Reset search when closed
             }
         };
 
         if (isOpen) {
             document.addEventListener('mousedown', handleClickOutside);
+            // Focus search input when opened
+            setTimeout(() => {
+                searchInputRef.current?.focus();
+            }, 50);
         }
         
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [isOpen]);
+
+    const filteredOptions = options.filter(option => 
+        option.label.toLowerCase().includes(searchQuery.toLowerCase())
+    );
 
     return (
         <div ref={containerRef} className={`relative ${className}`} id={id}>
@@ -69,9 +80,25 @@ export default function SelectInput({
             </button>
 
             {isOpen && !disabled && (
-                <div className="absolute z-50 w-full mt-1 bg-surface-container-lowest border border-surface-border rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute z-50 w-full mt-1 bg-surface-container-lowest border border-surface-border rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-100 flex flex-col">
+                    <div className="p-2 border-b border-surface-border sticky top-0 bg-surface-container-lowest z-10">
+                        <div className="relative">
+                            <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-secondary text-[18px]">
+                                search
+                            </span>
+                            <input 
+                                ref={searchInputRef}
+                                type="text"
+                                className="w-full pl-8 pr-3 py-1.5 bg-surface text-sm border border-surface-border rounded outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                                placeholder="Tìm kiếm..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                    </div>
                     <ul className="max-h-60 overflow-y-auto p-1">
-                        {options.map((option) => (
+                        {filteredOptions.map((option) => (
                             <li key={option.value}>
                                 <button
                                     type="button"
@@ -80,6 +107,7 @@ export default function SelectInput({
                                         if (!option.disabled) {
                                             onChange(option.value);
                                             setIsOpen(false);
+                                            setSearchQuery('');
                                         }
                                     }}
                                     className={`
@@ -95,9 +123,9 @@ export default function SelectInput({
                                 </button>
                             </li>
                         ))}
-                        {options.length === 0 && (
+                        {filteredOptions.length === 0 && (
                             <li className="px-3 py-4 text-center text-sm text-secondary">
-                                No options available
+                                Không tìm thấy kết quả
                             </li>
                         )}
                     </ul>

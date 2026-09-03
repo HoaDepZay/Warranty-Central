@@ -1,8 +1,8 @@
 # Quy tắc viết code (Clean Code & Guidelines) - Warranty Central
 
-Dự án này sử dụng kiến trúc **Tách biệt hoàn toàn (Headless Architecture)**:
-- **Backend (BE):** Laravel RESTful API.
-- **Frontend (FE):** React + TypeScript (Vite).
+Dự án này sử dụng kiến trúc **Modern Monolith (Laravel + Inertia.js + React + TypeScript)**:
+- **Backend (BE):** Laravel 10/11 đóng vai trò xử lý logic và trả về giao diện qua `Inertia::render()`.
+- **Frontend (FE):** React + TypeScript (Vite) nhận dữ liệu (Props) trực tiếp từ Backend, không cần gọi API qua Axios để lấy dữ liệu trang (ngoại trừ các thao tác phụ).
 
 Agent AI phải tuân thủ nghiêm ngặt các quy tắc dưới đây để đảm bảo Clean Code và Dễ bảo trì (Maintainability).
 
@@ -37,13 +37,14 @@ Agent AI phải tuân thủ nghiêm ngặt các quy tắc dưới đây để đ
 - `/src/hooks`: Custom Hooks dùng chung (VD: `useAuth`).
 - `/src/pages`: Giao diện chính của các trang (Route views).
 
-### Call API & Quản lý State
-- **Axios Interceptors:** Mọi Request phải tự động đính kèm Token (Bearer Auth hoặc Sanctum Cookie) thông qua Axios config tập trung, không viết token thủ công ở mỗi trang.
-- **Custom Hooks:** Thay vì gọi API trực tiếp trong component (`useEffect`), hãy bọc chúng vào Custom Hooks (Ví dụ: `useFetchTickets()`) để UI Component gọn gàng.
-- **TypeScript:** Tất cả Props, API Response, và State đều phải được định nghĩa `interface` hoặc `type` rõ ràng. Tránh dùng `any`.
+### Quản lý Dữ liệu (Inertia.js & Forms)
+- Sử dụng hook `useForm` của `@inertiajs/react` thay vì tự quản lý state và gọi Axios thủ công cho các thao tác CRUD.
+- Dữ liệu ban đầu (Props) được tự động nạp vào từ Laravel Controller, không cần dùng `useEffect` để fetch data khi load trang.
+- **TypeScript:** Tất cả Props từ Inertia, API Response, và State đều phải được định nghĩa `interface` hoặc `type` rõ ràng. Tránh dùng `any`.
 
-### Clean UI Component
-- **Nguyên tắc SOLID:** Một Component chỉ làm MỘT việc duy nhất (Single Responsibility). Nếu trang quá dài, hãy cắt nhỏ thành các component con.
+### Clean UI Component & DRY (Don't Repeat Yourself)
+- **Tái sử dụng Form (Form Reusability):** TUYỆT ĐỐI KHÔNG lặp lại code giao diện Form giữa trang Thêm mới (`Create.tsx`) và Cập nhật (`Edit.tsx`). BẮT BUỘC phải tạo một Component dùng chung (ví dụ: `PartForm.tsx`) nhận vào props `mode="create" | "edit"`, `data`, `setData`, và `submit`. Hai trang `Create` và `Edit` chỉ đóng vai trò là vỏ bọc (wrapper) khởi tạo `useForm` và gọi Component dùng chung này.
+- **Tối ưu Component:** Nếu trang quá dài (trên 150-200 dòng), hãy cắt nhỏ thành các component con (Ví dụ: `ImageGallery`, `StatusToggle`, `QuickSelect`). Một Component chỉ làm MỘT việc duy nhất (Single Responsibility).
 - **Tailwind CSS:** Chỉ dùng class của Tailwind. Khi một tổ hợp class quá dài và lặp lại nhiều lần, hãy dùng `@apply` trong file css hoặc tạo ra một Component con.
 
 ---

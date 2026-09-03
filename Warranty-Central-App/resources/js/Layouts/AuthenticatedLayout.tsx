@@ -11,6 +11,12 @@ export default function AuthenticatedLayout({
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const { t, i18n } = useTranslation();
 
+    const isInventoryActive = url.startsWith('/inventory') || url.startsWith('/brands') || url.startsWith('/categories');
+    const [isInventoryOpen, setIsInventoryOpen] = useState(isInventoryActive);
+
+    const isRetailActive = url.startsWith('/retail') || url.startsWith('/customers');
+    const [isRetailOpen, setIsRetailOpen] = useState(isRetailActive);
+
     const changeLanguage = (lng: string) => {
         i18n.changeLanguage(lng);
     };
@@ -61,60 +67,125 @@ export default function AuthenticatedLayout({
                             </Link>
                         </li>
                         <li>
-                            <Link
-                                href={route('inventory.index')}
-                                className={`flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
-                                    url.startsWith('/inventory')
-                                        ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                        : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
-                                }`}
-                            >
-                                <span className="material-symbols-outlined">inventory_2</span>
-                                {t('sidebar.inventory')}
-                            </Link>
+                            <div className="flex flex-col">
+                                <div 
+                                    className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-200 ease-in-out ${
+                                        isInventoryActive
+                                            ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
+                                            : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 border-l-4 border-transparent'
+                                    }`}
+                                    onClick={() => setIsInventoryOpen(!isInventoryOpen)}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <span className="material-symbols-outlined">inventory_2</span>
+                                        {t('sidebar.inventory')}
+                                    </div>
+                                    <span className={`material-symbols-outlined transition-transform duration-200 ${isInventoryOpen ? 'rotate-180' : ''}`}>
+                                        expand_more
+                                    </span>
+                                </div>
+                                
+                                {isInventoryOpen && (
+                                    <div className="flex flex-col bg-surface-container-lowest/50 py-1">
+                                        <Link
+                                            href={route('inventory.index')}
+                                            className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
+                                                url.startsWith('/inventory')
+                                                    ? 'text-primary font-semibold'
+                                                    : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                            }`}
+                                        >
+                                            Danh sách
+                                        </Link>
+                                        {user.role === 'admin' && (
+                                            <>
+                                                <Link
+                                                    href={route('brands.index')}
+                                                    className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
+                                                        url.startsWith('/brands')
+                                                            ? 'text-primary font-semibold'
+                                                            : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                                    }`}
+                                                >
+                                                    Thương hiệu
+                                                </Link>
+                                                <Link
+                                                    href={route('categories.index')}
+                                                    className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
+                                                        url.startsWith('/categories')
+                                                            ? 'text-primary font-semibold'
+                                                            : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                                    }`}
+                                                >
+                                                    Danh mục
+                                                </Link>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                         </li>
+
+                        <li>
+                            <div className="flex flex-col">
+                                <div 
+                                    className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-200 ease-in-out ${
+                                        isRetailActive
+                                            ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
+                                            : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 border-l-4 border-transparent'
+                                    }`}
+                                    onClick={() => setIsRetailOpen(!isRetailOpen)}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <span className="material-symbols-outlined">point_of_sale</span>
+                                        Đơn Bán Lẻ
+                                    </div>
+                                    <span className={`material-symbols-outlined transition-transform duration-200 ${isRetailOpen ? 'rotate-180' : ''}`}>
+                                        expand_more
+                                    </span>
+                                </div>
+
+                                {isRetailOpen && (
+                                    <div className="flex flex-col bg-surface-container-lowest/50 py-1">
+                                        <Link
+                                            href={route('retail.index')}
+                                            className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
+                                                url.startsWith('/retail')
+                                                    ? 'text-primary font-semibold'
+                                                    : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                            }`}
+                                        >
+                                            Danh sách đơn
+                                        </Link>
+                                        <Link
+                                            href={route('customers.index')}
+                                            className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
+                                                url.startsWith('/customers')
+                                                    ? 'text-primary font-semibold'
+                                                    : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                            }`}
+                                        >
+                                            Khách hàng
+                                        </Link>
+                                    </div>
+                                )}
+                            </div>
+                        </li>
+
                         {user.role === 'admin' && (
-                            <>
-                                <li>
-                                    <Link
-                                        href={route('brands.index')}
-                                        className={`relative flex items-center gap-3 px-4 py-3 pl-8 transition-all duration-200 ease-in-out ${
-                                            url.startsWith('/brands')
-                                                ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                                : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
-                                        }`}
-                                    >
-                                        <span className="material-symbols-outlined text-sm">sell</span>
-                                        Thương hiệu
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link
-                                        href={route('categories.index')}
-                                        className={`relative flex items-center gap-3 px-4 py-3 pl-8 transition-all duration-200 ease-in-out ${
-                                            url.startsWith('/categories')
-                                                ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                                : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
-                                        }`}
-                                    >
-                                        <span className="material-symbols-outlined text-sm">category</span>
-                                        Danh mục
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link
-                                        href={route('users.index')}
-                                        className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out ${
-                                            url.startsWith('/users')
-                                                ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                                : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
-                                        }`}
-                                    >
-                                        <span className="material-symbols-outlined">badge</span>
-                                        {t('sidebar.employees')}
-                                    </Link>
-                                </li>
-                            </>
+                            <li>
+                                <Link
+                                    href={route('users.index')}
+                                    className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                        url.startsWith('/users')
+                                            ? 'bg-primary/5 text-primary font-semibold border-primary'
+                                            : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 border-transparent'
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined">badge</span>
+                                    {t('sidebar.employees')}
+                                </Link>
+                            </li>
                         )}
                         <li>
                             <Link

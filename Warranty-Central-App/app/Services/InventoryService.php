@@ -68,6 +68,7 @@ class InventoryService
                 'type' => $type,
                 'quantity' => ($type === 'out' || $type === 'adjustment') ? -$qty : $qty, // transfer quantity is usually logged as positive
                 'description' => $data['description'] ?? null,
+                'supplier_id' => $data['supplier_id'] ?? null,
             ]);
         });
     }
