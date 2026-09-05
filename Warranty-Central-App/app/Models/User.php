@@ -33,8 +33,10 @@ class User extends Authenticatable
         ];
     }
 
-    public function tickets(): HasMany
+    public function tickets(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
-        return $this->hasMany(Ticket::class, 'technician_id');
+        return $this->belongsToMany(Ticket::class)
+                    ->withPivot('role')
+                    ->withTimestamps();
     }
 }

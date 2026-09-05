@@ -238,7 +238,7 @@ export default function Index({ parts, recentLogs, filters, brands, categories, 
                                                         {isNormalStock && <span className="w-2 h-2 rounded-full bg-success-mint"></span>}
                                                         
                                                         <span className={isLowStock ? 'text-warning-amber font-medium' : ''}>
-                                                            {stock} {t('inventory.units')}
+                                                            {stock} {part.unit?.name || t('inventory.units')}
                                                         </span>
                                                     </div>
                                                 </td>

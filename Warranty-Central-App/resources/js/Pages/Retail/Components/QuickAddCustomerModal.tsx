@@ -25,8 +25,8 @@ export default function QuickAddCustomerModal({ isOpen, onClose }: QuickAddCusto
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div className="bg-surface-container-lowest w-full max-w-md rounded-xl shadow-lg border border-surface-border p-6 relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="bg-surface-container-lowest w-full max-w-2xl rounded-xl shadow-lg border border-surface-border p-6 relative">
                 <button 
                     onClick={onClose}
                     className="absolute top-4 right-4 text-secondary hover:text-on-surface transition-colors"

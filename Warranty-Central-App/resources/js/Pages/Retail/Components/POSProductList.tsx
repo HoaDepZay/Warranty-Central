@@ -26,7 +26,7 @@ export default function POSProductList({
     );
 
     return (
-        <div className="w-3/5 bg-surface-container-lowest border border-surface-border rounded-xl p-6 flex flex-col">
+        <div className="w-1/2 bg-surface-container-lowest border border-surface-border rounded-xl p-6 flex flex-col">
             <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4">Danh Sách Linh Kiện</h2>
             
             <div className="flex gap-4 mb-6">

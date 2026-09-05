@@ -21,7 +21,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::get('/cases', [\App\Http\Controllers\TicketController::class, 'index'])->name('cases.index');
+    Route::resource('tickets', \App\Http\Controllers\TicketController::class);
+    Route::put('tickets/{ticket}/status', [\App\Http\Controllers\TicketController::class, 'updateStatus'])->name('tickets.updateStatus');
+    Route::put('tickets/{ticket}/costs', [\App\Http\Controllers\TicketController::class, 'updateCosts'])->name('tickets.updateCosts');
+    Route::post('tickets/{ticket}/members', [\App\Http\Controllers\TicketMemberController::class, 'store'])->name('tickets.members.store');
+    Route::delete('tickets/{ticket}/members/{user}', [\App\Http\Controllers\TicketMemberController::class, 'destroy'])->name('tickets.members.destroy');
+    Route::post('tickets/{ticket}/messages', [\App\Http\Controllers\TicketMessageController::class, 'store'])->name('tickets.messages.store');
     Route::resource('inventory', \App\Http\Controllers\PartController::class);
     Route::post('inventory/{inventory}/adjust-stock', [\App\Http\Controllers\PartController::class, 'adjustStock'])->name('inventory.adjust-stock');
     

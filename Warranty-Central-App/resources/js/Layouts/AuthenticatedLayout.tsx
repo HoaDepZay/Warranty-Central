@@ -55,15 +55,15 @@ export default function AuthenticatedLayout({
                         </li>
                         <li>
                             <Link
-                                href={route('cases.index')}
+                                href={route('tickets.index')}
                                 className={`flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
-                                    url.startsWith('/cases')
-                                        ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                        : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
+                                    url.startsWith('/tickets')
+                                        ? 'bg-primary/10 text-primary font-medium'
+                                        : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
                                 }`}
                             >
-                                <span className="material-symbols-outlined">assignment</span>
-                                {t('sidebar.cases')}
+                                <span className={`material-symbols-outlined ${url.startsWith('/tickets') ? 'filled' : ''}`}>handyman</span>
+                                <span>Đơn bảo hành</span>
                             </Link>
                         </li>
                         <li>

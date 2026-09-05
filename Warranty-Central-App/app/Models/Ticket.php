@@ -2,22 +2,35 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['ticket_code', 'customer_id', 'technician_id', 'issue_description', 'status'])]
 class Ticket extends Model
 {
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'received_images' => 'array',
+        'completed_images' => 'array',
+        'estimated_cost' => 'decimal:2',
+        'service_fee' => 'decimal:2',
+        'actual_cost' => 'decimal:2',
+        'completed_at' => 'datetime',
+        'returned_at' => 'datetime',
+    ];
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function technician(): BelongsTo
+    public function users(): BelongsToMany
     {
-        return $this->belongsTo(User::class, 'technician_id');
+        return $this->belongsToMany(User::class)
+                    ->withPivot('role')
+                    ->withTimestamps();
     }
 
     public function parts(): BelongsToMany
@@ -25,5 +38,15 @@ class Ticket extends Model
         return $this->belongsToMany(Part::class)
                     ->withPivot('quantity', 'price')
                     ->withTimestamps();
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(TicketMessage::class);
+    }
+
+    public function logs(): HasMany
+    {
+        return $this->hasMany(TicketLog::class);
     }
 }
