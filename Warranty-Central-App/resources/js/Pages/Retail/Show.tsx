@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import dayjs from 'dayjs';
+import Swal from 'sweetalert2';
 import { formatCurrency } from '@/utils/format';
 import { useState } from 'react';
 import Modal from '@/Components/Modal';
@@ -49,9 +50,20 @@ export default function Show({ order, customers, flash, errors: pageErrors }: Pa
     });
 
     const handleCancel = () => {
-        if (confirm('Bạn có chắc muốn HỦY đơn hàng này? Thao tác này sẽ hoàn lại số lượng tồn kho và KHÔNG THỂ hoàn tác.')) {
-            router.post(route('retail.cancel', order.id));
-        }
+        Swal.fire({
+            title: 'CẢNH BÁO: Hủy đơn hàng',
+            text: 'Bạn có chắc muốn HỦY đơn hàng này? Thao tác này sẽ hoàn lại số lượng tồn kho và KHÔNG THỂ hoàn tác.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Hủy đơn hàng',
+            cancelButtonText: 'Đóng'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.post(route('retail.cancel', order.id));
+            }
+        });
     };
 
     const submitEdit = (e: React.FormEvent) => {

@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import toast from 'react-hot-toast';
 import { Head, useForm, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import { useState } from 'react';
@@ -31,7 +32,7 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
             
             // Limit to 5 images
             if (filesArray.length > 5) {
-                alert('Chỉ được phép chọn tối đa 5 hình ảnh.');
+                toast.error('Chỉ được phép chọn tối đa 5 hình ảnh.');
                 return;
             }
 

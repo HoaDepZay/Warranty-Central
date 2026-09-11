@@ -5,6 +5,7 @@ import VietnamAddressSelect from '@/Components/VietnamAddressSelect';
 import { PageProps } from '@/types';
 import dayjs from 'dayjs';
 import { useState } from 'react';
+import Swal from 'sweetalert2';
 
 interface Customer {
     id: number;
@@ -60,12 +61,28 @@ export default function Index({ customers, flash, errors: pageErrors }: PageProp
 
     const handleDelete = (customer: Customer) => {
         if (customer.tickets_count > 0 || customer.orders_count > 0) {
-            alert('Không thể xóa khách hàng đã có đơn hàng/bảo hành!');
+            Swal.fire({
+                title: 'Lỗi',
+                text: 'Không thể xóa khách hàng đã có đơn hàng/bảo hành!',
+                icon: 'error',
+                confirmButtonColor: '#3b82f6',
+            });
             return;
         }
-        if (confirm(`Bạn có chắc muốn xóa khách hàng ${customer.name}?`)) {
-            router.delete(route('customers.destroy', customer.id));
-        }
+        Swal.fire({
+            title: 'Xác nhận xóa',
+            text: `Bạn có chắc muốn xóa khách hàng ${customer.name}?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Xóa',
+            cancelButtonText: 'Hủy'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.delete(route('customers.destroy', customer.id));
+            }
+        });
     };
 
     return (

@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\System;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -39,7 +41,7 @@ class UserController extends Controller
             'role' => $request->role,
         ]);
 
-        return redirect()->route('users.index')->with('success', 'Nhân viên đã được tạo thành công.');
+        return redirect()->route('users.index')->with('success', 'NhÃ¢n viÃªn Ä‘Ã£ Ä‘Æ°á»£c táº¡o thÃ nh cÃ´ng.');
     }
 
     public function edit(User $user)
@@ -72,17 +74,18 @@ class UserController extends Controller
 
         $user->save();
 
-        return redirect()->route('users.index')->with('success', 'Thông tin nhân viên đã được cập nhật.');
+        return redirect()->route('users.index')->with('success', 'ThÃ´ng tin nhÃ¢n viÃªn Ä‘Ã£ Ä‘Æ°á»£c cáº­p nháº­t.');
     }
 
     public function destroy(User $user)
     {
         if ($user->id === auth()->id()) {
-            return back()->withErrors(['message' => 'Bạn không thể xóa chính mình.']);
+            return back()->withErrors(['message' => 'Báº¡n khÃ´ng thá»ƒ xÃ³a chÃ­nh mÃ¬nh.']);
         }
         
         $user->delete();
 
-        return redirect()->route('users.index')->with('success', 'Nhân viên đã bị xóa.');
+        return redirect()->route('users.index')->with('success', 'NhÃ¢n viÃªn Ä‘Ã£ bá»‹ xÃ³a.');
     }
 }
+

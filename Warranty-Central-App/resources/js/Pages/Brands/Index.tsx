@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Swal from 'sweetalert2';
 
 interface Brand {
     id: number;
@@ -37,9 +38,20 @@ export default function Index({ brands, errors }: { brands: Brand[], errors: any
     };
 
     const handleDelete = (b: Brand) => {
-        if (confirm('Bạn có chắc chắn muốn xóa thương hiệu này?')) {
-            destroy(route('brands.destroy', b.id));
-        }
+        Swal.fire({
+            title: 'Xác nhận xóa',
+            text: 'Bạn có chắc chắn muốn xóa thương hiệu này?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Xóa',
+            cancelButtonText: 'Hủy'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                destroy(route('brands.destroy', b.id));
+            }
+        });
     };
 
     return (

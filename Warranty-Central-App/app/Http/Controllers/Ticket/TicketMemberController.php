@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Ticket;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\Ticket;
 use App\Services\TicketService;
@@ -22,19 +24,16 @@ class TicketMemberController extends Controller
             'user_ids.*' => 'exists:users,id',
         ]);
 
-        $ticket->users()->syncWithoutDetaching($validated['user_ids']);
-        
-        $this->ticketService->logAction($ticket->id, $request->user()->id, 'member_added', 'Đã thêm thành viên vào đơn');
+        $this->ticketService->addMembers($ticket, $validated['user_ids'], $request->user()->id);
 
         return redirect()->back();
     }
 
     public function destroy(Request $request, Ticket $ticket, $userId)
     {
-        $ticket->users()->detach($userId);
-        
-        $this->ticketService->logAction($ticket->id, $request->user()->id, 'member_removed', 'Đã gỡ một thành viên khỏi đơn');
+        $this->ticketService->removeMember($ticket, $userId, $request->user()->id);
 
         return redirect()->back();
     }
 }
+

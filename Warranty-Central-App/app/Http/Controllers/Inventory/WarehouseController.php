@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Inventory;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\Warehouse;
 use Illuminate\Http\Request;
@@ -46,3 +48,4 @@ class WarehouseController extends Controller
         return redirect()->back()->with('success', 'Warehouse deleted successfully.');
     }
 }
+

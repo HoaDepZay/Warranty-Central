@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Inventory;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -48,3 +50,4 @@ class CategoryController extends Controller implements HasMiddleware
         return back()->with('success', 'Category deleted.');
     }
 }
+

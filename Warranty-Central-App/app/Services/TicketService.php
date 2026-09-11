@@ -5,35 +5,40 @@ namespace App\Services;
 use App\Models\Ticket;
 use App\Models\TicketLog;
 use App\Models\PartTransaction;
+use App\Repositories\Contracts\TicketRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class TicketService
 {
+    protected $ticketRepository;
+
+    public function __construct(TicketRepositoryInterface $ticketRepository)
+    {
+        $this->ticketRepository = $ticketRepository;
+    }
+
     public function createTicket(array $data, int $creatorId): Ticket
     {
         return DB::transaction(function () use ($data, $creatorId) {
             // Generate ticket code
-            $lastTicket = Ticket::orderBy('id', 'desc')->first();
+            // In a real app, you might want to use a sequence generator, but for now we'll do this
+            $lastTicket = DB::table('tickets')->orderBy('id', 'desc')->first();
             $nextId = $lastTicket ? $lastTicket->id + 1 : 1;
             $ticketCode = 'TCK-' . str_pad($nextId, 6, '0', STR_PAD_LEFT);
 
-            $ticket = Ticket::create([
-                'ticket_code' => $ticketCode,
-                'type' => $data['type'],
-                'customer_id' => $data['customer_id'],
-                'device_name' => $data['device_name'],
-                'device_serial' => $data['device_serial'] ?? null,
-                'condition_received' => $data['condition_received'] ?? null,
-                'issue_description' => $data['issue_description'],
-                'estimated_cost' => $data['estimated_cost'] ?? 0,
-                'received_images' => $data['received_images'] ?? null,
-                'status' => 'pending'
-            ]);
+            $data['ticket_code'] = $ticketCode;
+            $data['status'] = 'pending';
+            
+            // Remove user_ids from data before creation to handle separately
+            $userIds = $data['user_ids'] ?? [];
+            unset($data['user_ids']);
+            
+            $ticket = $this->ticketRepository->create($data);
 
             // Assign users if any
-            if (!empty($data['user_ids'])) {
-                $ticket->users()->attach($data['user_ids']);
+            if (!empty($userIds)) {
+                $ticket->users()->attach($userIds);
             }
 
             // Log creation
@@ -91,9 +96,7 @@ class TicketService
 
     private function finalizeTicketCostsAndParts(Ticket $ticket, int $userId): void
     {
-        // When ticket is completed, deduct parts from inventory if not already deducted
-        // In a real scenario, you might deduct parts when they are added to the ticket.
-        // For simplicity, we'll assume parts are just linked in part_ticket and deducted upon completion.
+ 
         
         $parts = $ticket->parts()->get();
         $totalPartsCost = 0;
@@ -114,11 +117,8 @@ class TicketService
             ]);
 
             // Reduce stock
-            $part->decrement('total_stock', $quantity);
-            
             // Note: In a multi-warehouse setup, we'd need to know which warehouse to deduct from.
-            // For now, we'll just deduct from the first warehouse that has stock, or generic total.
-            // You might need a warehouse_id in part_ticket.
+            // For now, we'll just deduct from the first warehouse that has stock.
             $warehouseStock = DB::table('part_warehouse')
                 ->where('part_id', $part->id)
                 ->where('stock', '>=', $quantity)
@@ -142,6 +142,27 @@ class TicketService
             'user_id' => $userId,
             'action' => $action,
             'note' => $note,
+        ]);
+    }
+
+    public function addMembers(Ticket $ticket, array $userIds, int $authUserId): void
+    {
+        $ticket->users()->syncWithoutDetaching($userIds);
+        $this->logAction($ticket->id, $authUserId, 'member_added', 'Đã thêm thành viên vào đơn');
+    }
+
+    public function removeMember(Ticket $ticket, int $userId, int $authUserId): void
+    {
+        $ticket->users()->detach($userId);
+        $this->logAction($ticket->id, $authUserId, 'member_removed', 'Đã gỡ một thành viên khỏi đơn');
+    }
+
+    public function createMessage(Ticket $ticket, array $data, int $authUserId)
+    {
+        return $ticket->messages()->create([
+            'user_id' => $authUserId,
+            'message' => $data['message'],
+            'attachments' => $data['attachments'] ?? null,
         ]);
     }
 }

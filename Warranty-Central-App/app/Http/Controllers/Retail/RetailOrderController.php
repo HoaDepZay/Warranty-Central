@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Retail;
+
+use App\Http\Controllers\Controller;
 
 use App\Http\Requests\RetailOrderRequest;
 use App\Models\Customer;
@@ -64,10 +66,10 @@ class RetailOrderController extends Controller
 
     public function create()
     {
-        // Phục vụ màn hình POS
+        // Phá»¥c vá»¥ mÃ n hÃ¬nh POS
         $warehouses = Warehouse::all();
         $customers = Customer::all();
-        // Load parts với thông tin tồn kho
+        // Load parts vá»›i thÃ´ng tin tá»“n kho
         $parts = Part::with(['warehouses', 'primaryImage', 'category', 'brand'])
             ->where('is_active', true)
             ->get()
@@ -107,7 +109,7 @@ class RetailOrderController extends Controller
             );
 
             return redirect()->route('retail.show', $order->id)
-                ->with('success', 'Đơn hàng bán lẻ đã được tạo thành công.');
+                ->with('success', 'ÄÆ¡n hÃ ng bÃ¡n láº» Ä‘Ã£ Ä‘Æ°á»£c táº¡o thÃ nh cÃ´ng.');
                 
         } catch (Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
@@ -136,13 +138,13 @@ class RetailOrderController extends Controller
 
         $order->update($validated);
 
-        return back()->with('success', 'Đã cập nhật thông tin đơn hàng.');
+        return back()->with('success', 'ÄÃ£ cáº­p nháº­t thÃ´ng tin Ä‘Æ¡n hÃ ng.');
     }
 
     public function cancel(Order $order)
     {
         if ($order->status === 'cancelled') {
-            return back()->withErrors(['error' => 'Đơn hàng đã được hủy trước đó.']);
+            return back()->withErrors(['error' => 'ÄÆ¡n hÃ ng Ä‘Ã£ Ä‘Æ°á»£c há»§y trÆ°á»›c Ä‘Ã³.']);
         }
 
         try {
@@ -167,9 +169,9 @@ class RetailOrderController extends Controller
                 $order->update(['status' => 'cancelled']);
             });
 
-            return back()->with('success', 'Đã hủy đơn hàng và hoàn lại tồn kho thành công.');
+            return back()->with('success', 'ÄÃ£ há»§y Ä‘Æ¡n hÃ ng vÃ  hoÃ n láº¡i tá»“n kho thÃ nh cÃ´ng.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Không thể hủy đơn hàng: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'KhÃ´ng thá»ƒ há»§y Ä‘Æ¡n hÃ ng: ' . $e->getMessage()]);
         }
     }
 
@@ -200,9 +202,10 @@ class RetailOrderController extends Controller
                 $order->delete();
             });
 
-            return back()->with('success', 'Đã hủy/xóa đơn hàng và hoàn lại tồn kho thành công.');
+            return back()->with('success', 'ÄÃ£ há»§y/xÃ³a Ä‘Æ¡n hÃ ng vÃ  hoÃ n láº¡i tá»“n kho thÃ nh cÃ´ng.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Không thể xóa đơn hàng: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'KhÃ´ng thá»ƒ xÃ³a Ä‘Æ¡n hÃ ng: ' . $e->getMessage()]);
         }
     }
 }
+

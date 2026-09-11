@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\CRM;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\Customer;
 use Illuminate\Http\Request;
@@ -40,7 +42,7 @@ class CustomerController extends Controller
 
         Customer::create($validated);
         
-        return back()->with('success', 'Đã thêm khách hàng thành công.');
+        return back()->with('success', 'ÄÃ£ thÃªm khÃ¡ch hÃ ng thÃ nh cÃ´ng.');
     }
 
     public function update(Request $request, Customer $customer)
@@ -54,17 +56,18 @@ class CustomerController extends Controller
 
         $customer->update($validated);
         
-        return back()->with('success', 'Đã cập nhật khách hàng thành công.');
+        return back()->with('success', 'ÄÃ£ cáº­p nháº­t khÃ¡ch hÃ ng thÃ nh cÃ´ng.');
     }
 
     public function destroy(Customer $customer)
     {
         if ($customer->tickets()->exists() || $customer->orders()->exists()) {
-            return back()->withErrors(['error' => 'Không thể xóa khách hàng đã có giao dịch.']);
+            return back()->withErrors(['error' => 'KhÃ´ng thá»ƒ xÃ³a khÃ¡ch hÃ ng Ä‘Ã£ cÃ³ giao dá»‹ch.']);
         }
         
         $customer->delete();
         
-        return back()->with('success', 'Đã xóa khách hàng thành công.');
+        return back()->with('success', 'ÄÃ£ xÃ³a khÃ¡ch hÃ ng thÃ nh cÃ´ng.');
     }
 }
+

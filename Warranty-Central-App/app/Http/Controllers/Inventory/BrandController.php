@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Inventory;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\Brand;
 use Illuminate\Http\Request;
@@ -48,3 +50,4 @@ class BrandController extends Controller implements HasMiddleware
         return back()->with('success', 'Brand deleted.');
     }
 }
+

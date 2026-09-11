@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Inventory;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
@@ -56,3 +58,4 @@ class StockTransferController extends Controller
         }
     }
 }
+

@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { PropsWithChildren, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Toaster } from 'react-hot-toast';
 
 export default function AuthenticatedLayout({
     header,
@@ -23,6 +24,7 @@ export default function AuthenticatedLayout({
 
     return (
         <div className="bg-surface text-on-surface antialiased overflow-x-hidden min-h-screen flex">
+            <Toaster position="top-center" reverseOrder={false} />
             {/* SideNavBar */}
             <nav className="bg-surface dark:bg-inverse-surface border-r border-surface-border dark:border-outline-variant fixed left-0 top-0 h-full w-sidebar-width hidden md:flex flex-col py-6 z-50">
                 <div className="px-6 mb-8 flex items-center gap-3">

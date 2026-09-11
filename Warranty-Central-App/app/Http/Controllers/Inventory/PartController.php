@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Inventory;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\Part;
 use App\Services\InventoryService;
@@ -149,3 +151,4 @@ class PartController extends Controller implements HasMiddleware
         }
     }
 }
+

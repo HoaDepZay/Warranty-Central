@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Swal from 'sweetalert2';
 
 interface Warehouse {
     id: number;
@@ -38,9 +39,20 @@ export default function Index({ warehouses, errors }: { warehouses: Warehouse[],
     };
 
     const handleDelete = (w: Warehouse) => {
-        if (confirm(t('inventory.delete_confirm'))) {
-            destroy(route('warehouses.destroy', w.id));
-        }
+        Swal.fire({
+            title: 'Xác nhận xóa',
+            text: t('inventory.delete_confirm'),
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Xóa',
+            cancelButtonText: 'Hủy'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                destroy(route('warehouses.destroy', w.id));
+            }
+        });
     };
 
     return (

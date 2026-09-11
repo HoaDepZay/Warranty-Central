@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Swal from 'sweetalert2';
 
 interface Category {
     id: number;
@@ -37,9 +38,20 @@ export default function Index({ categories, errors }: { categories: Category[], 
     };
 
     const handleDelete = (c: Category) => {
-        if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
-            destroy(route('categories.destroy', c.id));
-        }
+        Swal.fire({
+            title: 'Xác nhận xóa',
+            text: 'Bạn có chắc chắn muốn xóa danh mục này?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Xóa',
+            cancelButtonText: 'Hủy'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                destroy(route('categories.destroy', c.id));
+            }
+        });
     };
 
     return (

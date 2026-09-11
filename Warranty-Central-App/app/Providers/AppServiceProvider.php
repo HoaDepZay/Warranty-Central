@@ -16,6 +16,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Repositories\Contracts\PartRepositoryInterface::class,
             \App\Repositories\Eloquent\PartRepository::class
         );
+        $this->app->bind(
+            \App\Repositories\Contracts\TicketRepositoryInterface::class,
+            \App\Repositories\Eloquent\TicketRepository::class
+        );
     }
 
     /**

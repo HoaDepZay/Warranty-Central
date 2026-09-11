@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useForm } from '@inertiajs/react';
 
 export interface Part {
@@ -49,7 +50,7 @@ export function usePOSCart(initialWarehouseId: string) {
         const existing = cart.find(i => i.id === part.id);
         if (existing) {
             if (existing.cart_quantity + 1 > warehouseStock) {
-                alert(`Không đủ tồn kho. Tối đa: ${warehouseStock}`);
+                toast.error(`Không đủ tồn kho. Tối đa: ${warehouseStock}`);
                 return;
             }
             const newCart = cart.map(i => i.id === part.id ? { ...i, cart_quantity: i.cart_quantity + 1 } : i);
@@ -57,7 +58,7 @@ export function usePOSCart(initialWarehouseId: string) {
             updateFormItems(newCart);
         } else {
             if (1 > warehouseStock) {
-                alert(`Linh kiện này đã hết hàng tại kho đã chọn.`);
+                toast.error(`Linh kiện này đã hết hàng tại kho đã chọn.`);
                 return;
             }
             const newCart = [...cart, { ...part, cart_quantity: 1 }];
@@ -78,7 +79,7 @@ export function usePOSCart(initialWarehouseId: string) {
         const warehouseStock = part?.warehouses.find(w => w.id.toString() === selectedWarehouseId)?.stock || 0;
         
         if (qty > warehouseStock) {
-            alert(`Không đủ tồn kho. Tối đa: ${warehouseStock}`);
+            toast.error(`Không đủ tồn kho. Tối đa: ${warehouseStock}`);
             return;
         }
 
