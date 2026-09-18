@@ -46,17 +46,35 @@ export default function Index({ users }: PageProps<{ users: User[] }>) {
                                         </p>
                                     </div>
                                 </div>
-                                <span className={`font-label-caps text-[10px] px-2 py-1 rounded-full flex items-center gap-1 ${
-                                    user.role === 'admin' ? 'bg-error-rose/10 text-error-rose' :
-                                    user.role === 'receptionist' ? 'bg-primary/10 text-primary' :
-                                    'bg-success-mint/10 text-success-mint'
-                                }`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${
-                                        user.role === 'admin' ? 'bg-error-rose' :
-                                        user.role === 'receptionist' ? 'bg-primary' :
-                                        'bg-success-mint'
-                                    }`}></span> {t(`roles.${user.role}`)}
-                                </span>
+                                <div className="flex flex-col gap-2 items-end">
+                                    <span className={`font-label-caps text-[10px] px-2 py-1 rounded-full flex items-center gap-1 ${
+                                        user.role === 'admin' ? 'bg-error-rose/10 text-error-rose' :
+                                        user.role === 'receptionist' ? 'bg-primary/10 text-primary' :
+                                        'bg-success-mint/10 text-success-mint'
+                                    }`}>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${
+                                            user.role === 'admin' ? 'bg-error-rose' :
+                                            user.role === 'receptionist' ? 'bg-primary' :
+                                            'bg-success-mint'
+                                        }`}></span> {t(`roles.${user.role}`)}
+                                    </span>
+
+                                    <span className={`font-label-caps text-[10px] px-2 py-1 rounded-full flex items-center gap-1 ${
+                                        user.status === 'active' ? 'bg-success-mint/10 text-success-mint' :
+                                        user.status === 'pending' ? 'bg-yellow-500/10 text-yellow-600' :
+                                        'bg-gray-500/10 text-gray-600'
+                                    }`}>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${
+                                            user.status === 'active' ? 'bg-success-mint' :
+                                            user.status === 'pending' ? 'bg-yellow-500' :
+                                            'bg-gray-500'
+                                        }`}></span> {
+                                            user.status === 'active' ? 'Đã kích hoạt' :
+                                            user.status === 'pending' ? 'Chờ kích hoạt' :
+                                            'Ngưng kích hoạt'
+                                        }
+                                    </span>
+                                </div>
                             </div>
                             
                             <div className="flex flex-col gap-2">
@@ -74,18 +92,22 @@ export default function Index({ users }: PageProps<{ users: User[] }>) {
                             
                             <div className="mt-auto pt-4 border-t border-surface-border flex gap-2">
                                 <Link 
-                                    href={route('users.edit', user.id)}
-                                    className="flex-1 border border-primary text-primary hover:bg-primary/5 font-label-caps text-[11px] py-1.5 rounded transition-colors text-center"
+                                    href={route('users.toggle-status', user.id)}
+                                    method="patch"
+                                    as="button"
+                                    className={`flex-1 border font-label-caps text-[11px] py-1.5 rounded transition-colors text-center ${
+                                        user.status === 'inactive' 
+                                            ? 'border-success-mint text-success-mint hover:bg-success-mint/5'
+                                            : 'border-error-rose text-error-rose hover:bg-error-rose/5'
+                                    }`}
                                 >
-                                    {t('employee_management.manage_access')}
+                                    {user.status === 'inactive' ? 'Kích hoạt lại' : 'Ngừng kích hoạt'}
                                 </Link>
                                 <Link
-                                    href={route('users.destroy', user.id)}
-                                    method="delete"
-                                    as="button"
-                                    className="flex-1 bg-error-rose/10 hover:bg-error-rose/20 text-error-rose font-label-caps text-[11px] py-1.5 rounded transition-colors text-center"
+                                    href={route('users.edit', user.id)}
+                                    className="flex-1 bg-primary/10 hover:bg-primary/20 text-primary font-label-caps text-[11px] py-1.5 rounded transition-colors text-center"
                                 >
-                                    {t('employee_management.delete')}
+                                    Chỉnh sửa
                                 </Link>
                             </div>
                         </div>

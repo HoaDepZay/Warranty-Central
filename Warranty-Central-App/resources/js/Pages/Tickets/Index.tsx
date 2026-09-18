@@ -3,6 +3,24 @@ import { Head, Link, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import SelectInput from '@/Components/SelectInput';
+
+const statusOptions = [
+    { value: '', label: 'Tất cả trạng thái' },
+    { value: 'pending', label: 'Mới nhận' },
+    { value: 'diagnosing', label: 'Đang kiểm tra' },
+    { value: 'waiting_for_parts', label: 'Chờ linh kiện' },
+    { value: 'repairing', label: 'Đang sửa' },
+    { value: 'testing', label: 'Đang test' },
+    { value: 'completed', label: 'Hoàn thành' },
+    { value: 'returned', label: 'Đã trả khách' },
+];
+
+const typeOptions = [
+    { value: '', label: 'Tất cả loại đơn' },
+    { value: 'warranty', label: 'Bảo hành' },
+    { value: 'repair', label: 'Sửa chữa dịch vụ' },
+];
 
 export default function Index({ tickets, filters }: PageProps<{ tickets: any, filters: any }>) {
     const { t } = useTranslation();
@@ -15,133 +33,187 @@ export default function Index({ tickets, filters }: PageProps<{ tickets: any, fi
         router.get(route('tickets.index'), { search, status, type }, { preserveState: true });
     };
 
+    const getStatusColor = (statusValue: string) => {
+        switch (statusValue) {
+            case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+            case 'diagnosing': return 'bg-blue-100 text-blue-800 border-blue-200';
+            case 'waiting_for_parts': return 'bg-orange-100 text-orange-800 border-orange-200';
+            case 'repairing': return 'bg-purple-100 text-purple-800 border-purple-200';
+            case 'testing': return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+            case 'completed': return 'bg-green-100 text-green-800 border-green-200';
+            case 'returned': return 'bg-gray-100 text-gray-800 border-gray-200';
+            default: return 'bg-surface-variant text-on-surface-variant border-surface-border';
+        }
+    };
+    
+    const getStatusLabel = (statusValue: string) => {
+        const option = statusOptions.find(o => o.value === statusValue);
+        return option ? option.label : statusValue;
+    };
+
+    const getAvatarColor = (index: number) => {
+        const colors = [
+            'bg-red-100 text-red-700 border-red-200',
+            'bg-green-100 text-green-700 border-green-200',
+            'bg-blue-100 text-blue-700 border-blue-200',
+            'bg-amber-100 text-amber-700 border-amber-200',
+            'bg-purple-100 text-purple-700 border-purple-200',
+            'bg-pink-100 text-pink-700 border-pink-200',
+        ];
+        return colors[index % colors.length];
+    };
+
     return (
         <AuthenticatedLayout>
             <Head title="Quản lý Đơn Bảo Hành / Sửa Chữa" />
 
-            <div className="flex justify-between items-center mb-6">
+            {/* Colorful Header Banner */}
+            <div className="bg-gradient-to-r from-primary to-indigo-600 rounded-xl p-6 mb-6 text-white shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h2 className="font-headline-lg text-on-surface">Đơn Bảo Hành & Sửa Chữa</h2>
-                    <p className="text-secondary mt-1">Quản lý và điều phối các ca sửa chữa thiết bị</p>
+                    <h2 className="text-2xl font-bold flex items-center gap-2">
+                        <span className="material-symbols-outlined text-[28px]">build_circle</span>
+                        Đơn Bảo Hành & Sửa Chữa
+                    </h2>
+                    <p className="text-blue-100 mt-1">Quản lý và điều phối các ca sửa chữa thiết bị hiệu quả</p>
                 </div>
                 <Link 
                     href={route('tickets.create')}
-                    className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded hover:bg-primary-container transition-colors"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-white text-primary rounded-lg font-bold shadow-md hover:bg-blue-50 hover:scale-105 transition-all"
                 >
-                    <span className="material-symbols-outlined text-[18px]">add</span>
+                    <span className="material-symbols-outlined text-[20px]">add</span>
                     Thêm đơn mới
                 </Link>
             </div>
 
-            <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-4 mb-6">
-                <form onSubmit={handleSearch} className="flex gap-4">
-                    <div className="flex-1">
+            {/* Filter Section */}
+            <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-4 mb-6 shadow-sm">
+                <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
+                    <div className="flex-1 relative">
+                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary">
+                            search
+                        </span>
                         <input
                             type="text"
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             placeholder="Tìm theo mã đơn, SĐT khách, tên máy..."
-                            className="w-full px-4 py-2 bg-surface border border-surface-border rounded outline-none focus:border-primary"
+                            className="w-full pl-10 pr-4 py-2 bg-surface border border-surface-border rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
                         />
                     </div>
-                    <select
-                        value={status}
-                        onChange={e => setStatus(e.target.value)}
-                        className="px-4 py-2 bg-surface border border-surface-border rounded outline-none focus:border-primary"
-                    >
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="pending">Mới nhận</option>
-                        <option value="diagnosing">Đang kiểm tra</option>
-                        <option value="waiting_for_parts">Chờ linh kiện</option>
-                        <option value="repairing">Đang sửa</option>
-                        <option value="testing">Đang test</option>
-                        <option value="completed">Hoàn thành</option>
-                        <option value="returned">Đã trả khách</option>
-                    </select>
-                    <select
-                        value={type}
-                        onChange={e => setType(e.target.value)}
-                        className="px-4 py-2 bg-surface border border-surface-border rounded outline-none focus:border-primary"
-                    >
-                        <option value="">Tất cả loại đơn</option>
-                        <option value="warranty">Bảo hành</option>
-                        <option value="repair">Sửa chữa dịch vụ</option>
-                    </select>
-                    <button type="submit" className="px-6 py-2 bg-primary/10 text-primary font-medium rounded hover:bg-primary/20">
-                        Tìm kiếm
+                    <div className="w-full md:w-56">
+                        <SelectInput
+                            value={status}
+                            onChange={(val) => setStatus(val as string)}
+                            options={statusOptions}
+                        />
+                    </div>
+                    <div className="w-full md:w-56">
+                        <SelectInput
+                            value={type}
+                            onChange={(val) => setType(val as string)}
+                            options={typeOptions}
+                        />
+                    </div>
+                    <button type="submit" className="px-6 py-2 bg-primary text-on-primary font-medium rounded-lg shadow hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center justify-center gap-2">
+                        <span className="material-symbols-outlined text-[18px]">filter_list</span>
+                        Lọc
                     </button>
                 </form>
             </div>
 
-            <div className="bg-surface-container-lowest border border-surface-border rounded-xl overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="bg-surface border-b border-surface-border">
-                            <th className="p-4 text-secondary font-medium whitespace-nowrap">Mã đơn</th>
-                            <th className="p-4 text-secondary font-medium whitespace-nowrap">Khách hàng</th>
-                            <th className="p-4 text-secondary font-medium whitespace-nowrap">Thiết bị</th>
-                            <th className="p-4 text-secondary font-medium whitespace-nowrap">Loại đơn</th>
-                            <th className="p-4 text-secondary font-medium whitespace-nowrap">Trạng thái</th>
-                            <th className="p-4 text-secondary font-medium whitespace-nowrap">Người phụ trách</th>
-                            <th className="p-4 text-secondary font-medium whitespace-nowrap text-right">Chi phí</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {tickets.data.length === 0 ? (
-                            <tr>
-                                <td colSpan={7} className="p-8 text-center text-secondary">
-                                    Không tìm thấy đơn nào
-                                </td>
+            {/* Data Table */}
+            <div className="bg-surface-container-lowest border border-surface-border rounded-xl overflow-hidden shadow-sm">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse min-w-[800px]">
+                        <thead>
+                            <tr className="bg-surface border-b border-surface-border">
+                                <th className="p-4 text-secondary font-semibold whitespace-nowrap">Mã đơn</th>
+                                <th className="p-4 text-secondary font-semibold whitespace-nowrap">Khách hàng</th>
+                                <th className="p-4 text-secondary font-semibold whitespace-nowrap">Thiết bị</th>
+                                <th className="p-4 text-secondary font-semibold whitespace-nowrap text-center">Loại đơn</th>
+                                <th className="p-4 text-secondary font-semibold whitespace-nowrap text-center">Trạng thái</th>
+                                <th className="p-4 text-secondary font-semibold whitespace-nowrap">Phụ trách</th>
+                                <th className="p-4 text-secondary font-semibold whitespace-nowrap text-right">Chi phí</th>
                             </tr>
-                        ) : (
-                            tickets.data.map((ticket: any) => (
-                                <tr 
-                                    key={ticket.id} 
-                                    onClick={() => router.visit(route('tickets.show', ticket.id))}
-                                    className="border-b border-surface-border hover:bg-row-hover transition-colors cursor-pointer"
-                                >
-                                    <td className="p-4 font-medium text-primary">{ticket.ticket_code}</td>
-                                    <td className="p-4">
-                                        <div>{ticket.customer?.name}</div>
-                                        <div className="text-sm text-secondary">{ticket.customer?.phone}</div>
-                                    </td>
-                                    <td className="p-4">
-                                        <div>{ticket.device_name}</div>
-                                        {ticket.device_serial && <div className="text-sm text-secondary">SN: {ticket.device_serial}</div>}
-                                    </td>
-                                    <td className="p-4">
-                                        <span className={`px-2 py-1 rounded text-xs font-medium ${ticket.type === 'warranty' ? 'bg-success-mint/10 text-success-mint' : 'bg-primary/10 text-primary'}`}>
-                                            {ticket.type === 'warranty' ? 'Bảo hành' : 'Dịch vụ'}
-                                        </span>
-                                    </td>
-                                    <td className="p-4">
-                                        <span className="px-2 py-1 bg-surface-variant text-on-surface-variant rounded text-xs font-medium">
-                                            {ticket.status}
-                                        </span>
-                                    </td>
-                                    <td className="p-4">
-                                        <div className="flex -space-x-2">
-                                            {ticket.users?.map((user: any) => (
-                                                <div key={user.id} className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold border-2 border-surface-container-lowest" title={user.name}>
-                                                    {user.name.charAt(0)}
-                                                </div>
-                                            ))}
-                                            {(!ticket.users || ticket.users.length === 0) && (
-                                                <span className="text-sm text-secondary italic">Chưa phân công</span>
-                                            )}
+                        </thead>
+                        <tbody>
+                            {tickets.data.length === 0 ? (
+                                <tr>
+                                    <td colSpan={7} className="p-8 text-center text-secondary">
+                                        <div className="flex flex-col items-center justify-center">
+                                            <span className="material-symbols-outlined text-4xl mb-2 opacity-50">inbox</span>
+                                            <p>Không tìm thấy đơn nào phù hợp.</p>
                                         </div>
                                     </td>
-                                    <td className="p-4 text-right font-medium">
-                                        {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(ticket.actual_cost > 0 ? ticket.actual_cost : ticket.estimated_cost)}
-                                    </td>
                                 </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
+                            ) : (
+                                tickets.data.map((ticket: any) => (
+                                    <tr 
+                                        key={ticket.id} 
+                                        onClick={() => router.visit(route('tickets.show', ticket.id))}
+                                        className="border-b border-surface-border hover:bg-blue-50/50 transition-colors cursor-pointer group"
+                                    >
+                                        <td className="p-4">
+                                            <span className="inline-block px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded font-bold text-sm group-hover:bg-primary group-hover:text-white transition-colors">
+                                                {ticket.ticket_code}
+                                            </span>
+                                        </td>
+                                        <td className="p-4">
+                                            <div className="font-semibold text-on-surface">{ticket.customer?.name}</div>
+                                            <div className="text-sm text-secondary flex items-center gap-1 mt-0.5">
+                                                <span className="material-symbols-outlined text-[14px]">call</span>
+                                                {ticket.customer?.phone}
+                                            </div>
+                                        </td>
+                                        <td className="p-4">
+                                            <div className="font-medium text-on-surface">{ticket.device_name}</div>
+                                            {ticket.device_serial && (
+                                                <div className="text-xs text-secondary mt-0.5 bg-surface-variant inline-block px-1.5 rounded border border-surface-border">
+                                                    SN: {ticket.device_serial}
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="p-4 text-center">
+                                            <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${
+                                                ticket.type === 'warranty' 
+                                                ? 'bg-teal-100 text-teal-800 border-teal-200' 
+                                                : 'bg-rose-100 text-rose-800 border-rose-200'
+                                            }`}>
+                                                {ticket.type === 'warranty' ? 'Bảo hành' : 'Dịch vụ'}
+                                            </span>
+                                        </td>
+                                        <td className="p-4 text-center">
+                                            <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${getStatusColor(ticket.status)}`}>
+                                                {getStatusLabel(ticket.status)}
+                                            </span>
+                                        </td>
+                                        <td className="p-4">
+                                            <div className="flex -space-x-2">
+                                                {ticket.users?.map((user: any, idx: number) => (
+                                                    <div key={user.id} className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 border-white shadow-sm ${getAvatarColor(idx)}`} title={user.name}>
+                                                        {user.name.charAt(0).toUpperCase()}
+                                                    </div>
+                                                ))}
+                                                {(!ticket.users || ticket.users.length === 0) && (
+                                                    <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-200">
+                                                        Chưa phân công
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td className="p-4 text-right">
+                                            <div className="font-bold text-on-surface">
+                                                {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(ticket.actual_cost > 0 ? ticket.actual_cost : ticket.estimated_cost)}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
             </div>
             
-            {/* Pagination could go here */}
         </AuthenticatedLayout>
     );
 }

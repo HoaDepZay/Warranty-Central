@@ -1,14 +1,15 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm, Link } from '@inertiajs/react';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import SelectInput from '@/Components/SelectInput';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
-import { User } from '@/types';
+import toast from 'react-hot-toast';
 
-export default function Edit({ user }: { user: User }) {
+export default function Edit({ user }: { user: any }) {
     const { data, setData, put, processing, errors } = useForm({
         name: user.name,
         email: user.email,
@@ -19,6 +20,15 @@ export default function Edit({ user }: { user: User }) {
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+
+        if (data.password) {
+            const passwordRegex = /^(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{6,}$/;
+            if (!passwordRegex.test(data.password)) {
+                toast.error('Mật khẩu mới phải có ít nhất 6 ký tự, 1 ký tự in hoa và 1 ký tự đặc biệt');
+                return;
+            }
+        }
+
         put(route('users.update', user.id));
     };
 
@@ -30,7 +40,7 @@ export default function Edit({ user }: { user: User }) {
 
             <div className="py-12">
                 <div className="mx-auto max-w-2xl sm:px-6 lg:px-8">
-                    <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg p-6">
+                    <div className="overflow-visible bg-white shadow-sm sm:rounded-lg p-6">
                         <form onSubmit={submit} className="space-y-6">
                             <div>
                                 <InputLabel htmlFor="name" value="Họ tên" />

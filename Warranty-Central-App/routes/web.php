@@ -24,8 +24,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('tickets', \App\Http\Controllers\Ticket\TicketController::class);
     Route::put('tickets/{ticket}/status', [\App\Http\Controllers\Ticket\TicketController::class, 'updateStatus'])->name('tickets.updateStatus');
     Route::put('tickets/{ticket}/costs', [\App\Http\Controllers\Ticket\TicketController::class, 'updateCosts'])->name('tickets.updateCosts');
-    Route::post('tickets/{ticket}/members', [\App\Http\Controllers\Ticket\TicketMemberController::class, 'store'])->name('tickets.members.store');
-    Route::delete('tickets/{ticket}/members/{user}', [\App\Http\Controllers\Ticket\TicketMemberController::class, 'destroy'])->name('tickets.members.destroy');
+    Route::post('tickets/{ticket}/members', [\App\Http\Controllers\Ticket\TicketMemberController::class, 'store'])->name('tickets.members.store')->middleware('is_ticket_lead');
+    Route::delete('tickets/{ticket}/members/{user}', [\App\Http\Controllers\Ticket\TicketMemberController::class, 'destroy'])->name('tickets.members.destroy')->middleware('is_ticket_lead');
     Route::post('tickets/{ticket}/messages', [\App\Http\Controllers\Ticket\TicketMessageController::class, 'store'])->name('tickets.messages.store');
     
     // Ticket Parts
@@ -46,6 +46,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'destroy'])->name('retail.destroy');
     
     // User Management (Admin only)
+    Route::patch('users/{user}/toggle-status', [\App\Http\Controllers\System\UserController::class, 'toggleStatus'])
+        ->name('users.toggle-status')->middleware('is_admin');
     Route::resource('users', \App\Http\Controllers\System\UserController::class)->middleware('is_admin');
     Route::resource('warehouses', \App\Http\Controllers\Inventory\WarehouseController::class)->middleware('is_admin');
     Route::resource('brands', \App\Http\Controllers\Inventory\BrandController::class)->middleware('is_admin');

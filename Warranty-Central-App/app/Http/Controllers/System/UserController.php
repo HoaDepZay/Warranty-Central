@@ -30,18 +30,21 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'role' => 'required|in:admin,receptionist,technician',
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
             'role' => $request->role,
+            'status' => 'pending',
         ]);
 
-        return redirect()->route('users.index')->with('success', 'NhÃ¢n viÃªn Ä‘Ã£ Ä‘Æ°á»£c táº¡o thÃ nh cÃ´ng.');
+        $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
+        \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\UserActivationMail($user, $token));
+
+        return redirect()->route('users.index')->with('success', 'Nhân viên đã được tạo và email kích hoạt đã được gửi.');
     }
 
     public function edit(User $user)
@@ -77,10 +80,22 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'ThÃ´ng tin nhÃ¢n viÃªn Ä‘Ã£ Ä‘Æ°á»£c cáº­p nháº­t.');
     }
 
+    public function toggleStatus(User $user)
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Không thể tự thay đổi trạng thái của chính mình.');
+        }
+
+        $user->status = $user->status === 'active' ? 'inactive' : 'active';
+        $user->save();
+
+        return back()->with('success', 'Đã cập nhật trạng thái nhân viên.');
+    }
+
     public function destroy(User $user)
     {
         if ($user->id === auth()->id()) {
-            return back()->withErrors(['message' => 'Báº¡n khÃ´ng thá»ƒ xÃ³a chÃ­nh mÃ¬nh.']);
+            return back()->with('error', 'Không thể tự xóa tài khoản của chính mình.');
         }
         
         $user->delete();

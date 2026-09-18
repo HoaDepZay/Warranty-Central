@@ -6,18 +6,18 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import SelectInput from '@/Components/SelectInput';
 import { FormEventHandler } from 'react';
+import toast from 'react-hot-toast';
 
 export default function Create() {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
-        password: '',
-        password_confirmation: '',
-        role: 'technician',
+        role: 'receptionist',
     });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+
         post(route('users.store'));
     };
 
@@ -29,7 +29,7 @@ export default function Create() {
 
             <div className="py-12">
                 <div className="mx-auto max-w-2xl sm:px-6 lg:px-8">
-                    <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg p-6">
+                    <div className="overflow-visible bg-white shadow-sm sm:rounded-lg p-6">
                         <form onSubmit={submit} className="space-y-6">
                             <div>
                                 <InputLabel htmlFor="name" value="Họ tên" />
@@ -75,33 +75,7 @@ export default function Create() {
                                 <InputError message={errors.role} className="mt-2" />
                             </div>
 
-                            <div>
-                                <InputLabel htmlFor="password" value="Mật khẩu" />
-                                <TextInput
-                                    id="password"
-                                    type="password"
-                                    name="password"
-                                    value={data.password}
-                                    className="mt-1 block w-full"
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    required
-                                />
-                                <InputError message={errors.password} className="mt-2" />
-                            </div>
 
-                            <div>
-                                <InputLabel htmlFor="password_confirmation" value="Xác nhận mật khẩu" />
-                                <TextInput
-                                    id="password_confirmation"
-                                    type="password"
-                                    name="password_confirmation"
-                                    value={data.password_confirmation}
-                                    className="mt-1 block w-full"
-                                    onChange={(e) => setData('password_confirmation', e.target.value)}
-                                    required
-                                />
-                                <InputError message={errors.password_confirmation} className="mt-2" />
-                            </div>
 
                             <div className="flex items-center gap-4 mt-6">
                                 <PrimaryButton disabled={processing}>Lưu lại</PrimaryButton>

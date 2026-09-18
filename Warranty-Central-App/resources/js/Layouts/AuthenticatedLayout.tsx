@@ -26,18 +26,14 @@ export default function AuthenticatedLayout({
         <div className="bg-surface text-on-surface antialiased overflow-x-hidden min-h-screen flex">
             <Toaster position="top-center" reverseOrder={false} />
             {/* SideNavBar */}
-            <nav className="bg-surface dark:bg-inverse-surface border-r border-surface-border dark:border-outline-variant fixed left-0 top-0 h-full w-sidebar-width hidden md:flex flex-col py-6 z-50">
+            <nav className="bg-white border-r border-slate-200 fixed left-0 top-0 h-full w-sidebar-width hidden md:flex flex-col py-6 z-50 shadow-sm">
                 <div className="px-6 mb-8 flex items-center gap-3">
-                    <img
-                        alt="WarrantyPro Logo"
-                        className="w-8 h-8 rounded-DEFAULT object-contain"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfiKBKgUb2eHIMWgepJ4PdRbWm4BfS69w7NVl-bour7JtGhuWVQe5nD1QBfUIlOBnpp3e_i2x6l9UVqI_etsR-PXLfaakjIe_BhMKYydBYDisJ2t7ypr87K5vahQgMOscxDKE_BqYR6Lfd7D5541dbaihsxIJlYtZW87-6jVAdyQnL9W8a3Xa6RKVh2K96Q8Zge39djkId_BIT4Icbm8FeEvD5i4E23fRJb8A4_F4V9N5tk3js6gzj"
-                    />
+
                     <div>
-                        <h1 className="font-headline-md text-headline-md font-bold text-primary dark:text-inverse-primary">
+                        <h1 className="font-headline-md text-headline-md font-bold text-brand-navy tracking-wide">
                             WarrantyPro
                         </h1>
-                        <p className="font-label-sm text-label-sm text-secondary">Management System</p>
+                        <p className="font-label-sm text-label-sm text-slate-500">Management System</p>
                     </div>
                 </div>
                 <div className="flex-1 overflow-y-auto">
@@ -47,8 +43,8 @@ export default function AuthenticatedLayout({
                                 href={route('dashboard')}
                                 className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out ${
                                     url.startsWith('/dashboard')
-                                        ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                        : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-l-4 border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-l-4 border-transparent'
                                 }`}
                             >
                                 <span className="material-symbols-outlined">dashboard</span>
@@ -58,10 +54,10 @@ export default function AuthenticatedLayout({
                         <li>
                             <Link
                                 href={route('tickets.index')}
-                                className={`flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
                                     url.startsWith('/tickets')
-                                        ? 'bg-primary/10 text-primary font-medium'
-                                        : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-l-4 border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-l-4 border-transparent'
                                 }`}
                             >
                                 <span className={`material-symbols-outlined ${url.startsWith('/tickets') ? 'filled' : ''}`}>handyman</span>
@@ -73,8 +69,8 @@ export default function AuthenticatedLayout({
                                 <div 
                                     className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-200 ease-in-out ${
                                         isInventoryActive
-                                            ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                            : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 border-l-4 border-transparent'
+                                            ? 'bg-brand-blue/10 text-brand-blue font-bold border-l-4 border-brand-blue'
+                                            : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-l-4 border-transparent'
                                     }`}
                                     onClick={() => setIsInventoryOpen(!isInventoryOpen)}
                                 >
@@ -88,13 +84,13 @@ export default function AuthenticatedLayout({
                                 </div>
                                 
                                 {isInventoryOpen && (
-                                    <div className="flex flex-col bg-surface-container-lowest/50 py-1">
+                                    <div className="flex flex-col bg-slate-50/50 border-y border-slate-100 py-1">
                                         <Link
                                             href={route('inventory.index')}
                                             className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
                                                 url.startsWith('/inventory')
-                                                    ? 'text-primary font-semibold'
-                                                    : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                                    ? 'text-brand-blue font-bold'
+                                                    : 'text-slate-500 hover:text-brand-blue hover:bg-brand-blue/5'
                                             }`}
                                         >
                                             Danh sách
@@ -105,8 +101,8 @@ export default function AuthenticatedLayout({
                                                     href={route('brands.index')}
                                                     className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
                                                         url.startsWith('/brands')
-                                                            ? 'text-primary font-semibold'
-                                                            : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                                            ? 'text-brand-blue font-bold'
+                                                            : 'text-slate-500 hover:text-brand-blue hover:bg-brand-blue/5'
                                                     }`}
                                                 >
                                                     Thương hiệu
@@ -115,8 +111,8 @@ export default function AuthenticatedLayout({
                                                     href={route('categories.index')}
                                                     className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
                                                         url.startsWith('/categories')
-                                                            ? 'text-primary font-semibold'
-                                                            : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                                            ? 'text-brand-blue font-bold'
+                                                            : 'text-slate-500 hover:text-brand-blue hover:bg-brand-blue/5'
                                                     }`}
                                                 >
                                                     Danh mục
@@ -133,8 +129,8 @@ export default function AuthenticatedLayout({
                                 <div 
                                     className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-200 ease-in-out ${
                                         isRetailActive
-                                            ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                            : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 border-l-4 border-transparent'
+                                            ? 'bg-brand-blue/10 text-brand-blue font-bold border-l-4 border-brand-blue'
+                                            : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-l-4 border-transparent'
                                     }`}
                                     onClick={() => setIsRetailOpen(!isRetailOpen)}
                                 >
@@ -148,13 +144,13 @@ export default function AuthenticatedLayout({
                                 </div>
 
                                 {isRetailOpen && (
-                                    <div className="flex flex-col bg-surface-container-lowest/50 py-1">
+                                    <div className="flex flex-col bg-slate-50/50 border-y border-slate-100 py-1">
                                         <Link
                                             href={route('retail.index')}
                                             className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
                                                 url.startsWith('/retail')
-                                                    ? 'text-primary font-semibold'
-                                                    : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                                    ? 'text-brand-blue font-bold'
+                                                    : 'text-slate-500 hover:text-brand-blue hover:bg-brand-blue/5'
                                             }`}
                                         >
                                             Danh sách đơn
@@ -163,8 +159,8 @@ export default function AuthenticatedLayout({
                                             href={route('customers.index')}
                                             className={`relative flex items-center gap-3 px-4 py-2 pl-12 transition-all duration-200 ease-in-out text-sm ${
                                                 url.startsWith('/customers')
-                                                    ? 'text-primary font-semibold'
-                                                    : 'text-secondary hover:text-primary hover:bg-row-hover'
+                                                    ? 'text-brand-blue font-bold'
+                                                    : 'text-slate-500 hover:text-brand-blue hover:bg-brand-blue/5'
                                             }`}
                                         >
                                             Khách hàng
@@ -180,8 +176,8 @@ export default function AuthenticatedLayout({
                                     href={route('users.index')}
                                     className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
                                         url.startsWith('/users')
-                                            ? 'bg-primary/5 text-primary font-semibold border-primary'
-                                            : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10 border-transparent'
+                                            ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                            : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
                                     }`}
                                 >
                                     <span className="material-symbols-outlined">badge</span>
@@ -192,10 +188,10 @@ export default function AuthenticatedLayout({
                         <li>
                             <Link
                                 href={route('profile.edit')}
-                                className={`flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out border-l-4 ${
                                     url.startsWith('/profile')
-                                        ? 'bg-primary/5 text-primary font-semibold border-l-4 border-primary'
-                                        : 'text-secondary hover:bg-row-hover dark:hover:bg-on-surface-variant/10'
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
                                 }`}
                             >
                                 <span className="material-symbols-outlined">settings</span>
@@ -209,33 +205,33 @@ export default function AuthenticatedLayout({
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col md:ml-sidebar-width min-h-screen">
                 {/* TopNavBar */}
-                <header className="bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-md border-b border-surface-border dark:border-outline-variant fixed top-0 right-0 h-topbar-height z-40 flex items-center justify-between px-gutter w-full md:w-[calc(100%-260px)] ml-auto">
+                <header className="bg-white/90 backdrop-blur-md border-b border-surface-border fixed top-0 right-0 h-topbar-height z-40 flex items-center justify-between px-gutter w-full md:w-[calc(100%-260px)] ml-auto shadow-sm">
                     <div className="flex items-center gap-4 flex-1">
                         <div className="relative w-64 hidden sm:block">
-                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-sm">
+                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
                                 search
                             </span>
                             <input
                                 type="text"
-                                className="w-full pl-9 pr-4 py-1.5 bg-surface-container-low border border-surface-border rounded-DEFAULT font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
+                                className="w-full pl-9 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-full font-body-md text-brand-navy focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition-all"
                                 placeholder={t('topbar.search')}
                             />
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
-                        <button className="text-on-surface-variant dark:text-surface-variant hover:text-primary transition-colors">
+                        <button className="text-slate-400 hover:text-brand-blue transition-colors">
                             <span className="material-symbols-outlined">notifications</span>
                         </button>
-                        <button className="text-on-surface-variant dark:text-surface-variant hover:text-primary transition-colors">
+                        <button className="text-slate-400 hover:text-brand-blue transition-colors">
                             <span className="material-symbols-outlined">help_outline</span>
                         </button>
                         
-                        <div className="relative ml-2 flex items-center gap-2 cursor-pointer group" onClick={() => setShowingNavigationDropdown(!showingNavigationDropdown)}>
+                        <div className="relative ml-2 flex items-center gap-3 cursor-pointer group" onClick={() => setShowingNavigationDropdown(!showingNavigationDropdown)}>
                             <div className="text-right hidden sm:block">
-                                <div className="text-sm font-semibold">{user.name}</div>
-                                <div className="text-xs text-gray-500 capitalize">{user.role}</div>
+                                <div className="text-sm font-bold text-brand-navy">{user.name}</div>
+                                <div className="text-xs text-brand-blue font-medium capitalize">{user.role}</div>
                             </div>
-                            <div className="w-8 h-8 rounded-full overflow-hidden border border-surface-border">
+                            <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-brand-peach/50 shadow-sm">
                                 <img
                                     alt="Profile"
                                     className="w-full h-full object-cover"
@@ -245,12 +241,14 @@ export default function AuthenticatedLayout({
                             
                             {/* Dropdown Menu */}
                             {showingNavigationDropdown && (
-                                <div className="absolute right-0 top-10 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg py-1 z-50">
-                                    <Link href={route('profile.edit')} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                        Profile
+                                <div className="absolute right-0 top-12 mt-2 w-48 bg-white border border-slate-100 rounded-xl shadow-lg py-2 z-50">
+                                    <Link href={route('profile.edit')} className="flex items-center gap-2 px-4 py-2 text-sm text-brand-navy hover:bg-slate-50 font-medium">
+                                        <span className="material-symbols-outlined text-[18px] text-slate-400">person</span>
+                                        Hồ sơ cá nhân
                                     </Link>
-                                    <Link method="post" as="button" href={route('logout')} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                        Log Out
+                                    <Link method="post" as="button" href={route('logout')} className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-brand-rose hover:bg-rose-50 font-medium mt-1">
+                                        <span className="material-symbols-outlined text-[18px]">logout</span>
+                                        Đăng xuất
                                     </Link>
                                 </div>
                             )}

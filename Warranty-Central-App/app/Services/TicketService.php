@@ -30,16 +30,27 @@ class TicketService
             $data['ticket_code'] = $ticketCode;
             $data['status'] = 'pending';
             
-            // Remove user_ids from data before creation to handle separately
-            $userIds = $data['user_ids'] ?? [];
-            unset($data['user_ids']);
+            // Extract lead and technicians
+            $leadId = $data['lead_id'];
+            $technicianIds = $data['technician_ids'] ?? [];
+            
+            unset($data['lead_id'], $data['technician_ids']);
             
             $ticket = $this->ticketRepository->create($data);
 
-            // Assign users if any
-            if (!empty($userIds)) {
-                $ticket->users()->attach($userIds);
+            // Assign lead
+            $syncData = [
+                $leadId => ['role' => 'lead']
+            ];
+            
+            // Assign technicians
+            foreach ($technicianIds as $id) {
+                if ($id != $leadId) {
+                    $syncData[$id] = ['role' => 'technician'];
+                }
             }
+            
+            $ticket->users()->sync($syncData);
 
             // Log creation
             $this->logAction($ticket->id, $creatorId, 'created', 'Đã tạo phiếu tiếp nhận mới');

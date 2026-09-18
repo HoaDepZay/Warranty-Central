@@ -50,6 +50,13 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (Auth::user()->status !== 'active') {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'email' => 'Tài khoản của bạn chưa được kích hoạt hoặc đã bị khóa.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

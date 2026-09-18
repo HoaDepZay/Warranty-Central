@@ -14,6 +14,13 @@ export default {
     theme: {
         extend: {
             colors: {
+                brand: {
+                    navy: '#09090b',      // Zinc 950 (Black/Dark Gray) for high contrast text/backgrounds
+                    blue: '#16a34a',      // Green 600 for primary buttons and accents
+                    lavender: '#52525b',  // Zinc 600 (Dark Gray) for secondary text and icons
+                    peach: '#f4f4f5',     // Zinc 100 (Light Gray) for subtle backgrounds/cards
+                    rose: '#ef4444'       // Red 500 for errors and warnings
+                },
                 "error-rose": "#ef4444",
                 "secondary-container": "#f1f5f9",
                 "primary-fixed": "#dbeafe",
@@ -82,15 +89,15 @@ export default {
                 "gutter": "24px"
             },
             fontFamily: {
-                sans: ['Inter', ...defaultTheme.fontFamily.sans],
-                "body-md": ["Inter"],
-                "display": ["Inter"],
-                "body-lg": ["Inter"],
-                "label-sm": ["Inter"],
-                "label-caps": ["Inter"],
-                "headline-md": ["Inter"],
-                "data-tabular": ["Inter"],
-                "headline-lg": ["Inter"]
+                sans: ['Montserrat', ...defaultTheme.fontFamily.sans],
+                "body-md": ["Montserrat"],
+                "display": ["Montserrat"],
+                "body-lg": ["Montserrat"],
+                "label-sm": ["Montserrat"],
+                "label-caps": ["Montserrat"],
+                "headline-md": ["Montserrat"],
+                "data-tabular": ["Montserrat"],
+                "headline-lg": ["Montserrat"]
             },
             fontSize: {
                 "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],

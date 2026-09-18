@@ -53,9 +53,14 @@ class TicketController extends Controller
             'estimated_cost'          => 'nullable|numeric|min:0',
             'received_images_files'   => 'nullable|array|max:5',
             'received_images_files.*' => 'image|mimes:jpeg,png,jpg,gif|max:5120',
-            'user_ids'                => 'nullable|array',
-            'user_ids.*'              => 'exists:users,id',
+            'lead_id'                 => 'required|exists:users,id',
+            'technician_ids'          => 'nullable|array',
+            'technician_ids.*'        => 'exists:users,id|different:lead_id',
         ]);
+
+        if (empty($validated['estimated_cost'])) {
+            $validated['estimated_cost'] = 0;
+        }
 
         // Handle image uploads
         $imagePaths = [];
@@ -109,6 +114,10 @@ class TicketController extends Controller
             'service_fee'    => 'required|numeric|min:0',
             'estimated_cost' => 'nullable|numeric|min:0',
         ]);
+
+        if (empty($validated['estimated_cost'])) {
+            $validated['estimated_cost'] = 0;
+        }
 
         $this->ticketService->updateCosts($ticket, $validated, $request->user()->id);
 

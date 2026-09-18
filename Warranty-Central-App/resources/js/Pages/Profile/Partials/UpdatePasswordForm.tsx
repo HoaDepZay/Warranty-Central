@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler, useRef } from 'react';
+import toast from 'react-hot-toast';
 
 export default function UpdatePasswordForm({
     className = '',
@@ -30,6 +31,12 @@ export default function UpdatePasswordForm({
 
     const updatePassword: FormEventHandler = (e) => {
         e.preventDefault();
+
+        const passwordRegex = /^(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{6,}$/;
+        if (!passwordRegex.test(data.password)) {
+            toast.error('Mật khẩu mới phải có ít nhất 6 ký tự, 1 ký tự in hoa và 1 ký tự đặc biệt');
+            return;
+        }
 
         put(route('password.update'), {
             preserveScroll: true,
@@ -97,6 +104,7 @@ export default function UpdatePasswordForm({
                         type="password"
                         className="mt-1 block w-full"
                         autoComplete="new-password"
+                        required
                     />
 
                     <InputError message={errors.password} className="mt-2" />
@@ -117,6 +125,7 @@ export default function UpdatePasswordForm({
                         type="password"
                         className="mt-1 block w-full"
                         autoComplete="new-password"
+                        required
                     />
 
                     <InputError

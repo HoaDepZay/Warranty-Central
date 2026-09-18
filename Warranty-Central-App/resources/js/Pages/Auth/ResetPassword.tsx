@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
+import toast from 'react-hot-toast';
 
 export default function ResetPassword({
     token,
@@ -22,6 +23,12 @@ export default function ResetPassword({
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+
+        const passwordRegex = /^(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{6,}$/;
+        if (!passwordRegex.test(data.password)) {
+            toast.error('Mật khẩu phải có ít nhất 6 ký tự, 1 ký tự in hoa và 1 ký tự đặc biệt');
+            return;
+        }
 
         post(route('password.store'), {
             onFinish: () => reset('password', 'password_confirmation'),
@@ -61,6 +68,7 @@ export default function ResetPassword({
                         autoComplete="new-password"
                         isFocused={true}
                         onChange={(e) => setData('password', e.target.value)}
+                        required
                     />
 
                     <InputError message={errors.password} className="mt-2" />
@@ -81,6 +89,7 @@ export default function ResetPassword({
                         onChange={(e) =>
                             setData('password_confirmation', e.target.value)
                         }
+                        required
                     />
 
                     <InputError

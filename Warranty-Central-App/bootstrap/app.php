@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'is_admin' => \App\Http\Middleware\IsAdmin::class,
+            'is_ticket_lead' => \App\Http\Middleware\IsTicketLead::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
