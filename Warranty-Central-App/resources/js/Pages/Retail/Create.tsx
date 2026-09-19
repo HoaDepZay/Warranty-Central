@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { usePOSCart, Part } from './Hooks/usePOSCart';
 import POSProductList from './Components/POSProductList';
 import POSCart from './Components/POSCart';
-import QuickAddCustomerModal from './Components/QuickAddCustomerModal';
+import QuickAddCustomerModal from '@/Components/QuickAddCustomerModal';
 
 interface Customer {
     id: number;

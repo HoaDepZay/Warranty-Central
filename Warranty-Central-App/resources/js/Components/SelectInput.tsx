@@ -15,6 +15,7 @@ interface SelectInputProps {
     disabled?: boolean;
     id?: string;
     multiple?: boolean;
+    required?: boolean;
 }
 
 export default function SelectInput({

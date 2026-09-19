@@ -17,41 +17,18 @@ use Inertia\Inertia;
 class RetailOrderController extends Controller
 {
     protected $retailOrderService;
+    protected $retailOrderRepository;
 
-    public function __construct(RetailOrderService $retailOrderService)
+    public function __construct(RetailOrderService $retailOrderService, \App\Repositories\Contracts\RetailOrderRepositoryInterface $retailOrderRepository)
     {
         $this->retailOrderService = $retailOrderService;
+        $this->retailOrderRepository = $retailOrderRepository;
     }
 
     public function index(Request $request)
     {
-        $query = Order::with(['customer', 'user', 'warehouse'])
-            ->withCount('orderDetails');
-
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('order_code', 'like', "%{$search}%")
-                  ->orWhereHas('customer', function ($q2) use ($search) {
-                      $q2->where('name', 'like', "%{$search}%")
-                         ->orWhere('phone', 'like', "%{$search}%");
-                  });
-            });
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
-        }
-
-        if ($request->filled('warehouse_id')) {
-            $query->where('warehouse_id', $request->input('warehouse_id'));
-        }
-
-        if ($request->filled('user_id')) {
-            $query->where('user_id', $request->input('user_id'));
-        }
-
-        $orders = $query->latest()->paginate(10)->withQueryString();
+        $filters = $request->only(['search', 'status', 'warehouse_id', 'user_id']);
+        $orders = $this->retailOrderRepository->getOrdersWithFilters($filters, 10);
 
         $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
         $users = \App\Models\User::select('id', 'name')->get();
@@ -60,16 +37,16 @@ class RetailOrderController extends Controller
             'orders' => $orders,
             'warehouses' => $warehouses,
             'users' => $users,
-            'filters' => $request->only(['search', 'status', 'warehouse_id', 'user_id'])
+            'filters' => $filters
         ]);
     }
 
     public function create()
     {
-        // Phá»¥c vá»¥ mÃ n hÃ¬nh POS
+        // PhÃ¡Â»Â¥c vÃ¡Â»Â¥ mÃƒÂ n hÃƒÂ¬nh POS
         $warehouses = Warehouse::all();
         $customers = Customer::all();
-        // Load parts vá»›i thÃ´ng tin tá»“n kho
+        // Load parts vÃ¡Â»â€ºi thÃƒÂ´ng tin tÃ¡Â»â€œn kho
         $parts = Part::with(['warehouses', 'primaryImage', 'category', 'brand'])
             ->where('is_active', true)
             ->get()
@@ -109,7 +86,7 @@ class RetailOrderController extends Controller
             );
 
             return redirect()->route('retail.show', $order->id)
-                ->with('success', 'ÄÆ¡n hÃ ng bÃ¡n láº» Ä‘Ã£ Ä‘Æ°á»£c táº¡o thÃ nh cÃ´ng.');
+                ->with('success', 'Ã„ÂÃ†Â¡n hÃƒÂ ng bÃƒÂ¡n lÃ¡ÂºÂ» Ã„â€˜ÃƒÂ£ Ã„â€˜Ã†Â°Ã¡Â»Â£c tÃ¡ÂºÂ¡o thÃƒÂ nh cÃƒÂ´ng.');
                 
         } catch (Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
@@ -138,74 +115,26 @@ class RetailOrderController extends Controller
 
         $order->update($validated);
 
-        return back()->with('success', 'ÄÃ£ cáº­p nháº­t thÃ´ng tin Ä‘Æ¡n hÃ ng.');
+        return back()->with('success', 'Ã„Â ÃƒÂ£ cÃ¡ÂºÂ­p nhÃ¡ÂºÂ­t thÃƒÂ´ng tin Ã„â€˜Ã†Â¡n hÃƒÂ ng.');
     }
 
     public function cancel(Order $order)
     {
-        if ($order->status === 'cancelled') {
-            return back()->withErrors(['error' => 'ÄÆ¡n hÃ ng Ä‘Ã£ Ä‘Æ°á»£c há»§y trÆ°á»›c Ä‘Ã³.']);
-        }
-
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
-                // Revert stock
-                foreach ($order->orderDetails as $detail) {
-                    $part = $detail->part;
-                    if ($part) {
-                        $warehouseStock = $part->warehouses()->where('warehouses.id', $order->warehouse_id)->first();
-                        $currentStock = $warehouseStock ? $warehouseStock->pivot->stock : 0;
-                        
-                        $part->warehouses()->updateExistingPivot($order->warehouse_id, [
-                            'stock' => $currentStock + $detail->quantity
-                        ]);
-                    }
-                }
-                
-                // Delete part transactions since the order didn't go through
-                \App\Models\PartTransaction::where('order_id', $order->id)->delete();
-                
-                // Change status to cancelled
-                $order->update(['status' => 'cancelled']);
-            });
-
-            return back()->with('success', 'ÄÃ£ há»§y Ä‘Æ¡n hÃ ng vÃ  hoÃ n láº¡i tá»“n kho thÃ nh cÃ´ng.');
+            $this->retailOrderService->cancelOrder($order);
+            return back()->with('success', 'Đã hủy đơn hàng và hoàn lại tồn kho thành công.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'KhÃ´ng thá»ƒ há»§y Ä‘Æ¡n hÃ ng: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'Không thể hủy đơn hàng: ' . $e->getMessage()]);
         }
     }
 
     public function destroy(Order $order)
     {
         try {
-            // Revert stock using DB transaction
-            \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
-                // Delete part transactions and revert stock
-                foreach ($order->orderDetails as $detail) {
-                    $part = $detail->part;
-                    if ($part) {
-                        $warehouseStock = $part->warehouses()->where('warehouses.id', $order->warehouse_id)->first();
-                        $currentStock = $warehouseStock ? $warehouseStock->pivot->stock : 0;
-                        
-                        // Revert the stock addition
-                        $part->warehouses()->updateExistingPivot($order->warehouse_id, [
-                            'stock' => $currentStock + $detail->quantity
-                        ]);
-                    }
-                }
-                
-                // Transactions will be cascade deleted if foreign key is set up, but let's delete them manually just in case
-                \App\Models\PartTransaction::where('order_id', $order->id)->delete();
-                
-                // Delete order details and order
-                $order->orderDetails()->delete();
-                $order->delete();
-            });
-
-            return back()->with('success', 'ÄÃ£ há»§y/xÃ³a Ä‘Æ¡n hÃ ng vÃ  hoÃ n láº¡i tá»“n kho thÃ nh cÃ´ng.');
+            $this->retailOrderService->deleteOrder($order);
+            return back()->with('success', 'Đã hủy/xóa đơn hàng và hoàn lại tồn kho thành công.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'KhÃ´ng thá»ƒ xÃ³a Ä‘Æ¡n hÃ ng: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'Không thể xóa đơn hàng: ' . $e->getMessage()]);
         }
     }
 }
-

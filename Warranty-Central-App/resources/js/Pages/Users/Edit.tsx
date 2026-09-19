@@ -4,7 +4,6 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import SelectInput from '@/Components/SelectInput';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 import toast from 'react-hot-toast';
@@ -79,7 +78,7 @@ export default function Edit({ user }: { user: any }) {
                                     className="mt-1 block w-full"
                                     options={[
                                         { value: 'technician', label: 'Kỹ thuật viên' },
-                                        { value: 'receptionist', label: 'Tiếp tân' },
+                                        { value: 'receptionist', label: 'CSKH' },
                                         { value: 'admin', label: 'Quản lý (Admin)' }
                                     ]}
                                 />

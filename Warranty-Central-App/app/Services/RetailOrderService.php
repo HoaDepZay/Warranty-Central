@@ -79,4 +79,58 @@ class RetailOrderService
             return $order;
         });
     }
+
+    public function cancelOrder(Order $order): void
+    {
+        if ($order->status === 'cancelled') {
+            throw new Exception('Đơn hàng đã được hủy trước đó.');
+        }
+
+        DB::transaction(function () use ($order) {
+            // Revert stock
+            foreach ($order->orderDetails as $detail) {
+                $part = $detail->part;
+                if ($part) {
+                    $warehouseStock = $part->warehouses()->where('warehouses.id', $order->warehouse_id)->first();
+                    $currentStock = $warehouseStock ? $warehouseStock->pivot->stock : 0;
+                    
+                    $part->warehouses()->updateExistingPivot($order->warehouse_id, [
+                        'stock' => $currentStock + $detail->quantity
+                    ]);
+                }
+            }
+            
+            // Delete part transactions since the order didn't go through
+            PartTransaction::where('order_id', $order->id)->delete();
+            
+            // Change status to cancelled
+            $order->update(['status' => 'cancelled']);
+        });
+    }
+
+    public function deleteOrder(Order $order): void
+    {
+        DB::transaction(function () use ($order) {
+            // Revert stock if order was not cancelled yet
+            if ($order->status !== 'cancelled') {
+                foreach ($order->orderDetails as $detail) {
+                    $part = $detail->part;
+                    if ($part) {
+                        $warehouseStock = $part->warehouses()->where('warehouses.id', $order->warehouse_id)->first();
+                        $currentStock = $warehouseStock ? $warehouseStock->pivot->stock : 0;
+                        
+                        $part->warehouses()->updateExistingPivot($order->warehouse_id, [
+                            'stock' => $currentStock + $detail->quantity
+                        ]);
+                    }
+                }
+            }
+            
+            PartTransaction::where('order_id', $order->id)->delete();
+            
+            // Delete order details and order
+            $order->orderDetails()->delete();
+            $order->delete();
+        });
+    }
 }

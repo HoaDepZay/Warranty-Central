@@ -68,7 +68,7 @@ export default function Create() {
                                     className="mt-1 block w-full"
                                     options={[
                                         { value: 'technician', label: 'Kỹ thuật viên' },
-                                        { value: 'receptionist', label: 'Tiếp tân' },
+                                        { value: 'receptionist', label: 'CSKH' },
                                         { value: 'admin', label: 'Quản lý (Admin)' }
                                     ]}
                                 />

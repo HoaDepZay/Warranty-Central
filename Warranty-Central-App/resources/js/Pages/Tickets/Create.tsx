@@ -8,7 +8,7 @@ import SelectInput from '@/Components/SelectInput';
 import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
-import QuickAddCustomerModal from '../Retail/Components/QuickAddCustomerModal';
+import QuickAddCustomerModal from '@/Components/QuickAddCustomerModal';
 
 export default function Create({ customers, users }: PageProps<{ customers: any[], users: any[] }>) {
     const { t } = useTranslation();

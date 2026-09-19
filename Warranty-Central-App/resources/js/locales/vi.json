@@ -49,7 +49,7 @@
   },
   "roles": {
     "admin": "Quản lý (Admin)",
-    "receptionist": "Tiếp tân",
+    "receptionist": "CSKH",
     "technician": "Kỹ thuật viên"
   },
   "status": {

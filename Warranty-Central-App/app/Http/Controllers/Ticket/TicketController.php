@@ -11,13 +11,22 @@ use App\Repositories\Contracts\TicketRepositoryInterface;
 use App\Services\TicketService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class TicketController extends Controller
+class TicketController extends Controller implements HasMiddleware
 {
     public function __construct(
         protected TicketService $ticketService,
         protected TicketRepositoryInterface $ticketRepository
     ) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('is_ticket_lead', only: ['edit', 'update']),
+        ];
+    }
 
     public function index(Request $request)
     {
@@ -30,10 +39,10 @@ class TicketController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(\App\Repositories\Contracts\CustomerRepositoryInterface $customerRepo, \App\Repositories\Contracts\UserRepositoryInterface $userRepo)
     {
-        $customers = Customer::orderBy('name')->get(['id', 'name', 'phone']);
-        $users = User::where('role', '!=', 'customer')->orderBy('name')->get(['id', 'name', 'role']);
+        $customers = $customerRepo->getAllOrderedByName(['id', 'name', 'phone']);
+        $users = $userRepo->getStaffUsersOrderedByName(['id', 'name', 'role']);
 
         return Inertia::render('Tickets/Create', [
             'customers' => $customers,
@@ -75,7 +84,42 @@ class TicketController extends Controller
         $ticket = $this->ticketService->createTicket($validated, $request->user()->id);
 
         return redirect()->route('tickets.show', $ticket->id)
-            ->with('success', 'ÄÃ£ táº¡o phiáº¿u tiáº¿p nháº­n thÃ nh cÃ´ng.');
+            ->with('success', 'Ã„ÂÃƒÂ£ tÃ¡ÂºÂ¡o phiÃ¡ÂºÂ¿u tiÃ¡ÂºÂ¿p nhÃ¡ÂºÂ­n thÃƒÂ nh cÃƒÂ´ng.');
+    }
+
+    public function edit(Ticket $ticket, \App\Repositories\Contracts\CustomerRepositoryInterface $customerRepo, \App\Repositories\Contracts\UserRepositoryInterface $userRepo)
+    {
+        $ticket = $this->ticketRepository->findByIdWithRelations($ticket->id, ['customer', 'users']);
+        $customers = $customerRepo->getAllOrderedByName(['id', 'name', 'phone']);
+        $users = $userRepo->getStaffUsersOrderedByName(['id', 'name', 'role']);
+
+        return Inertia::render('Tickets/Edit', [
+            'ticket' => $ticket,
+            'customers' => $customers,
+            'users' => $users,
+        ]);
+    }
+
+    public function update(Request $request, Ticket $ticket)
+    {
+        $validated = $request->validate([
+            'type'                    => 'required|in:warranty,repair',
+            'customer_id'             => 'required|exists:customers,id',
+            'device_name'             => 'required|string|max:255',
+            'device_serial'           => 'nullable|string|max:255',
+            'condition_received'      => 'nullable|string',
+            'issue_description'       => 'required|string',
+            'estimated_cost'          => 'nullable|numeric|min:0',
+        ]);
+
+        if (empty($validated['estimated_cost'])) {
+            $validated['estimated_cost'] = 0;
+        }
+
+        $ticket->update($validated);
+
+        return redirect()->route('tickets.show', $ticket->id)
+            ->with('success', 'Đã cập nhật phiếu tiếp nhận thành công.');
     }
 
     public function show(Ticket $ticket)
@@ -105,7 +149,7 @@ class TicketController extends Controller
 
         $this->ticketService->changeStatus($ticket, $validated['status'], $validated['note'] ?? null, $request->user()->id);
 
-        return redirect()->back()->with('success', 'ÄÃ£ cáº­p nháº­t tráº¡ng thÃ¡i.');
+        return redirect()->back()->with('success', 'Ã„ÂÃƒÂ£ cÃ¡ÂºÂ­p nhÃ¡ÂºÂ­t trÃ¡ÂºÂ¡ng thÃƒÂ¡i.');
     }
 
     public function updateCosts(Request $request, Ticket $ticket)
@@ -121,7 +165,7 @@ class TicketController extends Controller
 
         $this->ticketService->updateCosts($ticket, $validated, $request->user()->id);
 
-        return redirect()->back()->with('success', 'ÄÃ£ cáº­p nháº­t chi phÃ­.');
+        return redirect()->back()->with('success', 'Ã„ÂÃƒÂ£ cÃ¡ÂºÂ­p nhÃ¡ÂºÂ­t chi phÃƒÂ­.');
     }
 }
 

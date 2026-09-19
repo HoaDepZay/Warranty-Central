@@ -9,13 +9,7 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard', [
-        'totalUsers' => \App\Models\User::count(),
-        'totalTickets' => \App\Models\Ticket::count(),
-        'totalParts' => \App\Models\Part::count(),
-    ]);
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -35,7 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('inventory', \App\Http\Controllers\Inventory\PartController::class);
     Route::post('inventory/{inventory}/adjust-stock', [\App\Http\Controllers\Inventory\PartController::class, 'adjustStock'])->name('inventory.adjust-stock');
     
-    // Retail Orders (BÃ¡n láº»)
+    // Retail Orders (BÃƒÂ¡n lÃ¡ÂºÂ»)
     Route::resource('customers', \App\Http\Controllers\CRM\CustomerController::class);
     Route::get('retail', [\App\Http\Controllers\Retail\RetailOrderController::class, 'index'])->name('retail.index');
     Route::get('retail/create', [\App\Http\Controllers\Retail\RetailOrderController::class, 'create'])->name('retail.create');
