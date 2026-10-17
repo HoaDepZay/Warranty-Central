@@ -15,56 +15,56 @@ export const statusConfig: Record<string, { label: string; icon: string; badgeCl
     pending: {
         label: 'Mới nhận',
         icon: 'inbox',
-        badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800',
+        badgeClass: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700',
         borderClass: 'border-l-amber-500',
         dotClass: 'bg-amber-500',
     },
     diagnosing: {
         label: 'Đang kiểm tra',
         icon: 'manage_search',
-        badgeClass: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-800',
+        badgeClass: 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-700',
         borderClass: 'border-l-blue-500',
         dotClass: 'bg-blue-500',
     },
     waiting_for_parts: {
         label: 'Chờ linh kiện',
         icon: 'hourglass_top',
-        badgeClass: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/30 dark:text-orange-300 dark:border-orange-800',
+        badgeClass: 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-700',
         borderClass: 'border-l-orange-500',
         dotClass: 'bg-orange-500',
     },
     repairing: {
         label: 'Đang sửa',
         icon: 'build',
-        badgeClass: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/30 dark:text-purple-300 dark:border-purple-800',
+        badgeClass: 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-700',
         borderClass: 'border-l-purple-500',
         dotClass: 'bg-purple-500',
     },
     testing: {
         label: 'Đang test',
         icon: 'science',
-        badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 dark:border-indigo-800',
+        badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-700',
         borderClass: 'border-l-indigo-500',
         dotClass: 'bg-indigo-500',
     },
     completed: {
         label: 'Hoàn thành',
         icon: 'check_circle',
-        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800',
+        badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700',
         borderClass: 'border-l-emerald-500',
         dotClass: 'bg-emerald-500',
     },
     returned: {
         label: 'Đã trả khách',
         icon: 'assignment_turned_in',
-        badgeClass: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-        borderClass: 'border-l-slate-400',
-        dotClass: 'bg-slate-400',
+        badgeClass: 'bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+        borderClass: 'border-l-slate-500',
+        dotClass: 'bg-slate-500',
     },
     cancelled: {
         label: 'Đã hủy',
         icon: 'cancel',
-        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800',
+        badgeClass: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-700',
         borderClass: 'border-l-rose-500',
         dotClass: 'bg-rose-500',
     },
@@ -72,12 +72,12 @@ export const statusConfig: Record<string, { label: string; icon: string; badgeCl
 
 const getAvatarColor = (index: number) => {
     const colors = [
-        'bg-red-100 text-red-700 border-red-200',
-        'bg-green-100 text-green-700 border-green-200',
-        'bg-blue-100 text-blue-700 border-blue-200',
-        'bg-amber-100 text-amber-700 border-amber-200',
-        'bg-purple-100 text-purple-700 border-purple-200',
-        'bg-pink-100 text-pink-700 border-pink-200',
+        'bg-red-500 text-white',
+        'bg-blue-600 text-white',
+        'bg-emerald-600 text-white',
+        'bg-amber-600 text-white',
+        'bg-purple-600 text-white',
+        'bg-indigo-600 text-white',
     ];
     return colors[index % colors.length];
 };
@@ -93,7 +93,7 @@ export default function TicketCard({
     const statusInfo = statusConfig[ticket.status] || {
         label: ticket.status,
         icon: 'info',
-        badgeClass: 'bg-gray-100 text-gray-700 border-gray-200',
+        badgeClass: 'bg-gray-100 text-gray-800 border-gray-300',
         borderClass: 'border-l-gray-400',
         dotClass: 'bg-gray-400',
     };
@@ -141,28 +141,30 @@ export default function TicketCard({
         <div
             draggable={draggable}
             onDragStart={onDragStart ? (e) => onDragStart(e, ticket) : undefined}
-            className={`group bg-surface-container-lowest border border-surface-border rounded-xl shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden border-l-4 ${statusInfo.borderClass} ${
+            className={`group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden border-l-[5px] ${statusInfo.borderClass} ${
                 draggable ? 'cursor-grab active:cursor-grabbing hover:-translate-y-0.5' : ''
             }`}
         >
             {/* Header: Mã đơn + Loại đơn + Trạng thái */}
-            <div className="p-4 border-b border-surface-border/60 bg-surface/30">
-                <div className="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
+            <div className="p-3 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                    {/* Mã đơn */}
                     <Link
                         href={route('tickets.show', ticket.id)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded font-bold text-xs hover:bg-primary hover:text-white transition-colors shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-md font-bold text-xs hover:bg-blue-600 hover:text-white transition-all shadow-xs"
                         title="Xem chi tiết đơn này"
                     >
                         <span className="material-symbols-outlined text-[15px]">receipt_long</span>
                         {ticket.ticket_code}
                     </Link>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    {/* Tag loại đơn & trạng thái */}
+                    <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${
+                            className={`px-2 py-0.5 rounded text-[11px] font-bold border uppercase tracking-wider ${
                                 ticket.type === 'warranty'
-                                    ? 'bg-teal-50 text-teal-700 border-teal-200'
-                                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                                    ? 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/30 dark:text-teal-300 dark:border-teal-800'
+                                    : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800'
                             }`}
                         >
                             {ticket.type === 'warranty' ? 'Bảo hành' : 'Dịch vụ'}
@@ -179,24 +181,29 @@ export default function TicketCard({
                     </div>
                 </div>
 
-                {/* Thiết bị & Serial */}
-                <div className="mt-2">
-                    <div className="flex items-start gap-2">
-                        <span className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5">
-                            smartphone
+                {/* Thiết bị & Số Serial */}
+                <div className="mt-2.5 flex items-start gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-blue-100/70 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="material-symbols-outlined text-[18px]">
+                            {ticket.device_name?.toLowerCase().includes('laptop') || ticket.device_name?.toLowerCase().includes('macbook')
+                                ? 'laptop_mac'
+                                : 'smartphone'}
                         </span>
-                        <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-on-surface text-base truncate group-hover:text-primary transition-colors" title={ticket.device_name}>
-                                {ticket.device_name}
-                            </h4>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <h4
+                            className="font-bold text-slate-900 dark:text-white text-sm leading-tight truncate group-hover:text-blue-600 transition-colors"
+                            title={ticket.device_name}
+                        >
+                            {ticket.device_name}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-1">
                             {ticket.device_serial ? (
-                                <div className="text-xs text-secondary mt-0.5 flex items-center gap-1">
-                                    <span className="font-mono bg-surface-variant px-1.5 py-0.5 rounded border border-surface-border">
-                                        SN: {ticket.device_serial}
-                                    </span>
-                                </div>
+                                <span className="font-mono text-[11px] font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700">
+                                    SN: {ticket.device_serial}
+                                </span>
                             ) : (
-                                <div className="text-[11px] text-secondary/70 italic mt-0.5">Không có số Serial</div>
+                                <span className="text-[11px] text-slate-400 italic">Không có SN</span>
                             )}
                         </div>
                     </div>
@@ -204,74 +211,76 @@ export default function TicketCard({
             </div>
 
             {/* Body: Khách hàng + Lỗi mô tả + Ngoại quan */}
-            <div className="p-4 space-y-3 flex-1 text-sm">
+            <div className="p-3 space-y-2.5 flex-1 text-xs">
                 {/* Thông tin Khách hàng */}
-                <div className="bg-surface/60 rounded-lg p-2.5 border border-surface-border/60">
-                    <div className="flex items-center justify-between text-xs text-secondary mb-1">
-                        <span className="font-semibold flex items-center gap-1 uppercase tracking-wider text-[11px]">
-                            <span className="material-symbols-outlined text-[14px] text-secondary">person</span>
-                            Khách hàng
+                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-2 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <span className="material-symbols-outlined text-[16px] text-slate-500 shrink-0">
+                            person
                         </span>
-                        {ticket.customer?.phone && (
-                            <a
-                                href={`tel:${ticket.customer.phone}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="text-primary hover:underline flex items-center gap-1 font-mono font-medium"
-                                title="Gọi cho khách"
-                            >
-                                <span className="material-symbols-outlined text-[13px]">call</span>
-                                {ticket.customer.phone}
-                            </a>
-                        )}
-                    </div>
-                    <div className="font-medium text-on-surface truncate" title={ticket.customer?.name}>
-                        {ticket.customer?.name || 'Khách vãng lai'}
-                    </div>
-                    {ticket.customer?.address && (
-                        <div className="text-xs text-secondary truncate mt-0.5 flex items-center gap-1" title={ticket.customer.address}>
-                            <span className="material-symbols-outlined text-[13px] shrink-0">location_on</span>
-                            <span className="truncate">{ticket.customer.address}</span>
+                        <div className="min-w-0">
+                            <div className="font-bold text-slate-800 dark:text-slate-200 truncate" title={ticket.customer?.name}>
+                                {ticket.customer?.name || 'Khách vãng lai'}
+                            </div>
+                            {ticket.customer?.address && (
+                                <div className="text-[11px] text-slate-500 truncate" title={ticket.customer.address}>
+                                    {ticket.customer.address}
+                                </div>
+                            )}
                         </div>
+                    </div>
+
+                    {ticket.customer?.phone && (
+                        <a
+                            href={`tel:${ticket.customer.phone}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-white dark:bg-slate-700 border border-blue-200 dark:border-slate-600 rounded-md text-blue-600 dark:text-blue-400 font-mono font-bold hover:bg-blue-50 transition-colors shrink-0"
+                            title="Gọi điện cho khách hàng"
+                        >
+                            <span className="material-symbols-outlined text-[13px]">call</span>
+                            <span>{ticket.customer.phone}</span>
+                        </a>
                     )}
                 </div>
 
-                {/* Mô tả lỗi thiết bị */}
-                <div>
-                    <div className="text-[11px] font-semibold text-secondary uppercase tracking-wider flex items-center gap-1 mb-1">
-                        <span className="material-symbols-outlined text-[14px] text-amber-600">report_problem</span>
-                        Mô tả lỗi
+                {/* Mô tả lỗi - Thiết kế nổi bật (Alert Box) */}
+                <div className="bg-amber-500/10 dark:bg-amber-500/15 border-l-3 border-amber-500 dark:border-amber-400 rounded-r-lg p-2.5">
+                    <div className="flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wide mb-0.5">
+                        <span className="material-symbols-outlined text-[14px]">error_outline</span>
+                        <span>Hiện trạng / Lỗi:</span>
                     </div>
                     <p
-                        className="text-xs text-on-surface bg-amber-50/40 dark:bg-amber-950/20 p-2 rounded border border-amber-200/50 line-clamp-2 leading-relaxed"
+                        className="text-xs text-slate-800 dark:text-slate-200 line-clamp-2 leading-relaxed font-medium"
                         title={ticket.issue_description}
                     >
-                        {ticket.issue_description || 'Không có mô tả chi tiết.'}
+                        {ticket.issue_description || 'Chưa có mô tả chi tiết lỗi.'}
                     </p>
                 </div>
 
-                {/* Tình trạng khi nhận (nếu có) */}
+                {/* Ngoại quan nhận máy */}
                 {ticket.condition_received && (
-                    <div className="text-xs text-secondary flex items-start gap-1">
-                        <span className="material-symbols-outlined text-[14px] text-secondary shrink-0 mt-0.5">info</span>
-                        <span className="truncate" title={`Ngoại quan: ${ticket.condition_received}`}>
-                            <span className="font-medium">Ngoại quan:</span> {ticket.condition_received}
+                    <div className="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-100/70 dark:bg-slate-800/40 px-2 py-1 rounded">
+                        <span className="material-symbols-outlined text-[13px] text-slate-500 shrink-0">info</span>
+                        <span className="truncate">
+                            <span className="font-semibold text-slate-700 dark:text-slate-300">Ngoại quan:</span> {ticket.condition_received}
                         </span>
                     </div>
                 )}
             </div>
 
-            {/* Footer: Kỹ thuật viên + Chi phí + Ngày tạo */}
-            <div className="p-4 border-t border-surface-border/60 bg-surface/40 flex flex-col gap-3">
+            {/* Footer: Kỹ thuật viên + Chi phí + Nút xem */}
+            <div className="p-3 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2.5">
                 {/* Hàng: Phụ trách & Chi phí */}
                 <div className="flex items-center justify-between gap-2">
-                    {/* Danh sách kỹ thuật viên */}
-                    <div className="flex items-center gap-2">
-                        <div className="flex -space-x-2 overflow-hidden">
+                    {/* Avatars Kỹ thuật viên */}
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Xử lý:</span>
+                        <div className="flex -space-x-1.5 overflow-hidden">
                             {ticket.users && ticket.users.length > 0 ? (
                                 ticket.users.map((user: any, idx: number) => (
                                     <div
                                         key={user.id}
-                                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 border-white shadow-sm ${getAvatarColor(
+                                        className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border-2 border-white dark:border-slate-800 shadow-xs ${getAvatarColor(
                                             idx
                                         )}`}
                                         title={`${user.name} (${user.pivot?.role || user.role || 'Xử lý'})`}
@@ -280,60 +289,58 @@ export default function TicketCard({
                                     </div>
                                 ))
                             ) : (
-                                <span className="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
-                                    Chưa gán kỹ thuật
+                                <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/80 dark:bg-slate-700 px-1.5 py-0.5 rounded">
+                                    Chưa gán
                                 </span>
                             )}
                         </div>
                     </div>
 
-                    {/* Chi phí */}
+                    {/* Chi phí nổi bật */}
                     <div className="text-right">
-                        <div className="text-[10px] text-secondary uppercase font-semibold">
-                            {Number(ticket.actual_cost) > 0 ? 'Thực tế' : 'Dự kiến'}
-                        </div>
-                        <div className="font-bold text-primary text-sm">
+                        <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                            title={Number(ticket.actual_cost) > 0 ? 'Chi phí thực tế' : 'Chi phí dự kiến'}
+                        >
                             {formatCurrency(effectiveCost)}
-                        </div>
+                        </span>
                     </div>
                 </div>
 
-                {/* Hàng: Thời gian & Thao tác nhanh */}
-                <div className="flex items-center justify-between text-xs text-secondary pt-2 border-t border-surface-border/40">
-                    <span className="flex items-center gap-1 text-[11px]" title={dayjs(ticket.created_at).format('DD/MM/YYYY HH:mm')}>
-                        <span className="material-symbols-outlined text-[14px]">calendar_today</span>
+                {/* Hàng: Ngày tạo & Nút hành động */}
+                <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                    <span className="flex items-center gap-1 text-[11px]" title={`Tiếp nhận lúc: ${dayjs(ticket.created_at).format('DD/MM/YYYY HH:mm')}`}>
+                        <span className="material-symbols-outlined text-[13px]">calendar_today</span>
                         {dayjs(ticket.created_at).format('DD/MM/YYYY')}
                     </span>
 
-                    <div className="flex items-center gap-2">
-                        {/* Dropdown đổi trạng thái nhanh (chỉ hiển thị ở Grid View, ở Kanban dùng kéo thả) */}
+                    <div className="flex items-center gap-1.5">
+                        {/* Dropdown đổi trạng thái (chỉ hiện ở Grid view) */}
                         {variant !== 'kanban' && (
-                            <div className="relative inline-block">
-                                <select
-                                    value={ticket.status}
-                                    disabled={isChangingStatus}
-                                    onChange={(e) => handleQuickStatusChange(e.target.value)}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="text-[11px] font-semibold py-1 pl-2 pr-6 bg-surface border border-surface-border rounded-md shadow-xs text-secondary hover:text-on-surface hover:border-primary focus:border-primary focus:ring-0 cursor-pointer transition-all"
-                                    title="Đổi trạng thái nhanh"
-                                >
-                                    {Object.entries(statusConfig).map(([key, config]) => (
-                                        <option key={key} value={key}>
-                                            {config.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                            <select
+                                value={ticket.status}
+                                disabled={isChangingStatus}
+                                onChange={(e) => handleQuickStatusChange(e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-[11px] font-semibold py-1 pl-2 pr-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-700 dark:text-slate-300 hover:border-blue-500 focus:border-blue-500 focus:ring-0 cursor-pointer transition-all"
+                                title="Đổi trạng thái nhanh"
+                            >
+                                {Object.entries(statusConfig).map(([key, config]) => (
+                                    <option key={key} value={key}>
+                                        {config.label}
+                                    </option>
+                                ))}
+                            </select>
                         )}
 
-                        {/* Link xem chi tiết */}
+                        {/* Nút Chi tiết */}
                         <Link
                             href={route('tickets.show', ticket.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary hover:text-white rounded-md transition-colors"
-                            title="Mở toàn bộ đơn"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-600 hover:text-white rounded-md transition-all shadow-2xs"
+                            title="Xem chi tiết toàn bộ đơn"
                         >
                             <span>Chi tiết</span>
-                            <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+                            <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                         </Link>
                     </div>
                 </div>
