@@ -10,8 +10,23 @@ use Illuminate\Support\Facades\DB;
 
 class TicketPartController extends Controller
 {
+    protected function authorizeMember(Request $request, Ticket $ticket): void
+    {
+        $user = $request->user();
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        $isMember = $ticket->users()->where('users.id', $user->id)->exists();
+        if (! $isMember) {
+            abort(403, 'Bạn không thuộc đơn xử lý này nên không có quyền thao tác linh kiện.');
+        }
+    }
+
     public function store(Request $request, Ticket $ticket)
     {
+        $this->authorizeMember($request, $ticket);
+
         $validated = $request->validate([
             'part_id' => 'required|exists:parts,id',
             'quantity' => 'required|integer|min:1',
@@ -41,8 +56,10 @@ class TicketPartController extends Controller
         return redirect()->back()->with('success', 'Đã thêm linh kiện vào đơn thành công.');
     }
 
-    public function destroy(Ticket $ticket, Part $part)
+    public function destroy(Request $request, Ticket $ticket, Part $part)
     {
+        $this->authorizeMember($request, $ticket);
+
         $ticket->parts()->detach($part->id);
 
         // Recalculate cost

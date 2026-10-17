@@ -6,8 +6,9 @@ use App\Http\Controllers\Controller;
 
 use App\Models\Customer;
 use App\Models\Ticket;
-use App\Models\User;
+use App\Models\Usex;
 use App\Repositories\Contracts\TicketRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\TicketService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +19,8 @@ class TicketController extends Controller implements HasMiddleware
 {
     public function __construct(
         protected TicketService $ticketService,
-        protected TicketRepositoryInterface $ticketRepository
+        protected TicketRepositoryInterface $ticketRepository,
+        protected UserRepositoryInterface $userRepository
     ) {}
 
     public static function middleware(): array
@@ -30,12 +32,14 @@ class TicketController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $filters = $request->only(['search', 'status', 'type']);
+        $filters = $request->only(['search', 'status', 'type', 'user_id']);
         $tickets = $this->ticketRepository->getTicketsWithFilters($filters, 15);
+        $users = $this->userRepository->getStaffUsersOrderedByName(['id', 'name', 'role']);
 
         return Inertia::render('Tickets/Index', [
             'tickets' => $tickets->appends($request->query()),
             'filters' => $filters,
+            'users'   => $users,
         ]);
     }
 

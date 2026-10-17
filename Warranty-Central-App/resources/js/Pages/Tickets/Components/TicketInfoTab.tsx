@@ -4,6 +4,7 @@ import TicketStatusStepper from './TicketStatusStepper';
 interface TicketInfoTabProps {
     ticket: any;
     canManageMembers: boolean;
+    canManageParts?: boolean;
     setIsAddMemberModalOpen: (open: boolean) => void;
     setIsAddPartModalOpen: (open: boolean) => void;
     handleRemovePart: (partId: number) => void;
@@ -13,6 +14,7 @@ interface TicketInfoTabProps {
 export default function TicketInfoTab({ 
     ticket, 
     canManageMembers, 
+    canManageParts = false,
     setIsAddMemberModalOpen, 
     setIsAddPartModalOpen, 
     handleRemovePart, 
@@ -81,7 +83,7 @@ export default function TicketInfoTab({
                             </div>
                             <h3 className="font-bold text-brand-navy text-xl">Vật tư & Linh kiện</h3>
                         </div>
-                        {ticket.status !== 'completed' && ticket.status !== 'returned' && ticket.status !== 'cancelled' && (
+                        {canManageParts && ticket.status !== 'completed' && ticket.status !== 'returned' && ticket.status !== 'cancelled' && (
                             <button 
                                 className="text-white bg-brand-blue hover:bg-brand-blue/90 text-sm font-semibold px-5 py-2.5 rounded-xl transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2"
                                 onClick={() => setIsAddPartModalOpen(true)}
@@ -114,12 +116,15 @@ export default function TicketInfoTab({
                                             <td className="p-5 text-right text-brand-lavender font-medium">{new Intl.NumberFormat('vi-VN').format(part.pivot.price)} ₫</td>
                                             <td className="p-5 text-right font-bold text-brand-navy">{new Intl.NumberFormat('vi-VN').format(part.pivot.price * part.pivot.quantity)} ₫</td>
                                             <td className="p-5 text-right">
-                                                <button 
-                                                    className="text-slate-400 hover:text-brand-rose hover:bg-brand-rose/10 p-2.5 rounded-xl transition-colors"
-                                                    onClick={() => handleRemovePart(part.id)}
-                                                >
-                                                    <span className="material-symbols-outlined text-[20px]">delete</span>
-                                                </button>
+                                                {canManageParts && (
+                                                    <button 
+                                                        className="text-slate-400 hover:text-brand-rose hover:bg-brand-rose/10 p-2.5 rounded-xl transition-colors"
+                                                        onClick={() => handleRemovePart(part.id)}
+                                                        title="Xóa linh kiện"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[20px]">delete</span>
+                                                    </button>
+                                                )}
                                             </td>
                                         </tr>
                                     ))}

@@ -23,8 +23,12 @@ Route::middleware('auth')->group(function () {
     Route::post('tickets/{ticket}/messages', [\App\Http\Controllers\Ticket\TicketMessageController::class, 'store'])->name('tickets.messages.store');
     
     // Ticket Parts
-    Route::post('tickets/{ticket}/parts', [\App\Http\Controllers\Ticket\TicketPartController::class, 'store'])->name('tickets.parts.store');
-    Route::delete('tickets/{ticket}/parts/{part}', [\App\Http\Controllers\Ticket\TicketPartController::class, 'destroy'])->name('tickets.parts.destroy');
+    Route::post('tickets/{ticket}/parts', [\App\Http\Controllers\Ticket\TicketPartController::class, 'store'])
+        ->name('tickets.parts.store')
+        ->middleware('is_ticket_member');
+    Route::delete('tickets/{ticket}/parts/{part}', [\App\Http\Controllers\Ticket\TicketPartController::class, 'destroy'])
+        ->name('tickets.parts.destroy')
+        ->middleware('is_ticket_member');
 
     Route::resource('inventory', \App\Http\Controllers\Inventory\PartController::class);
     Route::post('inventory/{inventory}/adjust-stock', [\App\Http\Controllers\Inventory\PartController::class, 'adjustStock'])->name('inventory.adjust-stock');

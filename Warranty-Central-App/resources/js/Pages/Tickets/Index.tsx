@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,16 +22,51 @@ const typeOptions = [
     { value: 'repair', label: 'Sửa chữa dịch vụ' },
 ];
 
-export default function Index({ tickets, filters }: PageProps<{ tickets: any, filters: any }>) {
+export default function Index({ tickets, filters, users: propUsers }: PageProps<{ tickets: any, filters: any, users?: any[] }>) {
     const { t } = useTranslation();
+    const page = usePage<any>();
+    const userList = (propUsers && propUsers.length > 0) ? propUsers : (page.props.users || []);
+
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
     const [type, setType] = useState(filters.type || '');
+    const [userId, setUserId] = useState(filters.user_id ? String(filters.user_id) : '');
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get(route('tickets.index'), { search, status, type }, { preserveState: true });
+        router.get(route('tickets.index'), {
+            search: search || undefined,
+            status: status || undefined,
+            type: type || undefined,
+            user_id: userId || undefined,
+        }, { preserveState: true });
     };
+
+    const handleReset = () => {
+        setSearch('');
+        setStatus('');
+        setType('');
+        setUserId('');
+        router.get(route('tickets.index'), {}, { preserveState: true });
+    };
+
+    const getRoleName = (role: string) => {
+        switch (role) {
+            case 'admin': return 'Admin';
+            case 'technician': return 'Kỹ thuật';
+            case 'receptionist': return 'CSKH';
+            case 'manager': return 'Quản lý';
+            default: return role;
+        }
+    };
+
+    const userOptions = [
+        { value: '', label: 'Tất cả người xử lý' },
+        ...userList.map((u: any) => ({
+            value: String(u.id),
+            label: `${u.name} (${getRoleName(u.role)})`,
+        })),
+    ];
 
     const getStatusColor = (statusValue: string) => {
         switch (statusValue) {
@@ -87,7 +122,7 @@ export default function Index({ tickets, filters }: PageProps<{ tickets: any, fi
 
             {/* Filter Section */}
             <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-4 mb-6 shadow-sm">
-                <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
+                <form onSubmit={handleSearch} className="flex flex-col lg:flex-row gap-4">
                     <div className="flex-1 relative">
                         <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary">
                             search
@@ -97,27 +132,48 @@ export default function Index({ tickets, filters }: PageProps<{ tickets: any, fi
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             placeholder="Tìm theo mã đơn, SĐT khách, tên máy..."
-                            className="w-full pl-10 pr-4 py-2 bg-surface border border-surface-border rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                            className="w-full pl-10 pr-4 py-2 bg-surface border border-surface-border rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-sm"
                         />
                     </div>
-                    <div className="w-full md:w-56">
+                    <div className="w-full sm:w-auto lg:w-56">
+                        <SelectInput
+                            value={userId}
+                            onChange={(val) => setUserId(val as string)}
+                            options={userOptions}
+                            placeholder="Tất cả người xử lý"
+                        />
+                    </div>
+                    <div className="w-full sm:w-auto lg:w-48">
                         <SelectInput
                             value={status}
                             onChange={(val) => setStatus(val as string)}
                             options={statusOptions}
                         />
                     </div>
-                    <div className="w-full md:w-56">
+                    <div className="w-full sm:w-auto lg:w-48">
                         <SelectInput
                             value={type}
                             onChange={(val) => setType(val as string)}
                             options={typeOptions}
                         />
                     </div>
-                    <button type="submit" className="px-6 py-2 bg-primary text-on-primary font-medium rounded-lg shadow hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center justify-center gap-2">
-                        <span className="material-symbols-outlined text-[18px]">filter_list</span>
-                        Lọc
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button type="submit" className="flex-1 sm:flex-initial px-5 py-2 bg-primary text-on-primary font-medium rounded-lg shadow hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center justify-center gap-2 text-sm">
+                            <span className="material-symbols-outlined text-[18px]">filter_list</span>
+                            Lọc
+                        </button>
+                        {(search || status || type || userId) && (
+                            <button
+                                type="button"
+                                onClick={handleReset}
+                                className="px-3 py-2 border border-surface-border text-secondary hover:text-on-surface hover:bg-surface-variant font-medium rounded-lg transition-all flex items-center justify-center gap-1 text-sm"
+                                title="Xóa bộ lọc"
+                            >
+                                <span className="material-symbols-outlined text-[18px]">close</span>
+                                Xóa
+                            </button>
+                        )}
+                    </div>
                 </form>
             </div>
 
@@ -212,6 +268,42 @@ export default function Index({ tickets, filters }: PageProps<{ tickets: any, fi
                         </tbody>
                     </table>
                 </div>
+
+                {/* Pagination */}
+                {tickets.links && tickets.links.length > 3 && (
+                    <div className="p-4 border-t border-surface-border flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="text-sm text-secondary">
+                            Hiển thị <span className="font-medium text-on-surface">{tickets.from || 0}</span> - <span className="font-medium text-on-surface">{tickets.to || 0}</span> trên tổng số <span className="font-medium text-on-surface">{tickets.total || 0}</span> đơn
+                        </div>
+                        <div className="flex items-center gap-1 flex-wrap">
+                            {tickets.links.map((link: any, index: number) => {
+                                if (!link.url) {
+                                    return (
+                                        <span
+                                            key={index}
+                                            className="px-3 py-1.5 text-xs text-secondary opacity-50 border border-surface-border rounded"
+                                            dangerouslySetInnerHTML={{ __html: link.label }}
+                                        />
+                                    );
+                                }
+                                return (
+                                    <Link
+                                        key={index}
+                                        href={link.url}
+                                        preserveState
+                                        preserveScroll
+                                        className={`px-3 py-1.5 text-xs rounded border transition-colors ${
+                                            link.active
+                                                ? 'bg-primary text-white border-primary font-bold'
+                                                : 'bg-surface border-surface-border text-on-surface hover:bg-surface-variant'
+                                        }`}
+                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                    />
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
             </div>
             
         </AuthenticatedLayout>

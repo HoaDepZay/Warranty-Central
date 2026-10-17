@@ -60,12 +60,12 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
         });
     };
 
-    // Tính toán quyền chat
     const isMember = ticket.users?.some((u: any) => u.id === auth.user.id);
     const isAdmin = auth.user.role === 'admin';
     const isLead = ticket.users?.some((u: any) => u.id === auth.user.id && u.pivot?.role === 'lead');
     const canManageMembers = isAdmin || isLead;
     const canChat = isMember || isAdmin;
+    const canManageParts = isMember || isAdmin;
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -279,6 +279,7 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                     <TicketInfoTab
                         ticket={ticket}
                         canManageMembers={canManageMembers}
+                        canManageParts={canManageParts}
                         setIsAddMemberModalOpen={setIsAddMemberModalOpen}
                         setIsAddPartModalOpen={setIsAddPartModalOpen}
                         handleRemovePart={handleRemovePart}
@@ -319,12 +320,14 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                 onClose={() => setIsAddMemberModalOpen(false)} 
             />
 
-            <AddPartModal 
-                ticket={ticket} 
-                availableParts={availableParts} 
-                isOpen={isAddPartModalOpen} 
-                onClose={() => setIsAddPartModalOpen(false)} 
-            />
+            {canManageParts && (
+                <AddPartModal 
+                    ticket={ticket} 
+                    availableParts={availableParts} 
+                    isOpen={isAddPartModalOpen} 
+                    onClose={() => setIsAddPartModalOpen(false)} 
+                />
+            )}
         </AuthenticatedLayout>
     );
 }

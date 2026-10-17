@@ -19,6 +19,10 @@ class HandleInertiaRequests extends Middleware
      */
     public function version(Request $request): ?string
     {
+        if (app()->isLocal() || ! $request->hasHeader('X-Inertia-Version')) {
+            return null;
+        }
+
         return parent::version($request);
     }
 

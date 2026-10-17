@@ -18,7 +18,7 @@ class TicketRepository implements TicketRepositoryInterface
 
     public function getTicketsWithFilters(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = $this->model->with(['customer']);
+        $query = $this->model->with(['customer', 'users']);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
@@ -39,6 +39,12 @@ class TicketRepository implements TicketRepositoryInterface
 
         if (!empty($filters['type'])) {
             $query->where('type', $filters['type']);
+        }
+
+        if (!empty($filters['user_id'])) {
+            $query->whereHas('users', function ($uq) use ($filters) {
+                $uq->where('users.id', $filters['user_id']);
+            });
         }
 
         return $query->latest()->paginate($perPage);
