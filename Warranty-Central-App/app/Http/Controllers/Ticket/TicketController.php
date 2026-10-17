@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 
 use App\Models\Customer;
 use App\Models\Ticket;
-use App\Models\Usex;
+use App\Models\User;
 use App\Repositories\Contracts\TicketRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\TicketService;
