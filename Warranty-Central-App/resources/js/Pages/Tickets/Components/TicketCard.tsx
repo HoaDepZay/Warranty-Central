@@ -168,12 +168,14 @@ export default function TicketCard({
                             {ticket.type === 'warranty' ? 'Bảo hành' : 'Dịch vụ'}
                         </span>
 
-                        <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${statusInfo.badgeClass}`}
-                        >
-                            <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dotClass}`}></span>
-                            {statusInfo.label}
-                        </span>
+                        {variant !== 'kanban' && (
+                            <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${statusInfo.badgeClass}`}
+                            >
+                                <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dotClass}`}></span>
+                                {statusInfo.label}
+                            </span>
+                        )}
                     </div>
                 </div>
 
@@ -304,31 +306,34 @@ export default function TicketCard({
                     </span>
 
                     <div className="flex items-center gap-2">
-                        {/* Dropdown đổi trạng thái nhanh */}
-                        <div className="relative inline-block">
-                            <select
-                                value={ticket.status}
-                                disabled={isChangingStatus}
-                                onChange={(e) => handleQuickStatusChange(e.target.value)}
-                                onClick={(e) => e.stopPropagation()}
-                                className="text-[11px] font-semibold py-1 pl-2 pr-6 bg-surface border border-surface-border rounded-md shadow-xs text-secondary hover:text-on-surface hover:border-primary focus:border-primary focus:ring-0 cursor-pointer transition-all"
-                                title="Đổi trạng thái nhanh"
-                            >
-                                {Object.entries(statusConfig).map(([key, config]) => (
-                                    <option key={key} value={key}>
-                                        {config.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        {/* Dropdown đổi trạng thái nhanh (chỉ hiển thị ở Grid View, ở Kanban dùng kéo thả) */}
+                        {variant !== 'kanban' && (
+                            <div className="relative inline-block">
+                                <select
+                                    value={ticket.status}
+                                    disabled={isChangingStatus}
+                                    onChange={(e) => handleQuickStatusChange(e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="text-[11px] font-semibold py-1 pl-2 pr-6 bg-surface border border-surface-border rounded-md shadow-xs text-secondary hover:text-on-surface hover:border-primary focus:border-primary focus:ring-0 cursor-pointer transition-all"
+                                    title="Đổi trạng thái nhanh"
+                                >
+                                    {Object.entries(statusConfig).map(([key, config]) => (
+                                        <option key={key} value={key}>
+                                            {config.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
 
                         {/* Link xem chi tiết */}
                         <Link
                             href={route('tickets.show', ticket.id)}
-                            className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded-md transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary hover:text-white rounded-md transition-colors"
                             title="Mở toàn bộ đơn"
                         >
-                            <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+                            <span>Chi tiết</span>
+                            <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
                         </Link>
                     </div>
                 </div>
