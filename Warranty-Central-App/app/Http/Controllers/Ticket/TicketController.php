@@ -33,7 +33,11 @@ class TicketController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $filters = $request->only(['search', 'status', 'type', 'user_id']);
-        $tickets = $this->ticketRepository->getTicketsWithFilters($filters, 15);
+        $perPage = (int) $request->input('per_page', 15);
+        if ($perPage <= 0 || $perPage > 100) {
+            $perPage = 15;
+        }
+        $tickets = $this->ticketRepository->getTicketsWithFilters($filters, $perPage);
         $users = $this->userRepository->getStaffUsersOrderedByName(['id', 'name', 'role']);
 
         return Inertia::render('Tickets/Index', [
