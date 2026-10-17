@@ -152,9 +152,9 @@ export default function Index({ tickets, filters, users: propUsers }: PageProps<
             </div>
 
             {/* Filter Section */}
-            <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-4 mb-6 shadow-sm">
-                <form onSubmit={handleSearch} className="flex flex-col lg:flex-row gap-4">
-                    <div className="flex-1 relative">
+            <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-4 mb-6 shadow-sm w-full max-w-full min-w-0">
+                <form onSubmit={handleSearch} className="flex flex-col md:flex-row flex-wrap items-stretch md:items-center gap-3">
+                    <div className="flex-1 min-w-[200px] relative">
                         <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary">
                             search
                         </span>
@@ -166,7 +166,7 @@ export default function Index({ tickets, filters, users: propUsers }: PageProps<
                             className="w-full pl-10 pr-4 py-2 bg-surface border border-surface-border rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-sm"
                         />
                     </div>
-                    <div className="w-full sm:w-auto lg:w-56">
+                    <div className="w-full sm:w-auto min-w-[170px]">
                         <SelectInput
                             value={userId}
                             onChange={(val) => setUserId(val as string)}
@@ -174,21 +174,21 @@ export default function Index({ tickets, filters, users: propUsers }: PageProps<
                             placeholder="Tất cả người xử lý"
                         />
                     </div>
-                    <div className="w-full sm:w-auto lg:w-48">
+                    <div className="w-full sm:w-auto min-w-[150px]">
                         <SelectInput
                             value={status}
                             onChange={(val) => setStatus(val as string)}
                             options={statusOptions}
                         />
                     </div>
-                    <div className="w-full sm:w-auto lg:w-48">
+                    <div className="w-full sm:w-auto min-w-[140px]">
                         <SelectInput
                             value={type}
                             onChange={(val) => setType(val as string)}
                             options={typeOptions}
                         />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                         <button type="submit" className="flex-1 sm:flex-initial px-5 py-2 bg-primary text-on-primary font-medium rounded-lg shadow hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center justify-center gap-2 text-sm">
                             <span className="material-symbols-outlined text-[18px]">filter_list</span>
                             Lọc
@@ -209,7 +209,7 @@ export default function Index({ tickets, filters, users: propUsers }: PageProps<
             </div>
 
             {/* View Mode Toolbar: Danh sách (List), Kanban, Lưới (Grid) */}
-            <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-3 mb-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-3 mb-6 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 w-full max-w-full min-w-0">
                 {/* Left: Total counter */}
                 <div className="flex items-center gap-3 text-sm">
                     <span className="text-secondary">
@@ -288,10 +288,12 @@ export default function Index({ tickets, filters, users: propUsers }: PageProps<
                 </div>
             </div>
 
-            {/* VIEW 1: KANBAN VIEW */}
-            {viewMode === 'kanban' && (
-                <TicketKanbanView tickets={tickets.data || []} />
-            )}
+            {/* MAIN VIEWS CONTAINER */}
+            <div className="w-full max-w-full min-w-0">
+                {/* VIEW 1: KANBAN VIEW */}
+                {viewMode === 'kanban' && (
+                    <TicketKanbanView tickets={tickets.data || []} />
+                )}
 
             {/* VIEW 2: GRID VIEW */}
             {viewMode === 'grid' && (
@@ -436,6 +438,7 @@ export default function Index({ tickets, filters, users: propUsers }: PageProps<
                     )}
                 </div>
             )}
+            </div>
             
         </AuthenticatedLayout>
     );

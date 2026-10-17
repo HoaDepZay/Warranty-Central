@@ -147,19 +147,19 @@ export default function TicketCard({
         >
             {/* Header: Mã đơn + Loại đơn + Trạng thái */}
             <div className="p-4 border-b border-surface-border/60 bg-surface/30">
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
                     <Link
                         href={route('tickets.show', ticket.id)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md font-bold text-sm hover:bg-primary hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded font-bold text-xs hover:bg-primary hover:text-white transition-colors shrink-0"
                         title="Xem chi tiết đơn này"
                     >
-                        <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                        <span className="material-symbols-outlined text-[15px]">receipt_long</span>
                         {ticket.ticket_code}
                     </Link>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1 shrink-0">
                         <span
-                            className={`px-2 py-0.5 rounded text-[11px] font-bold border uppercase tracking-wider ${
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${
                                 ticket.type === 'warranty'
                                     ? 'bg-teal-50 text-teal-700 border-teal-200'
                                     : 'bg-rose-50 text-rose-700 border-rose-200'
@@ -169,7 +169,7 @@ export default function TicketCard({
                         </span>
 
                         <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusInfo.badgeClass}`}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${statusInfo.badgeClass}`}
                         >
                             <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dotClass}`}></span>
                             {statusInfo.label}

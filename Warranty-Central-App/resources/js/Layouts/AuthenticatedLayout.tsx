@@ -203,7 +203,7 @@ export default function AuthenticatedLayout({
             </nav>
 
             {/* Main Content Area */}
-            <div className="flex-1 flex flex-col md:ml-sidebar-width min-h-screen">
+            <div className="flex-1 flex flex-col md:ml-sidebar-width min-h-screen min-w-0 max-w-full">
                 {/* TopNavBar */}
                 <header className="bg-white/90 backdrop-blur-md border-b border-surface-border fixed top-0 right-0 h-topbar-height z-40 flex items-center justify-between px-gutter w-full md:w-[calc(100%-260px)] ml-auto shadow-sm">
                     <div className="flex items-center gap-4 flex-1">
@@ -257,7 +257,7 @@ export default function AuthenticatedLayout({
                 </header>
 
                 {/* Main Canvas */}
-                <main className="flex-1 mt-topbar-height p-gutter md:p-margin bg-surface">
+                <main className="flex-1 mt-topbar-height p-gutter md:p-margin bg-surface min-w-0 max-w-full">
                     {header && (
                         <div className="mb-section-gap">
                             {header}

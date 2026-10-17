@@ -107,8 +107,8 @@ export default function TicketKanbanView({ tickets, onStatusChange }: TicketKanb
     });
 
     return (
-        <div className="overflow-x-auto pb-6">
-            <div className="flex gap-4 min-w-[1400px] items-start">
+        <div className="w-full max-w-full min-w-0 overflow-x-auto pb-6">
+            <div className="flex gap-4 min-w-max pb-2 items-start">
                 {KANBAN_COLUMNS.map((col) => {
                     const columnTickets = groupedTickets[col.key] || [];
                     const isOver = dragOverColumn === col.key;
