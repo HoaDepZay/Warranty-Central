@@ -38,16 +38,24 @@ COPY composer.json composer.lock package.json package-lock.json ./
 
 # Cài đặt dependencies của PHP và Node.js
 RUN composer install --no-scripts --no-autoloader --no-dev
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 # Copy toàn bộ mã nguồn dự án vào container
 COPY . .
+
+# Environment variables for frontend build
+ENV VITE_REVERB_APP_KEY=secret
+ENV VITE_REVERB_PORT=8080
+ENV VITE_REVERB_SCHEME=http
 
 # Build frontend assets (Vite / React)
 RUN npm run build
 
 # Chạy composer dump-autoload để tối ưu load class
 RUN composer dump-autoload --optimize
+
+# Tạo symlink public/storage
+RUN rm -rf /var/www/html/public/storage && php artisan storage:link
 
 # Phân quyền cho thư mục storage và bootstrap/cache để Laravel có thể ghi file
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache

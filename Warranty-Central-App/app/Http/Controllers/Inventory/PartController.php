@@ -83,9 +83,9 @@ class PartController extends Controller implements HasMiddleware
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $index => $image) {
-                $path = $image->store('parts', 's3');
+                $path = $image->store('parts', 'public');
                 $part->images()->create([
-                    'image_url' => \Illuminate\Support\Facades\Storage::disk('s3')->url($path),
+                    'image_url' => \Illuminate\Support\Facades\Storage::disk('public')->url($path),
                     'is_primary' => $index === 0,
                 ]);
             }
@@ -112,15 +112,23 @@ class PartController extends Controller implements HasMiddleware
         $inventory->update($validated);
 
         if ($request->has('deleted_images')) {
-            $inventory->images()->whereIn('id', $request->deleted_images)->delete();
+            $imagesToDelete = $inventory->images()->whereIn('id', $request->deleted_images)->get();
+            foreach ($imagesToDelete as $image) {
+                $relativePath = str_replace(\Illuminate\Support\Facades\Storage::disk('public')->url(''), '', $image->image_url);
+                $relativePath = ltrim(str_replace('/storage/', '', $relativePath), '/');
+                if ($relativePath) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($relativePath);
+                }
+                $image->delete();
+            }
         }
 
         if ($request->hasFile('images')) {
             $hasPrimary = $inventory->images()->where('is_primary', true)->exists();
             foreach ($request->file('images') as $index => $image) {
-                $path = $image->store('parts', 's3');
+                $path = $image->store('parts', 'public');
                 $inventory->images()->create([
-                    'image_url' => \Illuminate\Support\Facades\Storage::disk('s3')->url($path),
+                    'image_url' => \Illuminate\Support\Facades\Storage::disk('public')->url($path),
                     'is_primary' => !$hasPrimary && $index === 0,
                 ]);
                 $hasPrimary = true;

@@ -57,3 +57,14 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/auth.php';
 
+if (app()->environment('local', 'testing')) {
+    Route::get('/_test/activation-link', function (\Illuminate\Http\Request $request) {
+        $user = \App\Models\User::where('email', $request->email)->firstOrFail();
+        $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
+        return response()->json([
+            'link' => url('/activate/' . $token . '?email=' . urlencode($user->email)),
+            'token' => $token,
+        ]);
+    });
+}
+
