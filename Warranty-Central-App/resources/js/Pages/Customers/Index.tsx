@@ -179,8 +179,9 @@ export default function Index({ customers, flash, errors: pageErrors }: PageProp
                         
                         <form onSubmit={submit} className="flex flex-col gap-4">
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">Tên khách hàng *</label>
+                                <label htmlFor="customer_name" className="block font-label-md text-label-md text-secondary mb-1">Tên khách hàng *</label>
                                 <input 
+                                    id="customer_name"
                                     type="text" 
                                     value={data.name}
                                     onChange={e => setData('name', e.target.value)}
@@ -190,8 +191,9 @@ export default function Index({ customers, flash, errors: pageErrors }: PageProp
                                 {errors.name && <div className="text-error-rose text-sm mt-1">{errors.name}</div>}
                             </div>
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">Số điện thoại *</label>
+                                <label htmlFor="customer_phone" className="block font-label-md text-label-md text-secondary mb-1">Số điện thoại *</label>
                                 <input 
+                                    id="customer_phone"
                                     type="text" 
                                     value={data.phone}
                                     onChange={e => setData('phone', e.target.value)}
@@ -201,8 +203,9 @@ export default function Index({ customers, flash, errors: pageErrors }: PageProp
                                 {errors.phone && <div className="text-error-rose text-sm mt-1">{errors.phone}</div>}
                             </div>
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">Email</label>
+                                <label htmlFor="customer_email" className="block font-label-md text-label-md text-secondary mb-1">Email</label>
                                 <input 
+                                    id="customer_email"
                                     type="email" 
                                     value={data.email}
                                     onChange={e => setData('email', e.target.value)}

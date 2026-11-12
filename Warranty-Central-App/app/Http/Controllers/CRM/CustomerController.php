@@ -14,7 +14,7 @@ class CustomerController extends Controller
     {
         $customers = Customer::withCount(['tickets', 'orders'])
             ->latest()
-            ->paginate(15);
+            ->paginate(50);
             
         return Inertia::render('Customers/Index', [
             'customers' => $customers

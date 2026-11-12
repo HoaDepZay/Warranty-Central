@@ -42,7 +42,11 @@ class UserController extends Controller
         ]);
 
         $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
-        \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\UserActivationMail($user, $token));
+        try {
+            \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\UserActivationMail($user, $token));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Lỗi gửi email kích hoạt nhân viên: ' . $e->getMessage());
+        }
 
         return redirect()->route('users.index')->with('success', 'Nhân viên đã được tạo và email kích hoạt đã được gửi.');
     }

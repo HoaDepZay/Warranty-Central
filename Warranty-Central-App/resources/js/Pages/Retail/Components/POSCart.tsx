@@ -44,19 +44,39 @@ export default function POSCart({
     onOpenAddCustomer
 }: POSCartProps) {
     return (
-        <div className="w-1/2 bg-surface-container-lowest border border-surface-border rounded-xl p-6 flex flex-col">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4">Đơn Hàng</h2>
+        <div className="w-1/2 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shadow-xs">
+                        <span className="material-symbols-outlined text-[22px]">shopping_cart</span>
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-bold text-slate-900">Đơn Hàng</h2>
+                        <p className="text-xs text-slate-500 font-medium">Thông tin khách hàng & Chi tiết thanh toán</p>
+                    </div>
+                </div>
+                {cart.length > 0 && (
+                    <span className="px-3 py-1 bg-blue-50 text-blue-600 border border-blue-200/60 rounded-full text-xs font-bold font-mono">
+                        {cart.length} món
+                    </span>
+                )}
+            </div>
             
             <form onSubmit={onSubmit} className="flex flex-col h-full overflow-hidden">
                 <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-4">
-                    <div className="flex flex-col gap-3 shrink-0">
+                    {/* Customer & Staff & Shipping Info */}
+                    <div className="flex flex-col gap-3.5 shrink-0 bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
+                        {/* Customer */}
                         <div>
-                            <div className="flex justify-between items-center mb-1">
-                                <label className="block text-sm text-secondary">Khách hàng</label>
+                            <div className="flex justify-between items-center mb-1.5">
+                                <label className="block text-sm font-semibold text-slate-800">
+                                    Khách hàng <span className="text-rose-500">*</span>
+                                </label>
                                 <button 
                                     type="button" 
                                     onClick={onOpenAddCustomer}
-                                    className="text-primary text-xs hover:underline flex items-center"
+                                    className="text-blue-600 hover:text-blue-700 text-xs font-semibold hover:underline flex items-center gap-0.5 transition-colors"
                                 >
                                     <span className="material-symbols-outlined text-[14px]">add</span> Thêm mới
                                 </button>
@@ -69,11 +89,14 @@ export default function POSCart({
                                     ...customers.map(c => ({ value: c.id.toString(), label: `${c.name} (${c.phone})` }))
                                 ]}
                             />
-                            {errors.customer_id && <div className="text-error-rose text-xs mt-1">{errors.customer_id}</div>}
+                            {errors.customer_id && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.customer_id}</div>}
                         </div>
                         
+                        {/* Staff */}
                         <div>
-                            <label className="block text-sm text-secondary mb-1">Nhân viên phụ trách</label>
+                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                                Nhân viên phụ trách <span className="text-rose-500">*</span>
+                            </label>
                             <SelectInput 
                                 value={data.user_id}
                                 onChange={val => setData('user_id', val.toString())}
@@ -82,86 +105,129 @@ export default function POSCart({
                                     ...users.map(u => ({ value: u.id.toString(), label: u.name }))
                                 ]}
                             />
-                            {errors.user_id && <div className="text-error-rose text-xs mt-1">{errors.user_id}</div>}
+                            {errors.user_id && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.user_id}</div>}
                         </div>
 
+                        {/* Address */}
                         <div>
-                            <label className="block text-sm text-secondary mb-1">Địa chỉ giao hàng (Tùy chọn)</label>
+                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                                Địa chỉ giao hàng <span className="text-xs font-normal text-slate-400">(Tùy chọn)</span>
+                            </label>
                             <VietnamAddressSelect
                                 value={data.address}
                                 onChange={(addr) => setData('address', addr)}
                                 placeholder="Bỏ trống để dùng ĐC khách hàng"
                             />
-                            {errors.address && <div className="text-error-rose text-xs mt-1">{errors.address}</div>}
+                            {errors.address && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.address}</div>}
                         </div>
 
+                        {/* Notes */}
                         <div>
-                            <label className="block text-sm text-secondary mb-1">Ghi chú (Tùy chọn)</label>
+                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                                Ghi chú <span className="text-xs font-normal text-slate-400">(Tùy chọn)</span>
+                            </label>
                             <textarea 
                                 value={data.notes}
                                 onChange={e => setData('notes', e.target.value)}
-                                className="w-full px-3 py-2 border border-surface-border rounded bg-surface focus:border-primary outline-none text-sm"
+                                className="w-full px-3.5 py-2.5 border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 rounded-xl bg-white text-slate-900 placeholder-slate-400 outline-none text-sm font-medium transition-all"
                                 rows={2}
+                                placeholder="Ghi chú thêm cho đơn hàng..."
                             ></textarea>
-                            {errors.notes && <div className="text-error-rose text-xs mt-1">{errors.notes}</div>}
+                            {errors.notes && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.notes}</div>}
                         </div>
                     </div>
 
-                    <div className="flex-1 min-h-[200px] bg-surface rounded border border-surface-border p-2">
-                    {cart.length === 0 ? (
-                        <div className="h-full flex items-center justify-center text-secondary text-sm">
-                            Chưa có linh kiện nào
+                    {/* Cart Items Box */}
+                    <div className="flex-1 min-h-[180px] bg-slate-50/60 rounded-xl border border-slate-200/80 p-3 flex flex-col">
+                        <div className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2.5 px-1 flex items-center justify-between">
+                            <span>Linh kiện trong giỏ</span>
+                            <span className="text-slate-400 font-normal lowercase">({cart.length} sản phẩm)</span>
                         </div>
-                    ) : (
-                        <div className="flex flex-col gap-2">
-                            {cart.map(item => (
-                                <div key={item.id} className="flex gap-2 p-2 border-b border-surface-border last:border-0">
-                                    <div className="flex-1">
-                                        <div className="font-medium text-sm line-clamp-1">{item.name}</div>
-                                        <div className="text-primary text-sm">{formatCurrency(item.price)}</div>
+
+                        {cart.length === 0 ? (
+                            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-sm py-6">
+                                <span className="material-symbols-outlined text-[36px] text-slate-300 mb-1">production_quantity_limits</span>
+                                Chưa có linh kiện nào trong đơn
+                            </div>
+                        ) : (
+                            <div className="flex flex-col gap-2.5 overflow-y-auto">
+                                {cart.map(item => (
+                                    <div key={item.id} className="flex items-center justify-between gap-3 p-3 bg-white border border-slate-200/90 rounded-xl shadow-2xs hover:border-slate-300 transition-all">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="font-semibold text-sm text-slate-900 truncate">{item.name}</div>
+                                            <div className="text-xs font-bold text-blue-600 font-mono mt-0.5">{formatCurrency(item.price)}</div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-slate-50 shadow-2xs">
+                                                <button 
+                                                    type="button" 
+                                                    onClick={() => onUpdateQuantity(item.id, Math.max(1, item.cart_quantity - 1))}
+                                                    className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors font-bold text-sm"
+                                                >
+                                                    -
+                                                </button>
+                                                <input 
+                                                    type="number" 
+                                                    value={item.cart_quantity}
+                                                    onChange={e => onUpdateQuantity(item.id, Math.max(1, parseInt(e.target.value) || 1))}
+                                                    className="w-12 h-7 text-center font-bold text-slate-900 text-xs border-0 bg-transparent p-0 focus:ring-0"
+                                                    min="1"
+                                                />
+                                                <button 
+                                                    type="button" 
+                                                    onClick={() => onUpdateQuantity(item.id, item.cart_quantity + 1)}
+                                                    className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors font-bold text-sm"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                            <button 
+                                                type="button" 
+                                                onClick={() => onRemoveFromCart(item.id)}
+                                                className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                                title="Xóa khỏi đơn"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px]">delete</span>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <input 
-                                            type="number" 
-                                            value={item.cart_quantity}
-                                            onChange={e => onUpdateQuantity(item.id, parseInt(e.target.value))}
-                                            className="w-16 px-2 py-1 border border-surface-border rounded text-center"
-                                            min="1"
-                                        />
-                                        <button 
-                                            type="button" 
-                                            onClick={() => onRemoveFromCart(item.id)}
-                                            className="text-error-rose hover:bg-error-rose/10 p-1 rounded"
-                                        >
-                                            <span className="material-symbols-outlined text-[18px]">delete</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                    {errors.items && <div className="text-error-rose text-xs mt-2 text-center">{errors.items}</div>}
-                </div>
+                                ))}
+                            </div>
+                        )}
+                        {errors.items && <div className="text-rose-600 font-medium text-xs mt-2 text-center">{errors.items}</div>}
+                    </div>
                 </div>
 
-                <div className="shrink-0 mt-4 border-t border-surface-border pt-4">
-                    <div className="flex justify-between items-center mb-4">
-                        <span className="text-on-surface font-medium">Tổng thanh toán:</span>
-                        <span className="text-xl font-bold text-primary">{formatCurrency(totalAmount)}</span>
+                {/* Footer / Summary */}
+                <div className="shrink-0 mt-4 border-t border-slate-200 pt-4">
+                    <div className="flex justify-between items-center mb-4 px-1">
+                        <span className="text-slate-700 font-semibold text-base">Tổng thanh toán:</span>
+                        <span className="text-2xl font-black text-blue-600 font-mono tracking-tight">{formatCurrency(totalAmount)}</span>
                     </div>
 
                     {(errors as any).error && (
-                        <div className="mb-4 text-error-rose text-sm bg-error-container/10 p-2 rounded">
-                            {(errors as any).error}
+                        <div className="mb-4 text-rose-700 text-sm bg-rose-50 border border-rose-200 p-3 rounded-xl font-medium flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[20px] text-rose-500 shrink-0">error</span>
+                            <span>{(errors as any).error}</span>
                         </div>
                     )}
 
                     <button 
                         type="submit" 
                         disabled={processing || cart.length === 0 || !data.customer_id || !data.user_id}
-                        className="w-full py-3 bg-primary text-on-primary rounded font-bold hover:bg-primary-container transition-colors disabled:opacity-50"
+                        className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2 text-base tracking-wide"
                     >
-                        {processing ? 'ĐANG XỬ LÝ...' : 'THANH TOÁN'}
+                        {processing ? (
+                            <>
+                                <span className="material-symbols-outlined animate-spin text-[20px]">autorenew</span>
+                                ĐANG XỬ LÝ...
+                            </>
+                        ) : (
+                            <>
+                                <span className="material-symbols-outlined text-[20px]">point_of_sale</span>
+                                THANH TOÁN
+                            </>
+                        )}
                     </button>
                 </div>
             </form>

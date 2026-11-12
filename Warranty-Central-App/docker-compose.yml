@@ -5,6 +5,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        VITE_REVERB_APP_KEY: ${VITE_REVERB_APP_KEY:-secret}
+        VITE_REVERB_PORT: ${VITE_REVERB_PORT:-443}
+        VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-https}
     image: warranty-central-app
     container_name: warranty_app
     restart: unless-stopped
@@ -15,7 +19,7 @@ services:
       - APP_ENV=production
       - APP_KEY=base64:WvXLTNHfnVlakoitVqlg9apQ2wmY6w43fRLJYoXpP5I=
       - APP_DEBUG=false
-      - APP_URL=http://100.109.65.2:8085
+      - APP_URL=${APP_URL:-https://wc.danghoa-erp.site}
       - DB_CONNECTION=mysql
       - DB_HOST=db
       - DB_PORT=3306

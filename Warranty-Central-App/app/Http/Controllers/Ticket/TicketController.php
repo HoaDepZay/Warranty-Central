@@ -157,7 +157,11 @@ class TicketController extends Controller implements HasMiddleware
 
         $this->ticketService->changeStatus($ticket, $validated['status'], $validated['note'] ?? null, $request->user()->id);
 
-        return redirect()->back()->with('success', 'Ã„ÂÃƒÂ£ cÃ¡ÂºÂ­p nhÃ¡ÂºÂ­t trÃ¡ÂºÂ¡ng thÃƒÂ¡i.');
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Đã cập nhật trạng thái.']);
+        }
+
+        return redirect()->back()->with('success', 'Đã cập nhật trạng thái.');
     }
 
     public function updateCosts(Request $request, Ticket $ticket)
@@ -173,7 +177,11 @@ class TicketController extends Controller implements HasMiddleware
 
         $this->ticketService->updateCosts($ticket, $validated, $request->user()->id);
 
-        return redirect()->back()->with('success', 'Ã„ÂÃƒÂ£ cÃ¡ÂºÂ­p nhÃ¡ÂºÂ­t chi phÃƒÂ­.');
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Đã cập nhật chi phí.']);
+        }
+
+        return redirect()->back()->with('success', 'Đã cập nhật chi phí.');
     }
 }
 

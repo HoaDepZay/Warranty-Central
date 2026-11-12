@@ -85,8 +85,9 @@ export default function Create({ warehouses, parts }: Props) {
                         {/* Warehouse Selection */}
                         <div className="grid grid-cols-2 gap-5 p-4 bg-surface rounded-lg border border-surface-border">
                             <div>
-                                <label className="block font-label-md text-secondary mb-1">{t('inventory.from')} *</label>
+                                <label htmlFor="from_warehouse" className="block font-label-md text-secondary mb-1">{t('inventory.from')} *</label>
                                 <SelectInput
+                                    id="from_warehouse"
                                     value={data.from_warehouse_id}
                                     onChange={val => setData('from_warehouse_id', val.toString())}
                                     options={warehouses.map(w => ({ value: w.id.toString(), label: w.name }))}
@@ -94,8 +95,9 @@ export default function Create({ warehouses, parts }: Props) {
                                 {errors.from_warehouse_id && <div className="text-error-rose text-sm mt-1">{errors.from_warehouse_id}</div>}
                             </div>
                             <div>
-                                <label className="block font-label-md text-secondary mb-1">{t('inventory.to')} *</label>
+                                <label htmlFor="to_warehouse" className="block font-label-md text-secondary mb-1">{t('inventory.to')} *</label>
                                 <SelectInput
+                                    id="to_warehouse"
                                     value={data.to_warehouse_id}
                                     onChange={val => setData('to_warehouse_id', val.toString())}
                                     options={warehouses.map(w => ({ 
@@ -132,6 +134,7 @@ export default function Create({ warehouses, parts }: Props) {
                                         <div key={index} className="flex gap-3 items-start">
                                             <div className="flex-1">
                                                 <SelectInput
+                                                    id={`item_part_${index}`}
                                                     value={item.part_id}
                                                     onChange={val => updateItem(index, 'part_id', val.toString())}
                                                     placeholder={t('inventory.select_part')}
@@ -144,6 +147,7 @@ export default function Create({ warehouses, parts }: Props) {
                                             </div>
                                             <div className="w-32">
                                                 <input 
+                                                    id={`item_qty_${index}`}
                                                     type="number"
                                                     min="1"
                                                     max={maxStock || 1}
@@ -170,8 +174,9 @@ export default function Create({ warehouses, parts }: Props) {
                         </div>
 
                         <div>
-                            <label className="block font-label-md text-secondary mb-1">{t('inventory.notes')}</label>
+                            <label htmlFor="transfer_notes" className="block font-label-md text-secondary mb-1">{t('inventory.notes')}</label>
                             <input 
+                                id="transfer_notes"
                                 type="text"
                                 value={data.notes}
                                 onChange={e => setData('notes', e.target.value)}

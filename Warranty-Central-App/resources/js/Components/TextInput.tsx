@@ -34,7 +34,7 @@ export default forwardRef(function TextInput(
         }
     }, [isFocused]);
 
-    const inputClasses = 'rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 ' + className;
+    const inputClasses = 'rounded-xl border-slate-300 shadow-xs focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-slate-800 placeholder-slate-400 text-sm py-2.5 transition-all ' + className;
 
     if (isPasswordField) {
         return (

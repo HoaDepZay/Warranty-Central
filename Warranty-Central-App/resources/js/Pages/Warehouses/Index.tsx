@@ -79,8 +79,9 @@ export default function Index({ warehouses, errors }: { warehouses: Warehouse[],
                         </h3>
                         <form onSubmit={submit} className="flex flex-col gap-4">
                             <div>
-                                <label className="block text-label-md text-secondary mb-1">{t('inventory.warehouse_name')} *</label>
+                                <label htmlFor="warehouse_name" className="block text-label-md text-secondary mb-1">{t('inventory.warehouse_name')} *</label>
                                 <input 
+                                    id="warehouse_name"
                                     type="text" 
                                     value={data.name}
                                     onChange={e => setData('name', e.target.value)}
@@ -90,8 +91,9 @@ export default function Index({ warehouses, errors }: { warehouses: Warehouse[],
                                 {errors.name && <div className="text-error-rose text-sm mt-1">{errors.name}</div>}
                             </div>
                             <div>
-                                <label className="block text-label-md text-secondary mb-1">{t('inventory.location')}</label>
+                                <label htmlFor="warehouse_location" className="block text-label-md text-secondary mb-1">{t('inventory.location')}</label>
                                 <input 
+                                    id="warehouse_location"
                                     type="text" 
                                     value={data.location}
                                     onChange={e => setData('location', e.target.value)}

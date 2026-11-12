@@ -128,8 +128,9 @@ export default function VietnamAddressSelect({ value = '', onChange, className =
                 className="w-full"
             />
             {value && (
-                <div className="text-xs text-secondary mt-1">
-                    Địa chỉ xem trước: <span className="font-medium text-primary">{value}</span>
+                <div className="flex items-center gap-2 text-xs text-slate-700 bg-blue-50/80 border border-blue-200/80 px-3 py-2 rounded-xl font-medium mt-1">
+                    <span className="material-symbols-outlined text-[16px] text-blue-600 shrink-0">location_on</span>
+                    <span className="truncate">Địa chỉ xem trước: <strong className="text-blue-700 font-semibold">{value}</strong></span>
                 </div>
             )}
         </div>

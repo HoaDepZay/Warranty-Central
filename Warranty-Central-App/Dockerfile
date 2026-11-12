@@ -44,9 +44,12 @@ RUN npm install --legacy-peer-deps
 COPY . .
 
 # Environment variables for frontend build
-ENV VITE_REVERB_APP_KEY=secret
-ENV VITE_REVERB_PORT=8080
-ENV VITE_REVERB_SCHEME=http
+ARG VITE_REVERB_APP_KEY=secret
+ARG VITE_REVERB_PORT=443
+ARG VITE_REVERB_SCHEME=https
+ENV VITE_REVERB_APP_KEY=${VITE_REVERB_APP_KEY}
+ENV VITE_REVERB_PORT=${VITE_REVERB_PORT}
+ENV VITE_REVERB_SCHEME=${VITE_REVERB_SCHEME}
 
 # Build frontend assets (Vite / React)
 RUN npm run build

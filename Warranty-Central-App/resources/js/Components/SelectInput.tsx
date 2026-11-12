@@ -110,16 +110,16 @@ export default function SelectInput({
                 disabled={disabled}
                 onClick={() => setIsOpen(!isOpen)}
                 className={`
-                    w-full flex items-center justify-between px-4 py-3 bg-white 
-                    border border-slate-200 rounded-xl outline-none transition-all
-                    ${disabled ? 'opacity-50 cursor-not-allowed bg-slate-50' : 'hover:border-brand-blue focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10'}
-                    ${isOpen ? 'border-brand-blue ring-4 ring-brand-blue/10' : ''}
+                    w-full flex items-center justify-between px-4 py-2.5 bg-white 
+                    border border-slate-300 rounded-xl outline-none transition-all
+                    ${disabled ? 'opacity-50 cursor-not-allowed bg-slate-50' : 'hover:border-blue-500 focus:border-blue-600 focus:ring-4 focus:ring-blue-100'}
+                    ${isOpen ? 'border-blue-600 ring-4 ring-blue-100' : ''}
                 `}
             >
                 <span className={`block truncate ${!value || (multiple && Array.isArray(value) && value.length === 0) ? 'text-slate-400 font-normal' : 'text-brand-navy font-medium'}`}>
                     {displayLabel}
                 </span>
-                <span className="material-symbols-outlined text-brand-lavender text-[20px] pointer-events-none transition-transform duration-300" style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0)' }}>
+                <span className="material-symbols-outlined text-slate-500 text-[20px] pointer-events-none transition-transform duration-300" style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0)' }}>
                     expand_more
                 </span>
             </button>
@@ -134,7 +134,7 @@ export default function SelectInput({
                             <input 
                                 ref={searchInputRef}
                                 type="text"
-                                className="w-full pl-10 pr-4 py-2.5 bg-white text-sm border border-slate-200 rounded-xl outline-none focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 text-brand-navy placeholder:text-slate-400 transition-all font-medium"
+                                className="w-full pl-10 pr-4 py-2.5 bg-white text-sm border border-slate-300 rounded-xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 text-slate-900 placeholder:text-slate-400 transition-all font-medium"
                                 placeholder="Tìm kiếm..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -152,17 +152,17 @@ export default function SelectInput({
                                     className={`
                                         w-full text-left px-4 py-2.5 mb-1 rounded-xl text-sm transition-colors flex items-center justify-between font-medium
                                         ${option.disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-50'}
-                                        ${isSelected(option.value) ? 'bg-brand-blue/10 text-brand-blue' : 'text-brand-navy'}
+                                        ${isSelected(option.value) ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-slate-800'}
                                     `}
                                 >
                                     <span className="truncate flex-1 pr-4">{option.label}</span>
                                     {multiple ? (
-                                        <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${isSelected(option.value) ? 'bg-brand-blue border-brand-blue text-white' : 'border-slate-300'}`}>
+                                        <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${isSelected(option.value) ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300'}`}>
                                             {isSelected(option.value) && <span className="material-symbols-outlined text-[14px] font-bold">check</span>}
                                         </div>
                                     ) : (
                                         isSelected(option.value) && (
-                                            <span className="material-symbols-outlined text-[20px]">check</span>
+                                            <span className="material-symbols-outlined text-[20px] text-blue-600">check</span>
                                         )
                                     )}
                                 </button>

@@ -593,20 +593,20 @@ Dưới đây là bảng tổng hợp các test case cần được thực thi t
 | **UC-USR-01..02**| Admin xem & tạo nhân viên | `tests/module2_user.spec.ts` | P0 | ✅ Đã Pass (E2E) |
 | **UC-USR-03..04**| Kích hoạt tài khoản nhân viên | `tests/module2_user.spec.ts` | P1 | ✅ Đã Pass (E2E) |
 | **UC-USR-05..06**| Toggle status & Chặn tự sửa/xóa| `tests/module2_user.spec.ts` | P1 | ✅ Đã Pass (E2E) |
-| **UC-CRM-01..03**| Khách hàng CRUD | `tests/Feature/CRM/CustomerTest.php` | P1 | ⏳ Sẵn sàng |
-| **UC-CRM-04** | Chặn xóa khách có giao dịch | `tests/Feature/CRM/CustomerTest.php` | P0 | ⏳ Sẵn sàng |
-| **UC-INV-01..02**| Quản lý Kho, Brand, Category | `tests/Feature/Inventory/CatalogTest.php` | P1 | ⏳ Sẵn sàng |
-| **UC-INV-03** | Tạo Part, SKU, Upload Disk Public | `tests/Feature/Inventory/PartTest.php` | P0 | ⏳ Sẵn sàng |
-| **UC-INV-04** | Xóa ảnh cũ & Dọn file vật lý | `tests/Feature/Inventory/PartTest.php` | P1 | ⏳ Sẵn sàng |
-| **UC-INV-05** | Bộ lọc & Tìm kiếm Part | `tests/Feature/Inventory/PartTest.php` | P2 | ⏳ Sẵn sàng |
-| **UC-STK-01..03**| Nhập, Xuất, Chặn âm kho | `tests/Feature/Inventory/StockAdjustmentTest.php` | P0 | ⏳ Sẵn sàng |
-| **UC-STK-04** | Chuyển kho hàng loạt (Batch) | `tests/Feature/Inventory/StockTransferTest.php` | P0 | ⏳ Sẵn sàng |
-| **UC-TCK-01** | Tạo phiếu bảo hành TCK | `tests/Feature/Ticket/TicketLifecycleTest.php` | P0 | ⏳ Sẵn sàng |
-| **UC-TCK-02** | Phân quyền Lead (`is_ticket_lead`)| `tests/Feature/Ticket/TicketAuthorizationTest.php`| P0 | ⏳ Sẵn sàng |
-| **UC-TCK-03..04**| Gán linh kiện & Tính chi phí | `tests/Feature/Ticket/TicketPartTest.php` | P0 | ⏳ Sẵn sàng |
-| **UC-TCK-05** | Báo giá & Phí dịch vụ | `tests/Feature/Ticket/TicketLifecycleTest.php` | P1 | ⏳ Sẵn sàng |
-| **UC-TCK-06..08**| Chuyển status, Hoàn thành, Trừ kho | `tests/Feature/Ticket/TicketLifecycleTest.php` | P0 | ⏳ Sẵn sàng |
-| **UC-TCK-09..11**| Kanban, Grid, Zoom, Auto-filter | Manual Browser / Cypress / Playwright | P1 | ⏳ Sẵn sàng |
+| **UC-CRM-01..03**| Khách hàng CRUD | `tests/module3_customers/` | P1 | ✅ Đã Pass (E2E) |
+| **UC-CRM-04** | Chặn xóa khách có giao dịch | `tests/module3_customers/` | P0 | ✅ Đã Pass (E2E) |
+| **UC-INV-01..02**| Quản lý Kho, Brand, Category | `tests/module4_inventory/` | P1 | ✅ Đã Pass (E2E) |
+| **UC-INV-03** | Tạo Part, SKU, Upload Disk Public | `tests/module4_inventory/` | P0 | ✅ Đã Pass (E2E) |
+| **UC-INV-04** | Xóa ảnh cũ & Dọn file vật lý | `tests/module4_inventory/` | P1 | ✅ Đã Pass (E2E) |
+| **UC-INV-05** | Bộ lọc & Tìm kiếm Part | `tests/module4_inventory/` | P2 | ✅ Đã Pass (E2E) |
+| **UC-STK-01..03**| Nhập, Xuất, Chặn âm kho | `tests/module5_stock/` | P0 | ✅ Đã Pass (E2E) |
+| **UC-STK-04** | Chuyển kho hàng loạt (Batch) | `tests/module5_stock/` | P0 | ✅ Đã Pass (E2E) |
+| **UC-TCK-01** | Tạo phiếu bảo hành TCK | `tests/module6_tickets/` | P0 | ✅ Đã Pass (E2E) |
+| **UC-TCK-02** | Phân quyền Lead (`is_ticket_lead`)| `tests/module6_tickets/`| P0 | ✅ Đã Pass (E2E) |
+| **UC-TCK-03..04**| Gán linh kiện & Tính chi phí | `tests/module6_tickets/` | P0 | ✅ Đã Pass (E2E) |
+| **UC-TCK-05** | Báo giá & Phí dịch vụ | `tests/module6_tickets/` | P1 | ✅ Đã Pass (E2E) |
+| **UC-TCK-06..08**| Chuyển status, Hoàn thành, Trừ kho | `tests/module6_tickets/` | P0 | ✅ Đã Pass (E2E) |
+| **UC-TCK-09..11**| Kanban, Grid, Zoom, Auto-filter | `tests/module6_tickets/` | P1 | ✅ Đã Pass (E2E) |
 | **UC-POS-01..03**| Bán lẻ POS & Chặn bán thiếu tồn | `tests/Feature/Retail/RetailOrderTest.php` | P0 | ⏳ Sẵn sàng |
 | **UC-POS-04..05**| Hủy đơn, Xóa đơn & Hoàn trả tồn | `tests/Feature/Retail/RetailOrderTest.php` | P0 | ⏳ Sẵn sàng |
 | **UC-RT-01..02** | Reverb Channel Auth & Chat Messages| `tests/Feature/Ticket/TicketBroadcastingTest.php`| P1 | ⏳ Sẵn sàng |

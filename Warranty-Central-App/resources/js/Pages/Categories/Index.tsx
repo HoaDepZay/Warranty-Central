@@ -78,8 +78,9 @@ export default function Index({ categories, errors }: { categories: Category[], 
                         </h3>
                         <form onSubmit={submit} className="flex flex-col gap-4">
                             <div>
-                                <label className="block text-label-md text-secondary mb-1">Tên danh mục *</label>
+                                <label htmlFor="category_name" className="block text-label-md text-secondary mb-1">Tên danh mục *</label>
                                 <input 
+                                    id="category_name"
                                     type="text" 
                                     value={data.name}
                                     onChange={e => setData('name', e.target.value)}
@@ -89,8 +90,9 @@ export default function Index({ categories, errors }: { categories: Category[], 
                                 {errors.name && <div className="text-error-rose text-sm mt-1">{errors.name}</div>}
                             </div>
                             <div>
-                                <label className="block text-label-md text-secondary mb-1">Ghi chú</label>
+                                <label htmlFor="category_description" className="block text-label-md text-secondary mb-1">Ghi chú</label>
                                 <textarea 
+                                    id="category_description"
                                     value={data.description}
                                     onChange={e => setData('description', e.target.value)}
                                     className="w-full px-3 py-2 border border-surface-border rounded focus:border-primary outline-none"

@@ -105,8 +105,9 @@ export default function PartForm({
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">{mode === 'edit' ? 'SKU' : 'SKU (Tự động tạo nếu để trống)'}</label>
+                                <label htmlFor="part_sku" className="block font-label-md text-label-md text-secondary mb-1">{mode === 'edit' ? 'SKU' : 'SKU (Tự động tạo nếu để trống)'}</label>
                                 <input 
+                                    id="part_sku"
                                     type="text" 
                                     value={data.sku}
                                     onChange={e => mode === 'create' ? setData('sku', e.target.value) : undefined}
@@ -117,8 +118,9 @@ export default function PartForm({
                                 {errors.sku && <div className="text-error-rose text-sm mt-1">{errors.sku}</div>}
                             </div>
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.table.name')} *</label>
+                                <label htmlFor="part_name" className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.table.name')} *</label>
                                 <input 
+                                    id="part_name"
                                     type="text" 
                                     value={data.name}
                                     onChange={e => setData('name', e.target.value)}
@@ -203,8 +205,9 @@ export default function PartForm({
                         
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.selling_price')} *</label>
+                                <label htmlFor="part_price" className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.selling_price')} *</label>
                                 <input 
+                                    id="part_price"
                                     type="number" 
                                     step="0.01"
                                     value={data.price}
@@ -215,8 +218,9 @@ export default function PartForm({
                                 {errors.price && <div className="text-error-rose text-sm mt-1">{errors.price}</div>}
                             </div>
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.cost_price')} *</label>
+                                <label htmlFor="part_cost_price" className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.cost_price')} *</label>
                                 <input 
+                                    id="part_cost_price"
                                     type="number" 
                                     step="0.01"
                                     value={data.cost_price}
@@ -227,8 +231,9 @@ export default function PartForm({
                                 {errors.cost_price && <div className="text-error-rose text-sm mt-1">{errors.cost_price}</div>}
                             </div>
                             <div>
-                                <label className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.min_level_alert')} *</label>
+                                <label htmlFor="part_min_stock" className="block font-label-md text-label-md text-secondary mb-1">{t('inventory.min_level_alert')} *</label>
                                 <input 
+                                    id="part_min_stock"
                                     type="number" 
                                     value={data.min_stock_level}
                                     onChange={e => setData('min_stock_level', parseInt(e.target.value))}
