@@ -19,6 +19,8 @@ class Ticket extends Model
         'actual_cost' => 'decimal:2',
         'completed_at' => 'datetime',
         'returned_at' => 'datetime',
+        'paid_at' => 'datetime',
+        'customer_desired_date' => 'date:Y-m-d',
     ];
 
     public function customer(): BelongsTo
@@ -48,5 +50,10 @@ class Ticket extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(TicketLog::class);
+    }
+
+    public function onsiteTasks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OnsiteTask::class);
     }
 }

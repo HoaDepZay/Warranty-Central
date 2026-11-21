@@ -9,13 +9,13 @@ interface TicketKanbanViewProps {
 }
 
 const KANBAN_COLUMNS = [
-    { key: 'pending', label: 'Mới nhận', icon: 'inbox', colorClass: 'border-t-amber-500 bg-amber-50/20', badgeClass: 'bg-amber-100 text-amber-800' },
-    { key: 'diagnosing', label: 'Đang kiểm tra', icon: 'manage_search', colorClass: 'border-t-blue-500 bg-blue-50/20', badgeClass: 'bg-blue-100 text-blue-800' },
+    { key: 'pending', label: 'Tiếp nhận', icon: 'inbox', colorClass: 'border-t-amber-500 bg-amber-50/20', badgeClass: 'bg-amber-100 text-amber-800' },
+    { key: 'diagnosing', label: 'Kiểm tra', icon: 'manage_search', colorClass: 'border-t-blue-500 bg-blue-50/20', badgeClass: 'bg-blue-100 text-blue-800' },
     { key: 'waiting_for_parts', label: 'Chờ linh kiện', icon: 'hourglass_top', colorClass: 'border-t-orange-500 bg-orange-50/20', badgeClass: 'bg-orange-100 text-orange-800' },
-    { key: 'repairing', label: 'Đang sửa', icon: 'build', colorClass: 'border-t-purple-500 bg-purple-50/20', badgeClass: 'bg-purple-100 text-purple-800' },
+    { key: 'repairing', label: 'Sửa chữa', icon: 'build', colorClass: 'border-t-purple-500 bg-purple-50/20', badgeClass: 'bg-purple-100 text-purple-800' },
     { key: 'testing', label: 'Đang test', icon: 'science', colorClass: 'border-t-indigo-500 bg-indigo-50/20', badgeClass: 'bg-indigo-100 text-indigo-800' },
     { key: 'completed', label: 'Hoàn thành', icon: 'check_circle', colorClass: 'border-t-emerald-500 bg-emerald-50/20', badgeClass: 'bg-emerald-100 text-emerald-800' },
-    { key: 'returned', label: 'Đã trả khách', icon: 'assignment_turned_in', colorClass: 'border-t-slate-500 bg-slate-50/20', badgeClass: 'bg-slate-200 text-slate-800' },
+    { key: 'returned', label: 'Đã trả', icon: 'assignment_turned_in', colorClass: 'border-t-slate-500 bg-slate-50/20', badgeClass: 'bg-slate-200 text-slate-800' },
 ];
 
 export default function TicketKanbanView({ tickets, onStatusChange }: TicketKanbanViewProps) {
@@ -79,11 +79,13 @@ export default function TicketKanbanView({ tickets, onStatusChange }: TicketKanb
                         timer: 2000,
                     });
                 },
-                onError: (errors) => {
+                onError: (errors: any) => {
+                    const errorMsg = errors?.status || errors?.error || (typeof errors === 'object' ? Object.values(errors)[0] : null) || 'Bạn không có quyền chuyển trạng thái đơn này.';
                     Swal.fire({
                         icon: 'error',
                         title: 'Không thể chuyển trạng thái',
-                        text: Object.values(errors)[0] || 'Vui lòng kiểm tra lại quyền truy cập.',
+                        text: String(errorMsg),
+                        confirmButtonColor: '#000000',
                     });
                 },
             }

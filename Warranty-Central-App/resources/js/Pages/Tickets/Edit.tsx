@@ -78,8 +78,9 @@ export default function Edit({ ticket, customers, users }: PageProps<{ ticket: a
                                             value={data.type}
                                             onChange={(val) => setData('type', String(val))}
                                             options={[
-                                                { value: 'repair', label: 'Sửa chữa dịch vụ (Có thu phí)' },
-                                                { value: 'warranty', label: 'Bảo hành (Không thu phí linh kiện)' },
+                                                { value: 'repair', label: 'Sửa chữa' },
+                                                { value: 'warranty', label: 'Bảo hành' },
+                                                { value: 'on-site', label: 'Tại nhà' },
                                             ]}
                                             className="w-full text-brand-navy"
                                         />

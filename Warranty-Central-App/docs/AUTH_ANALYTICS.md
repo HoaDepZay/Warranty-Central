@@ -5,6 +5,9 @@
 
 ---
 
+> [!NOTE]
+> Tài liệu này được lưu trữ tại [docs/AUTH_ANALYTICS.md](docs/AUTH_ANALYTICS.md) và bản sao tại thư mục gốc của dự án để tiện theo dõi.
+
 ## 1. TỔNG QUAN KIẾN TRÚC (ARCHITECTURAL OVERVIEW)
 
 Hệ thống bảo mật của **Warranty-Central** được thiết kế theo nguyên lý **Phòng thủ Đa tầng (Defense in Depth)**, kết hợp chặt chẽ giữa:

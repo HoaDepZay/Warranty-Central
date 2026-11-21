@@ -53,6 +53,18 @@ Route::middleware('auth')->group(function () {
     Route::resource('units', \App\Http\Controllers\Inventory\UnitController::class)->middleware('is_admin')->only(['store']);
     Route::resource('suppliers', \App\Http\Controllers\Inventory\SupplierController::class)->middleware('is_admin')->only(['store']);
     Route::resource('transfers', \App\Http\Controllers\Inventory\StockTransferController::class)->only(['index', 'create', 'store']);
+
+    // On-site Tasks
+    Route::post('tickets/{ticket}/onsite-tasks', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'store'])->name('tickets.onsite-tasks.store');
+    Route::get('tickets/{ticket}/onsite-tasks/create', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'create'])->name('tickets.onsite-tasks.create');
+    Route::match(['put', 'post'], 'onsite-tasks/{task}/confirm', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'confirm'])->name('onsite-tasks.confirm');
+    Route::match(['put', 'post'], 'onsite-tasks/{task}/reject', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'reject'])->name('onsite-tasks.reject');
+    Route::match(['put', 'post'], 'onsite-tasks/{task}/checkin', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'checkin'])->name('onsite-tasks.checkin');
+    Route::match(['put', 'post'], 'onsite-tasks/{task}/checkout', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'checkout'])->name('onsite-tasks.checkout');
+    Route::get('onsite-tasks/{task}', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'show'])->name('onsite-tasks.show');
+    Route::get('schedule', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'mySchedule'])->name('schedule.mine');
+    Route::get('schedule/all', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'allSchedule'])->name('schedule.all');
+    Route::match(['put', 'post'], 'tickets/{ticket}/payment', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'confirmPayment'])->name('tickets.confirmPayment');
 });
 
 require __DIR__.'/auth.php';

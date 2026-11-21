@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 
 use App\Models\Customer;
 use App\Models\Ticket;
+use App\Models\OnsiteTask;
 use App\Models\User;
 use App\Repositories\Contracts\TicketRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -49,7 +50,7 @@ class TicketController extends Controller implements HasMiddleware
 
     public function create(\App\Repositories\Contracts\CustomerRepositoryInterface $customerRepo, \App\Repositories\Contracts\UserRepositoryInterface $userRepo)
     {
-        $customers = $customerRepo->getAllOrderedByName(['id', 'name', 'phone']);
+        $customers = $customerRepo->getAllOrderedByName(['id', 'name', 'phone', 'address']);
         $users = $userRepo->getStaffUsersOrderedByName(['id', 'name', 'role']);
 
         return Inertia::render('Tickets/Create', [
@@ -61,10 +62,10 @@ class TicketController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'type'                    => 'required|in:warranty,repair',
+            'type'                    => 'required|in:warranty,repair,on-site',
             'customer_id'             => 'required|exists:customers,id',
             'device_name'             => 'required|string|max:255',
-            'device_serial'           => 'nullable|string|max:255',
+            'device_serial'           => 'required|string|max:255',
             'condition_received'      => 'nullable|string',
             'issue_description'       => 'required|string',
             'estimated_cost'          => 'nullable|numeric|min:0',
@@ -73,6 +74,11 @@ class TicketController extends Controller implements HasMiddleware
             'lead_id'                 => 'required|exists:users,id',
             'technician_ids'          => 'nullable|array',
             'technician_ids.*'        => 'exists:users,id|different:lead_id',
+            'priority'                => 'nullable|in:low,medium,high,urgent',
+            'onsite_address'          => 'nullable|required_if:type,on-site|string|max:500',
+            'scheduled_date'          => 'nullable|required_if:type,on-site|date',
+            'time_slot_start'         => 'nullable|required_if:type,on-site|string',
+            'time_slot_end'           => 'nullable|required_if:type,on-site|string',
         ]);
 
         if (empty($validated['estimated_cost'])) {
@@ -89,7 +95,28 @@ class TicketController extends Controller implements HasMiddleware
         }
         $validated['received_images'] = $imagePaths;
 
+        $customerDesiredDate = $validated['scheduled_date'] ?? null;
+        $customerDesiredTimeStart = $validated['time_slot_start'] ?? null;
+        $customerDesiredTimeEnd = $validated['time_slot_end'] ?? null;
+        unset($validated['scheduled_date'], $validated['time_slot_start'], $validated['time_slot_end']);
+
+        if ($validated['type'] === 'on-site') {
+            $validated['customer_desired_date'] = $customerDesiredDate;
+            $validated['customer_desired_time_start'] = $customerDesiredTimeStart;
+            $validated['customer_desired_time_end'] = $customerDesiredTimeEnd;
+        }
+
         $ticket = $this->ticketService->createTicket($validated, $request->user()->id);
+
+        if ($ticket->type === 'on-site' && !empty($customerDesiredDate)) {
+            $timeRange = ($customerDesiredTimeStart ?? '08:00') . ' - ' . ($customerDesiredTimeEnd ?? '09:00');
+            $this->ticketService->logAction(
+                $ticket->id,
+                $request->user()->id,
+                'onsite_requested',
+                "Khách hàng mong muốn hỗ trợ tại nhà vào ngày {$customerDesiredDate} ({$timeRange}). Đang chờ kỹ thuật viên thuộc case đăng ký ca đi được."
+            );
+        }
 
         return redirect()->route('tickets.show', $ticket->id)
             ->with('success', 'Ã„ÂÃƒÂ£ tÃ¡ÂºÂ¡o phiÃ¡ÂºÂ¿u tiÃ¡ÂºÂ¿p nhÃ¡ÂºÂ­n thÃƒÂ nh cÃƒÂ´ng.');
@@ -111,13 +138,15 @@ class TicketController extends Controller implements HasMiddleware
     public function update(Request $request, Ticket $ticket)
     {
         $validated = $request->validate([
-            'type'                    => 'required|in:warranty,repair',
+            'type'                    => 'required|in:warranty,repair,on-site',
             'customer_id'             => 'required|exists:customers,id',
             'device_name'             => 'required|string|max:255',
-            'device_serial'           => 'nullable|string|max:255',
+            'device_serial'           => 'required|string|max:255',
             'condition_received'      => 'nullable|string',
             'issue_description'       => 'required|string',
             'estimated_cost'          => 'nullable|numeric|min:0',
+            'priority'                => 'nullable|in:low,medium,high,urgent',
+            'onsite_address'          => 'nullable|required_if:type,on-site|string|max:500',
         ]);
 
         if (empty($validated['estimated_cost'])) {
@@ -134,7 +163,7 @@ class TicketController extends Controller implements HasMiddleware
     {
         $ticket = $this->ticketRepository->findByIdWithRelations(
             $ticket->id,
-            ['customer', 'users', 'parts.unit', 'messages.user', 'logs.user']
+            ['customer', 'users', 'parts.unit', 'messages.user', 'logs.user', 'onsiteTasks.technician']
         );
 
         // Get available parts with stock via repository
@@ -150,12 +179,28 @@ class TicketController extends Controller implements HasMiddleware
 
     public function updateStatus(Request $request, Ticket $ticket)
     {
+        $user = $request->user();
+        $isAdmin = $user->role === 'admin';
+        $isMember = $ticket->users()->where('users.id', $user->id)->exists();
+
+        if (!$isAdmin && !$isMember) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bạn không thuộc danh sách nhân sự xử lý case này nên không thể chuyển trạng thái.'
+                ], 403);
+            }
+            return redirect()->back()->withErrors([
+                'status' => 'Bạn không thuộc danh sách nhân sự xử lý case này nên không thể chuyển trạng thái.'
+            ])->with('error', 'Bạn không thuộc danh sách nhân sự xử lý case này nên không thể chuyển trạng thái.');
+        }
+
         $validated = $request->validate([
             'status' => 'required|in:pending,diagnosing,waiting_for_parts,repairing,testing,completed,returned,cancelled',
             'note'   => 'nullable|string',
         ]);
 
-        $this->ticketService->changeStatus($ticket, $validated['status'], $validated['note'] ?? null, $request->user()->id);
+        $this->ticketService->changeStatus($ticket, $validated['status'], $validated['note'] ?? null, $user->id);
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Đã cập nhật trạng thái.']);
@@ -166,6 +211,22 @@ class TicketController extends Controller implements HasMiddleware
 
     public function updateCosts(Request $request, Ticket $ticket)
     {
+        $user = $request->user();
+        $isAdmin = $user->role === 'admin';
+        $isMember = $ticket->users()->where('users.id', $user->id)->exists();
+
+        if (!$isAdmin && !$isMember) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bạn không thuộc danh sách nhân sự xử lý case này.'
+                ], 403);
+            }
+            return redirect()->back()->withErrors([
+                'error' => 'Bạn không thuộc danh sách nhân sự xử lý case này.'
+            ])->with('error', 'Bạn không thuộc danh sách nhân sự xử lý case này.');
+        }
+
         $validated = $request->validate([
             'service_fee'    => 'required|numeric|min:0',
             'estimated_cost' => 'nullable|numeric|min:0',
@@ -175,7 +236,7 @@ class TicketController extends Controller implements HasMiddleware
             $validated['estimated_cost'] = 0;
         }
 
-        $this->ticketService->updateCosts($ticket, $validated, $request->user()->id);
+        $this->ticketService->updateCosts($ticket, $validated, $user->id);
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Đã cập nhật chi phí.']);

@@ -65,6 +65,34 @@ export default function AuthenticatedLayout({
                             </Link>
                         </li>
                         <li>
+                            <Link
+                                href={route('schedule.mine')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
+                                    url === '/schedule'
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-l-4 border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-l-4 border-transparent'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">calendar_today</span>
+                                <span>Lịch của tôi</span>
+                            </Link>
+                        </li>
+                        {(user.role === 'admin' || user.role === 'ticket_lead') && (
+                            <li>
+                                <Link
+                                    href={route('schedule.all')}
+                                    className={`relative flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
+                                        url.startsWith('/schedule/all')
+                                            ? 'bg-brand-blue/10 text-brand-blue font-bold border-l-4 border-brand-blue'
+                                            : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-l-4 border-transparent'
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined">calendar_month</span>
+                                    <span>Lịch KTV</span>
+                                </Link>
+                            </li>
+                        )}
+                        <li>
                             <div className="flex flex-col">
                                 <div 
                                     className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-200 ease-in-out ${

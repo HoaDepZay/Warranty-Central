@@ -9,6 +9,9 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import QuickAddCustomerModal from '@/Components/QuickAddCustomerModal';
+import VietnamAddressSelect from '@/Components/VietnamAddressSelect';
+import AppointmentDateTimePicker from '@/Components/AppointmentDateTimePicker';
+import dayjs from 'dayjs';
 
 export default function Create({ customers, users }: PageProps<{ customers: any[], users: any[] }>) {
     const { t } = useTranslation();
@@ -16,9 +19,44 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
     
     // State cho việc hiển thị ảnh preview
     const [receivedImagePreviews, setReceivedImagePreviews] = useState<string[]>([]);
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+
+    const clearClientError = (field: string) => {
+        setClientErrors(prev => {
+            if (!prev[field]) return prev;
+            const updated = { ...prev };
+            delete updated[field];
+            return updated;
+        });
+    };
+
+    const handleUseCustomerAddress = () => {
+        if (!data.customer_id) {
+            toast.error('Vui lòng chọn khách hàng ở cột bên phải trước.');
+            return;
+        }
+        const customer = customers.find(c => c.id.toString() === data.customer_id.toString());
+        if (!customer) {
+            toast.error('Không tìm thấy thông tin khách hàng.');
+            return;
+        }
+        if (!customer.address || !customer.address.trim()) {
+            toast.error(`Khách hàng "${customer.name}" chưa có địa chỉ lưu trên hệ thống.`);
+            return;
+        }
+
+        setData('onsite_address', customer.address.trim());
+        clearClientError('onsite_address');
+        toast.success(`Đã điền địa chỉ của khách hàng: ${customer.address.trim()}`);
+    };
 
     const { data, setData, post, processing, errors } = useForm({
         type: 'repair',
+        priority: 'medium',
+        onsite_address: '',
+        scheduled_date: dayjs().add(1, 'day').format('YYYY-MM-DD'),
+        time_slot_start: '08:00',
+        time_slot_end: '09:00',
         customer_id: '',
         device_name: '',
         device_serial: '',
@@ -62,9 +100,47 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
         setReceivedImagePreviews(newPreviews);
     };
 
+    const validate = () => {
+        const errs: Record<string, string> = {};
+
+        if (!data.device_name || !data.device_name.trim()) {
+            errs.device_name = 'Vui lòng nhập tên thiết bị / model.';
+        }
+
+        if (!data.device_serial || !data.device_serial.trim()) {
+            errs.device_serial = 'Vui lòng nhập số Serial / IMEI.';
+        }
+
+        if (!data.issue_description || !data.issue_description.trim()) {
+            errs.issue_description = 'Vui lòng nhập mô tả lỗi (khách báo).';
+        }
+
+        if (!data.customer_id) {
+            errs.customer_id = 'Vui lòng chọn khách hàng.';
+        }
+
+        if (!data.lead_id) {
+            errs.lead_id = 'Vui lòng chọn trưởng ticket.';
+        }
+
+        if (data.type === 'on-site' && (!data.onsite_address || !data.onsite_address.trim())) {
+            errs.onsite_address = 'Vui lòng nhập địa chỉ hỗ trợ tại nhà.';
+        }
+
+        setClientErrors(errs);
+        return errs;
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         
+        const errs = validate();
+        const errKeys = Object.keys(errs);
+        if (errKeys.length > 0) {
+            toast.error('Vui lòng nhập đủ thông tin!');
+            return;
+        }
+
         // Since we are uploading files, we need to use FormData under the hood
         // Inertia's post handles files automatically if present in the data object
         post(route('tickets.store'));
@@ -102,56 +178,159 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                             </div>
                             
                             <div className="p-8 space-y-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                     <div>
                                         <InputLabel value="Loại Đơn" className="text-brand-navy uppercase tracking-wide mb-2" />
                                         <SelectInput 
                                             value={data.type}
                                             onChange={(val) => setData('type', String(val))}
                                             options={[
-                                                { value: 'repair', label: 'Sửa chữa dịch vụ (Có thu phí)' },
-                                                { value: 'warranty', label: 'Bảo hành (Không thu phí linh kiện)' },
+                                                { value: 'repair', label: 'Sửa chữa' },
+                                                { value: 'warranty', label: 'Bảo hành' },
+                                                { value: 'on-site', label: 'Tại nhà' },
                                             ]}
                                             className="w-full text-brand-navy"
                                         />
                                         <InputError message={errors.type} className="mt-2" />
                                     </div>
+
+                                    <div>
+                                        <InputLabel value="Mức Độ Ưu Tiên" className="text-brand-navy uppercase tracking-wide mb-2" />
+                                        <SelectInput 
+                                            value={data.priority}
+                                            onChange={(val) => setData('priority', String(val))}
+                                            options={[
+                                                { value: 'low', label: 'Thấp' },
+                                                { value: 'medium', label: 'Trung bình' },
+                                                { value: 'high', label: 'Cao' },
+                                                { value: 'urgent', label: 'Khẩn cấp' },
+                                            ]}
+                                            className="w-full text-brand-navy"
+                                        />
+                                        <InputError message={errors.priority} className="mt-2" />
+                                    </div>
                                     
                                     <div>
-                                        <InputLabel value="Thiết bị (Tên / Model)" className="text-brand-navy uppercase tracking-wide mb-2" />
+                                        <InputLabel className="text-brand-navy uppercase tracking-wide mb-2 flex items-center gap-1 font-bold text-xs">
+                                            <span>Thiết bị (Tên / Model)</span>
+                                            <span className="text-red-500 font-bold">*</span>
+                                        </InputLabel>
                                         <TextInput 
                                             type="text" 
+                                            required
                                             value={data.device_name}
-                                            onChange={e => setData('device_name', e.target.value)}
+                                            onChange={e => {
+                                                setData('device_name', e.target.value);
+                                                clearClientError('device_name');
+                                            }}
                                             placeholder="VD: iPhone 14 Pro Max 256GB"
-                                            className="w-full px-4 py-3 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium"
+                                            className={`w-full px-4 py-3 border rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium ${
+                                                (errors.device_name || clientErrors.device_name) ? 'border-red-500 ring-1 ring-red-500 bg-red-50/10' : 'border-slate-200'
+                                            }`}
                                         />
-                                        <InputError message={errors.device_name} className="mt-2" />
+                                        <InputError message={errors.device_name || clientErrors.device_name} className="mt-2" />
                                     </div>
                                 </div>
 
+                                {data.type === 'on-site' && (
+                                    <div className="p-5 bg-neutral-50 border border-neutral-300 rounded-xl space-y-5">
+                                        <div className="flex items-center gap-2.5 text-neutral-900 font-bold text-base border-b border-neutral-200 pb-3">
+                                            <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+                                                <span className="material-symbols-outlined text-[18px]">home_pin</span>
+                                            </div>
+                                            <span>Thông tin dịch vụ hỗ trợ tại nhà (On-site)</span>
+                                        </div>
+
+                                        {/* Địa chỉ phân cấp Việt Nam */}
+                                        <div>
+                                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                                <InputLabel value="Địa chỉ khách hàng cần hỗ trợ" className="text-neutral-800 uppercase tracking-wide text-xs font-bold flex items-center gap-1.5" />
+                                                <button
+                                                    type="button"
+                                                    onClick={handleUseCustomerAddress}
+                                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-800 hover:text-black bg-white hover:bg-neutral-100 border border-neutral-300 hover:border-black px-2.5 py-1 rounded-lg transition-all shadow-2xs active:scale-95 cursor-pointer"
+                                                    title="Điền địa chỉ từ hồ sơ khách hàng đã chọn"
+                                                >
+                                                    <span className="material-symbols-outlined text-[16px] text-neutral-700">person_pin_circle</span>
+                                                    <span>Dùng địa chỉ hiện tại của khách hàng</span>
+                                                </button>
+                                            </div>
+                                            <VietnamAddressSelect
+                                                value={data.onsite_address}
+                                                onChange={(addr) => {
+                                                    setData('onsite_address', addr);
+                                                    clearClientError('onsite_address');
+                                                }}
+                                                placeholder="Số nhà, tên đường, tòa nhà/căn hộ..."
+                                            />
+                                            <InputError message={errors.onsite_address || clientErrors.onsite_address} className="mt-1" />
+                                        </div>
+
+                                        {/* Bộ chọn Ngày và Khung giờ hẹn chuẩn UX/UI */}
+                                        <div className="pt-3 border-t border-neutral-200">
+                                            <div className="mb-3.5 p-3.5 bg-amber-50 border border-amber-200 rounded-xl shadow-2xs">
+                                                <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase tracking-wide">
+                                                    <span className="material-symbols-outlined text-[18px] text-amber-700">bookmark_star</span>
+                                                    <span>Thời gian khách hàng mong muốn</span>
+                                                </div>
+                                                <p className="text-[11px] text-amber-800 mt-1 leading-relaxed">
+                                                    * Ghi nhận ngày và khung giờ mà khách hàng yêu cầu hỗ trợ. Kỹ thuật viên phụ trách case sẽ xem khung giờ này để đăng ký ca mình đi được, sau đó Trưởng ticket sẽ chốt đơn với khách.
+                                                </p>
+                                            </div>
+                                            <AppointmentDateTimePicker
+                                                date={data.scheduled_date}
+                                                timeSlotStart={data.time_slot_start}
+                                                timeSlotEnd={data.time_slot_end}
+                                                onChangeDate={(d) => setData('scheduled_date', d)}
+                                                onChangeTimeSlotStart={(t) => setData('time_slot_start', t)}
+                                                onChangeTimeSlotEnd={(t) => setData('time_slot_end', t)}
+                                                errorDate={errors.scheduled_date}
+                                                errorTime={errors.time_slot_start || errors.time_slot_end}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div>
-                                    <InputLabel value="Số Serial / IMEI (Tùy chọn)" className="text-brand-navy uppercase tracking-wide mb-2" />
+                                    <InputLabel className="text-brand-navy uppercase tracking-wide mb-2 flex items-center gap-1 font-bold text-xs">
+                                        <span>Số Serial / IMEI</span>
+                                        <span className="text-red-500 font-bold">*</span>
+                                    </InputLabel>
                                     <TextInput 
                                         type="text" 
+                                        required
                                         value={data.device_serial}
-                                        onChange={e => setData('device_serial', e.target.value)}
-                                        placeholder="Ghi nhận số S/N hoặc IMEI để tránh nhầm lẫn thiết bị"
-                                        className="w-full px-4 py-3 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium"
+                                        onChange={e => {
+                                            setData('device_serial', e.target.value);
+                                            clearClientError('device_serial');
+                                        }}
+                                        placeholder="Nhập số Serial / IMEI thiết bị (Bắt buộc)..."
+                                        className={`w-full px-4 py-3 border rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium ${
+                                            (errors.device_serial || clientErrors.device_serial) ? 'border-red-500 ring-1 ring-red-500 bg-red-50/10' : 'border-slate-200'
+                                        }`}
                                     />
-                                    <InputError message={errors.device_serial} className="mt-2" />
+                                    <InputError message={errors.device_serial || clientErrors.device_serial} className="mt-2" />
                                 </div>
 
                                 <div>
-                                    <InputLabel value="Mô tả lỗi (Khách báo)" className="text-brand-navy uppercase tracking-wide mb-2" />
+                                    <InputLabel className="text-brand-navy uppercase tracking-wide mb-2 flex items-center gap-1 font-bold text-xs">
+                                        <span>Mô tả lỗi (Khách báo)</span>
+                                        <span className="text-red-500 font-bold">*</span>
+                                    </InputLabel>
                                     <textarea 
+                                        required
                                         value={data.issue_description}
-                                        onChange={e => setData('issue_description', e.target.value)}
-                                        placeholder="Mô tả chi tiết triệu chứng lỗi của máy..."
+                                        onChange={e => {
+                                            setData('issue_description', e.target.value);
+                                            clearClientError('issue_description');
+                                        }}
+                                        placeholder="Mô tả chi tiết triệu chứng lỗi của máy (Bắt buộc)..."
                                         rows={4}
-                                        className="w-full px-4 py-3 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white outline-none focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 transition-all text-brand-navy font-medium resize-y"
+                                        className={`w-full px-4 py-3 border rounded-xl bg-slate-50 focus:bg-white outline-none focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 transition-all text-brand-navy font-medium resize-y ${
+                                            (errors.issue_description || clientErrors.issue_description) ? 'border-red-500 ring-1 ring-red-500 bg-red-50/10' : 'border-slate-200'
+                                        }`}
                                     ></textarea>
-                                    <InputError message={errors.issue_description} className="mt-2" />
+                                    <InputError message={errors.issue_description || clientErrors.issue_description} className="mt-2" />
                                 </div>
 
                                 <div>
@@ -223,7 +402,10 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                                     <div className="bg-white p-2 rounded-xl text-brand-rose shadow-sm">
                                         <span className="material-symbols-outlined text-[24px]">person</span>
                                     </div>
-                                    <h3 className="font-bold text-brand-navy text-xl">Khách hàng</h3>
+                                    <h3 className="font-bold text-brand-navy text-xl flex items-center gap-1.5">
+                                        <span>Khách hàng</span>
+                                        <span className="text-red-500 font-bold">*</span>
+                                    </h3>
                                 </div>
                                 <button 
                                     type="button" 
@@ -235,16 +417,33 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                             </div>
                             
                             <div className="p-6">
+                                <InputLabel className="text-brand-navy uppercase tracking-wide mb-2 flex items-center gap-1 font-bold text-xs">
+                                    <span>Chọn Khách Hàng</span>
+                                    <span className="text-red-500 font-bold">*</span>
+                                </InputLabel>
                                 <SelectInput 
                                     value={data.customer_id}
-                                    onChange={val => setData('customer_id', val.toString())}
+                                    onChange={val => {
+                                        const cid = val.toString();
+                                        setData(prev => {
+                                            const found = customers.find(c => c.id.toString() === cid);
+                                            return {
+                                                ...prev,
+                                                customer_id: cid,
+                                                onsite_address: (!prev.onsite_address && found?.address) ? found.address : prev.onsite_address
+                                            };
+                                        });
+                                        clearClientError('customer_id');
+                                    }}
                                     options={[
                                         { value: '', label: '-- Chọn Khách Hàng --' },
                                         ...customers.map(c => ({ value: c.id.toString(), label: `${c.name} (${c.phone})` }))
                                     ]}
-                                    className="w-full text-brand-navy"
+                                    className={`w-full text-brand-navy ${
+                                        (errors.customer_id || clientErrors.customer_id) ? 'ring-2 ring-red-500 rounded-xl' : ''
+                                    }`}
                                 />
-                                <InputError message={errors.customer_id} className="mt-2" />
+                                <InputError message={errors.customer_id || clientErrors.customer_id} className="mt-2" />
                             </div>
                         </div>
 
@@ -259,7 +458,10 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                             
                             <div className="p-6 space-y-6">
                                 <div>
-                                    <InputLabel value="Trưởng ticket (Bắt buộc)" className="text-brand-navy uppercase tracking-wide mb-2" />
+                                    <InputLabel className="text-brand-navy uppercase tracking-wide mb-2 flex items-center gap-1 font-bold text-xs">
+                                        <span>Trưởng ticket</span>
+                                        <span className="text-red-500 font-bold">*</span>
+                                    </InputLabel>
                                     <SelectInput 
                                         value={data.lead_id}
                                         onChange={(val: any) => {
@@ -269,15 +471,18 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                                                 lead_id: newLead,
                                                 technician_ids: data.technician_ids.filter(id => id.toString() !== newLead)
                                             }));
+                                            clearClientError('lead_id');
                                         }}
                                         options={[
                                             { value: '', label: '-- Chọn trưởng ticket --' },
                                             ...users.map(u => ({ value: u.id.toString(), label: `${u.name} (${u.role})` }))
                                         ]}
-                                        className="w-full text-brand-navy"
+                                        className={`w-full text-brand-navy ${
+                                            (errors.lead_id || clientErrors.lead_id) ? 'ring-2 ring-red-500 rounded-xl' : ''
+                                        }`}
                                         required
                                     />
-                                    <InputError message={errors.lead_id} className="mt-2" />
+                                    <InputError message={errors.lead_id || clientErrors.lead_id} className="mt-2" />
                                 </div>
 
                                 <div className="mt-6">

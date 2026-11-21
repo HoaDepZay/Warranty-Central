@@ -15,64 +15,64 @@ export default {
         extend: {
             colors: {
                 brand: {
-                    navy: '#09090b',      // Zinc 950 (Black/Dark Gray) for high contrast text/backgrounds
-                    blue: '#16a34a',      // Green 600 for primary buttons and accents
-                    lavender: '#52525b',  // Zinc 600 (Dark Gray) for secondary text and icons
-                    peach: '#f4f4f5',     // Zinc 100 (Light Gray) for subtle backgrounds/cards
-                    rose: '#ef4444'       // Red 500 for errors and warnings
+                    navy: '#09090b',      // Zinc 950 (Đen tuyền / Deep Black)
+                    blue: '#18181b',      // Zinc 900 (Đen chủ đạo cho Buttons & Active state)
+                    lavender: '#71717a',  // Zinc 500 (Xám trung tính cho Subtitle & Text phụ)
+                    peach: '#f4f4f5',     // Zinc 100 (Trắng xám nhạt cho Cards/Badges)
+                    rose: '#ef4444'       // Đỏ giữ cho cảnh báo/lỗi
                 },
                 "error-rose": "#ef4444",
-                "secondary-container": "#f1f5f9",
-                "primary-fixed": "#dbeafe",
+                "secondary-container": "#f4f4f5",
+                "primary-fixed": "#e4e4e7",
                 "on-primary": "#ffffff",
-                "on-secondary-fixed-variant": "#475569",
-                "row-hover": "#f8fafc",
-                "on-tertiary-fixed-variant": "#78350f",
-                "primary": "#3b82f6", // Bright Blue
-                "inverse-surface": "#1e293b",
-                "on-surface": "#0f172a", 
-                "outline": "#94a3b8", 
+                "on-secondary-fixed-variant": "#52525b",
+                "row-hover": "#f4f4f5",
+                "on-tertiary-fixed-variant": "#3f3f46",
+                "primary": "#18181b", // Đen chủ đạo (Black Accent)
+                "inverse-surface": "#09090b",
+                "on-surface": "#09090b", 
+                "outline": "#d4d4d8", 
                 "inverse-on-surface": "#ffffff",
-                "secondary-fixed-dim": "#cbd5e1",
+                "secondary-fixed-dim": "#e4e4e7",
                 "on-error-container": "#7f1d1d",
-                "inverse-primary": "#bfdbfe",
-                "surface": "#ffffff", // Crisp white surface
-                "success-mint": "#10b981", // Bright green
+                "inverse-primary": "#e4e4e7",
+                "surface": "#ffffff", // Trắng sáng tinh tế
+                "success-mint": "#10b981",
                 "surface-container-lowest": "#ffffff",
-                "tertiary-fixed": "#ffedd5",
+                "tertiary-fixed": "#f4f4f5",
                 "error": "#ef4444",
-                "on-primary-container": "#1e3a8a",
-                "tertiary-container": "#f59e0b",
-                "on-secondary-container": "#1e293b",
+                "on-primary-container": "#18181b",
+                "tertiary-container": "#e4e4e7",
+                "on-secondary-container": "#18181b",
                 "warning-amber": "#f59e0b",
-                "surface-tint": "#60a5fa",
+                "surface-tint": "#27272a",
                 "error-container": "#fee2e2",
-                "on-secondary-fixed": "#0f172a",
-                "primary-container": "#2563eb", // Darker blue for hover states
+                "on-secondary-fixed": "#09090b",
+                "primary-container": "#27272a", // Đen xám đậm cho hover state
                 "on-tertiary": "#ffffff",
-                "on-tertiary-fixed": "#451a03",
-                "tertiary-fixed-dim": "#fed7aa",
-                "surface-variant": "#f1f5f9",
-                "on-primary-fixed-variant": "#1d4ed8",
-                "outline-variant": "#cbd5e1",
-                "on-surface-variant": "#475569", 
-                "surface-container-highest": "#e2e8f0",
-                "on-primary-fixed": "#1e3a8a",
+                "on-tertiary-fixed": "#18181b",
+                "tertiary-fixed-dim": "#e4e4e7",
+                "surface-variant": "#f4f4f5",
+                "on-primary-fixed-variant": "#27272a",
+                "outline-variant": "#e4e4e7",
+                "on-surface-variant": "#52525b", 
+                "surface-container-highest": "#e4e4e7",
+                "on-primary-fixed": "#09090b",
                 "on-secondary": "#ffffff",
-                "tertiary": "#d97706",
-                "background": "#f8fafc", // Light gray background
-                "secondary-fixed": "#e2e8f0",
-                "surface-container": "#f8fafc",
-                "surface-border": "#e2e8f0", // Lighter border
-                "surface-container-high": "#f1f5f9",
-                "primary-fixed-dim": "#93c5fd",
-                "on-background": "#0f172a",
+                "tertiary": "#3f3f46",
+                "background": "#fafafa", // Nền xám trắng tối giản chuẩn Monochrome
+                "secondary-fixed": "#e4e4e7",
+                "surface-container": "#fafafa",
+                "surface-border": "#e4e4e7", // Viền xám mảnh tinh tế
+                "surface-container-high": "#f4f4f5",
+                "primary-fixed-dim": "#d4d4d8",
+                "on-background": "#09090b",
                 "surface-bright": "#ffffff",
-                "secondary": "#64748b", // Lighter secondary
-                "on-tertiary-container": "#fffbeb",
+                "secondary": "#71717a", // Xám trung tính
+                "on-tertiary-container": "#09090b",
                 "on-error": "#ffffff",
                 "surface-container-low": "#ffffff",
-                "surface-dim": "#e2e8f0"
+                "surface-dim": "#e4e4e7"
             },
             borderRadius: {
                 "DEFAULT": "0.5rem", // 8px
@@ -100,14 +100,14 @@ export default {
                 "headline-lg": ["Montserrat"]
             },
             fontSize: {
-                "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
-                "display": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
-                "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
-                "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
-                "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
-                "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
-                "data-tabular": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
-                "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+                "body-md": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+                "display": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                "body-lg": ["14.5px", { "lineHeight": "22px", "fontWeight": "400" }],
+                "label-sm": ["11px", { "lineHeight": "15px", "fontWeight": "500" }],
+                "label-caps": ["11px", { "lineHeight": "15px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                "headline-md": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+                "data-tabular": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+                "headline-lg": ["21px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
             }
         },
     },

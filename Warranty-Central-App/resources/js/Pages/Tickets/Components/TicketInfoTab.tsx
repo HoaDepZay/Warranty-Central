@@ -249,13 +249,15 @@ export default function TicketInfoTab({
                             <div className="text-xs text-brand-lavender font-bold uppercase tracking-wider mb-3">Phân loại đơn</div>
                             <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border shadow-sm ${
                                 ticket.type === 'warranty' 
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                                : 'bg-brand-peach/20 text-brand-rose border-brand-rose/20'
+                                ? 'bg-teal-50 text-teal-700 border-teal-200' 
+                                : (ticket.type === 'on-site' || ticket.type === 'on_site' || ticket.type === 'onsite')
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-blue-50 text-blue-700 border-blue-200'
                             }`}>
                                 <span className="material-symbols-outlined text-[20px]">
-                                    {ticket.type === 'warranty' ? 'verified_user' : 'build'}
+                                    {ticket.type === 'warranty' ? 'verified_user' : (ticket.type === 'on-site' || ticket.type === 'on_site' || ticket.type === 'onsite') ? 'home_pin' : 'build'}
                                 </span>
-                                {ticket.type === 'warranty' ? 'Bảo hành chính hãng' : 'Dịch vụ sửa chữa'}
+                                {ticket.type === 'warranty' ? 'Bảo hành' : (ticket.type === 'on-site' || ticket.type === 'on_site' || ticket.type === 'onsite') ? 'Hỗ trợ tại nhà' : 'Sửa chữa'}
                             </span>
                         </div>
                         

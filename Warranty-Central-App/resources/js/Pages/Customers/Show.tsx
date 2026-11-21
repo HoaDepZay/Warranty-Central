@@ -169,7 +169,7 @@ export default function Show({ customer }: PageProps<{ customer: Customer }>) {
                                                     <span className="px-2 py-1 bg-surface-container text-secondary text-xs rounded uppercase">{ticket.status}</span>
                                                 </td>
                                                 <td className="p-4 text-center">
-                                                    <Link href={route('cases.index')} className="text-primary hover:underline p-1">
+                                                    <Link href={route('tickets.show', ticket.id)} className="text-primary hover:underline p-1">
                                                         <span className="material-symbols-outlined text-[18px]">visibility</span>
                                                     </Link>
                                                 </td>

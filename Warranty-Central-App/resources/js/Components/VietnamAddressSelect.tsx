@@ -72,6 +72,28 @@ export default function VietnamAddressSelect({ value = '', onChange, className =
         }
     }, [street, selectedWard, selectedDistrict, selectedProvince]);
 
+    // Đồng bộ khi value từ props thay đổi (ví dụ: bấm "Dùng địa chỉ của khách hàng")
+    useEffect(() => {
+        const parts = [];
+        if (street.trim()) parts.push(street.trim());
+        if (selectedWard) parts.push(selectedWard.name);
+        if (selectedDistrict) parts.push(selectedDistrict.name);
+        if (selectedProvince) parts.push(selectedProvince.name);
+        const currentAssembled = parts.join(', ');
+
+        if (value && value !== currentAssembled) {
+            setStreet(value);
+            setSelectedProvince(null);
+            setSelectedDistrict(null);
+            setSelectedWard(null);
+        } else if (!value && currentAssembled) {
+            setStreet('');
+            setSelectedProvince(null);
+            setSelectedDistrict(null);
+            setSelectedWard(null);
+        }
+    }, [value]);
+
     return (
         <div className={`space-y-3 ${className}`}>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

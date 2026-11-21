@@ -23,7 +23,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        $customer->load(['tickets.user', 'orders.user', 'orders.warehouse']);
+        $customer->load(['tickets.users', 'orders.user', 'orders.warehouse']);
         $customer->loadCount(['tickets', 'orders']);
         
         return Inertia::render('Customers/Show', [

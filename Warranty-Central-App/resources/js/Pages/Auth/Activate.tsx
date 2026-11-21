@@ -45,17 +45,20 @@ export default function Activate({
 
             <form onSubmit={submit}>
                 <div>
-                    <InputLabel htmlFor="email" value="Email" />
+                    <InputLabel htmlFor="email" value="Email tài khoản" />
 
                     <TextInput
                         id="email"
                         type="email"
                         name="email"
                         value={data.email}
-                        className="mt-1 block w-full"
+                        className="mt-1 block w-full bg-gray-100 text-gray-500 cursor-not-allowed border-gray-300 select-none shadow-none"
                         autoComplete="username"
-                        onChange={(e) => setData('email', e.target.value)}
+                        readOnly
                     />
+                    <p className="mt-1 text-xs text-gray-500">
+                        Địa chỉ email được liên kết bảo mật với mã kích hoạt này và không thể sửa đổi.
+                    </p>
 
                     <InputError message={errors.email} className="mt-2" />
                 </div>

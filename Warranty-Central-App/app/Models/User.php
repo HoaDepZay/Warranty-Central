@@ -39,4 +39,9 @@ class User extends Authenticatable
                     ->withPivot('role')
                     ->withTimestamps();
     }
+
+    public function onsiteTasks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OnsiteTask::class, 'technician_id');
+    }
 }
