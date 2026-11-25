@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+docker exec -i warranty_app_dev php artisan "$@"

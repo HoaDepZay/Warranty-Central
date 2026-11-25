@@ -1,0 +1,16 @@
+services:
+  app_dev:
+    image: warranty-central-app:latest
+    container_name: warranty_app_dev
+    restart: unless-stopped
+    ports:
+      - "8086:80"
+    volumes:
+      - .:/var/www/html
+    networks:
+      - warranty_network
+
+networks:
+  warranty_network:
+    name: warranty-central_warranty_network
+    external: true
