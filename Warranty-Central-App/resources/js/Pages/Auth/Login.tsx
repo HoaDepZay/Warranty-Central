@@ -24,7 +24,6 @@ export default function Login({
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-
         post(route('login'), {
             onFinish: () => reset('password'),
         });
@@ -32,10 +31,15 @@ export default function Login({
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title="Đăng nhập" />
+
+            <div className="mb-6">
+                <h2 className="text-xl font-bold text-brand-navy">Đăng nhập</h2>
+                <p className="text-sm text-slate-500 mt-1">Chào mừng bạn trở lại 👋</p>
+            </div>
 
             {status && (
-                <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm font-medium text-emerald-700 flex items-start gap-2.5">
+                <div className="mb-5 rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm font-medium text-emerald-700 flex items-start gap-2.5">
                     <svg className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                     </svg>
@@ -44,7 +48,7 @@ export default function Login({
             )}
 
             {error && (
-                <div className="mb-4 rounded-lg bg-rose-50 border border-rose-200 p-3.5 text-sm font-medium text-rose-700 flex items-start gap-2.5">
+                <div className="mb-5 rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-sm font-medium text-rose-700 flex items-start gap-2.5">
                     <svg className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
@@ -52,72 +56,77 @@ export default function Login({
                 </div>
             )}
 
-            <form onSubmit={submit}>
+            <form onSubmit={submit} className="space-y-5">
+                {/* Email field */}
                 <div>
                     <InputLabel htmlFor="email" value="Email" />
-
                     <TextInput
                         id="email"
                         type="email"
                         name="email"
                         value={data.email}
-                        className="mt-1 block w-full"
+                        className="mt-1.5 block w-full text-base"
                         autoComplete="username"
                         isFocused={true}
                         onChange={(e) => setData('email', e.target.value)}
                     />
-
                     <InputError message={errors.email} className="mt-2" />
                 </div>
 
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
-
+                {/* Password field */}
+                <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                        <InputLabel htmlFor="password" value="Mật khẩu" />
+                        {canResetPassword && (
+                            <Link
+                                href={route('password.request')}
+                                className="text-xs text-brand-blue hover:underline font-medium"
+                            >
+                                Quên mật khẩu?
+                            </Link>
+                        )}
+                    </div>
                     <TextInput
                         id="password"
                         type="password"
                         name="password"
                         value={data.password}
-                        className="mt-1 block w-full"
+                        className="block w-full text-base"
                         autoComplete="current-password"
                         onChange={(e) => setData('password', e.target.value)}
                     />
-
                     <InputError message={errors.password} className="mt-2" />
                 </div>
 
-                <div className="mt-4 block">
-                    <label className="flex items-center">
+                {/* Remember me */}
+                <div>
+                    <label className="flex items-center gap-2.5 cursor-pointer">
                         <Checkbox
                             name="remember"
                             checked={data.remember}
                             onChange={(e) =>
-                                setData(
-                                    'remember',
-                                    (e.target.checked || false) as false,
-                                )
+                                setData('remember', (e.target.checked || false) as false)
                             }
                         />
-                        <span className="ms-2 text-sm text-gray-600">
-                            Remember me
-                        </span>
+                        <span className="text-sm text-slate-600 select-none">Ghi nhớ đăng nhập</span>
                     </label>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    {canResetPassword && (
-                        <Link
-                            href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                        >
-                            Forgot your password?
-                        </Link>
-                    )}
-
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Log in
-                    </PrimaryButton>
-                </div>
+                {/* Submit button */}
+                <PrimaryButton
+                    className="w-full justify-center py-3 text-base font-bold rounded-xl"
+                    disabled={processing}
+                >
+                    {processing ? (
+                        <span className="flex items-center gap-2">
+                            <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                            </svg>
+                            Đang đăng nhập...
+                        </span>
+                    ) : 'Đăng nhập'}
+                </PrimaryButton>
             </form>
         </GuestLayout>
     );

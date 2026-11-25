@@ -618,51 +618,91 @@ export default function Index({
                     )}
                 </div>
 
-                {/* VIEW 3: LIST VIEW (TABLE) */}
+                {/* VIEW 3: LIST VIEW — Mobile: Card list | Desktop: Table */}
                 {viewMode === "list" && (
                     <div className="bg-surface-container-lowest border border-surface-border rounded-xl overflow-hidden shadow-sm">
-                        <div className="overflow-x-auto">
+                        
+                        {/* === MOBILE CARD LIST (< md) === */}
+                        <div className="md:hidden divide-y divide-surface-border">
+                            {tickets.data.length === 0 ? (
+                                <div className="p-10 text-center text-secondary">
+                                    <span className="material-symbols-outlined text-4xl mb-2 opacity-50 block">inbox</span>
+                                    <p>Không tìm thấy đơn nào phù hợp.</p>
+                                </div>
+                            ) : (
+                                tickets.data.map((ticket: any) => (
+                                    <div
+                                        key={ticket.id}
+                                        onClick={() => router.visit(route("tickets.show", ticket.id))}
+                                        className="p-4 hover:bg-blue-50/40 active:bg-blue-50 transition-colors cursor-pointer"
+                                    >
+                                        {/* Row 1: Code + Status */}
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="inline-block px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded font-bold text-sm">
+                                                {ticket.ticket_code}
+                                            </span>
+                                            <div className="flex items-center gap-1.5">
+                                                <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold border ${getTypeColor(ticket.type)}`}>
+                                                    {getTypeLabel(ticket.type)}
+                                                </span>
+                                                <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusColor(ticket.status)}`}>
+                                                    {getStatusLabel(ticket.status)}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {/* Row 2: Customer + Device */}
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="font-semibold text-on-surface text-sm truncate">{ticket.customer?.name}</div>
+                                                <div className="text-xs text-secondary flex items-center gap-1 mt-0.5">
+                                                    <span className="material-symbols-outlined text-[13px]">call</span>
+                                                    {ticket.customer?.phone}
+                                                </div>
+                                            </div>
+                                            <div className="text-right shrink-0">
+                                                <div className="font-medium text-on-surface text-sm truncate max-w-[140px]">{ticket.device_name}</div>
+                                                <div className="font-bold text-primary text-sm mt-0.5">
+                                                    {new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
+                                                        ticket.actual_cost > 0 ? ticket.actual_cost : ticket.estimated_cost
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {/* Row 3: Assignees */}
+                                        {ticket.users?.length > 0 && (
+                                            <div className="flex items-center gap-1.5 mt-2">
+                                                <span className="material-symbols-outlined text-[14px] text-secondary">person</span>
+                                                <span className="text-xs text-secondary truncate">
+                                                    {ticket.users.map((u: any) => u.name).join(', ')}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))
+                            )}
+                        </div>
+
+                        {/* === DESKTOP TABLE (>= md) === */}
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left border-collapse min-w-[800px]">
                                 <thead>
                                     <tr className="bg-surface border-b border-surface-border">
-                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">
-                                            Mã đơn
-                                        </th>
-                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">
-                                            Khách hàng
-                                        </th>
-                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">
-                                            Thiết bị
-                                        </th>
-                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap text-center">
-                                            Loại đơn
-                                        </th>
-                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap text-center">
-                                            Trạng thái
-                                        </th>
-                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">
-                                            Phụ trách
-                                        </th>
-                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap text-right">
-                                            Chi phí
-                                        </th>
+                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">Mã đơn</th>
+                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">Khách hàng</th>
+                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">Thiết bị</th>
+                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap text-center">Loại đơn</th>
+                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap text-center">Trạng thái</th>
+                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap">Phụ trách</th>
+                                        <th className="p-4 text-secondary font-semibold whitespace-nowrap text-right">Chi phí</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {tickets.data.length === 0 ? (
                                         <tr>
-                                            <td
-                                                colSpan={7}
-                                                className="p-8 text-center text-secondary"
-                                            >
+                                            <td colSpan={7} className="p-8 text-center text-secondary">
                                                 <div className="flex flex-col items-center justify-center">
-                                                    <span className="material-symbols-outlined text-4xl mb-2 opacity-50">
-                                                        inbox
-                                                    </span>
-                                                    <p>
-                                                        Không tìm thấy đơn nào
-                                                        phù hợp.
-                                                    </p>
+                                                    <span className="material-symbols-outlined text-4xl mb-2 opacity-50">inbox</span>
+                                                    <p>Không tìm thấy đơn nào phù hợp.</p>
                                                 </div>
                                             </td>
                                         </tr>
@@ -670,14 +710,7 @@ export default function Index({
                                         tickets.data.map((ticket: any) => (
                                             <tr
                                                 key={ticket.id}
-                                                onClick={() =>
-                                                    router.visit(
-                                                        route(
-                                                            "tickets.show",
-                                                            ticket.id,
-                                                        ),
-                                                    )
-                                                }
+                                                onClick={() => router.visit(route("tickets.show", ticket.id))}
                                                 className="border-b border-surface-border hover:bg-blue-50/50 transition-colors cursor-pointer group"
                                             >
                                                 <td className="p-4">
@@ -686,73 +719,42 @@ export default function Index({
                                                     </span>
                                                 </td>
                                                 <td className="p-4">
-                                                    <div className="font-semibold text-on-surface">
-                                                        {ticket.customer?.name}
-                                                    </div>
+                                                    <div className="font-semibold text-on-surface">{ticket.customer?.name}</div>
                                                     <div className="text-sm text-secondary flex items-center gap-1 mt-0.5">
-                                                        <span className="material-symbols-outlined text-[14px]">
-                                                            call
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[14px]">call</span>
                                                         {ticket.customer?.phone}
                                                     </div>
                                                 </td>
                                                 <td className="p-4">
-                                                    <div className="font-medium text-on-surface">
-                                                        {ticket.device_name}
-                                                    </div>
+                                                    <div className="font-medium text-on-surface">{ticket.device_name}</div>
                                                     {ticket.device_serial && (
                                                         <div className="text-xs text-secondary mt-0.5 bg-surface-variant inline-block px-1.5 rounded border border-surface-border">
-                                                            SN:{" "}
-                                                            {
-                                                                ticket.device_serial
-                                                            }
+                                                            SN: {ticket.device_serial}
                                                         </div>
                                                     )}
                                                 </td>
                                                 <td className="p-4 text-center">
-                                                    <span
-                                                        className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${getTypeColor(ticket.type)}`}
-                                                    >
+                                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${getTypeColor(ticket.type)}`}>
                                                         {getTypeLabel(ticket.type)}
                                                     </span>
                                                 </td>
                                                 <td className="p-4 text-center">
-                                                    <span
-                                                        className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${getStatusColor(ticket.status)}`}
-                                                    >
-                                                        {getStatusLabel(
-                                                            ticket.status,
-                                                        )}
+                                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${getStatusColor(ticket.status)}`}>
+                                                        {getStatusLabel(ticket.status)}
                                                     </span>
                                                 </td>
                                                 <td className="p-4">
                                                     <div className="flex -space-x-2">
-                                                        {ticket.users?.map(
-                                                            (
-                                                                user: any,
-                                                                idx: number,
-                                                            ) => (
-                                                                <div
-                                                                    key={
-                                                                        user.id
-                                                                    }
-                                                                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 border-white shadow-sm ${getAvatarColor(idx)}`}
-                                                                    title={
-                                                                        user.name
-                                                                    }
-                                                                >
-                                                                    {user.name
-                                                                        .charAt(
-                                                                            0,
-                                                                        )
-                                                                        .toUpperCase()}
-                                                                </div>
-                                                            ),
-                                                        )}
-                                                        {(!ticket.users ||
-                                                            ticket.users
-                                                                .length ===
-                                                                0) && (
+                                                        {ticket.users?.map((user: any, idx: number) => (
+                                                            <div
+                                                                key={user.id}
+                                                                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 border-white shadow-sm ${getAvatarColor(idx)}`}
+                                                                title={user.name}
+                                                            >
+                                                                {user.name.charAt(0).toUpperCase()}
+                                                            </div>
+                                                        ))}
+                                                        {(!ticket.users || ticket.users.length === 0) && (
                                                             <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-200">
                                                                 Chưa phân công
                                                             </span>
@@ -761,17 +763,8 @@ export default function Index({
                                                 </td>
                                                 <td className="p-4 text-right">
                                                     <div className="font-bold text-on-surface">
-                                                        {new Intl.NumberFormat(
-                                                            "vi-VN",
-                                                            {
-                                                                style: "currency",
-                                                                currency: "VND",
-                                                            },
-                                                        ).format(
-                                                            ticket.actual_cost >
-                                                                0
-                                                                ? ticket.actual_cost
-                                                                : ticket.estimated_cost,
+                                                        {new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
+                                                            ticket.actual_cost > 0 ? ticket.actual_cost : ticket.estimated_cost
                                                         )}
                                                     </div>
                                                 </td>
@@ -787,51 +780,39 @@ export default function Index({
                             <div className="p-4 border-t border-surface-border flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <div className="text-sm text-secondary">
                                     Hiển thị{" "}
-                                    <span className="font-medium text-on-surface">
-                                        {tickets.from || 0}
-                                    </span>{" "}
-                                    -{" "}
-                                    <span className="font-medium text-on-surface">
-                                        {tickets.to || 0}
-                                    </span>{" "}
-                                    trên tổng số{" "}
-                                    <span className="font-medium text-on-surface">
-                                        {tickets.total || 0}
-                                    </span>{" "}
-                                    đơn
+                                    <span className="font-medium text-on-surface">{tickets.from || 0}</span>
+                                    {" "}-{" "}
+                                    <span className="font-medium text-on-surface">{tickets.to || 0}</span>
+                                    {" "}trên tổng số{" "}
+                                    <span className="font-medium text-on-surface">{tickets.total || 0}</span>
+                                    {" "}đơn
                                 </div>
-                                <div className="flex items-center gap-1 flex-wrap">
-                                    {tickets.links.map(
-                                        (link: any, index: number) => {
-                                            if (!link.url) {
-                                                return (
-                                                    <span
-                                                        key={index}
-                                                        className="px-3 py-1.5 text-xs text-secondary opacity-50 border border-surface-border rounded"
-                                                        dangerouslySetInnerHTML={{
-                                                            __html: link.label,
-                                                        }}
-                                                    />
-                                                );
-                                            }
+                                <div className="flex items-center gap-1 flex-wrap justify-center">
+                                    {tickets.links.map((link: any, index: number) => {
+                                        if (!link.url) {
                                             return (
-                                                <Link
+                                                <span
                                                     key={index}
-                                                    href={link.url}
-                                                    preserveState
-                                                    preserveScroll
-                                                    className={`px-3 py-1.5 text-xs rounded border transition-colors ${
-                                                        link.active
-                                                            ? "bg-primary text-white border-primary font-bold"
-                                                            : "bg-surface border-surface-border text-on-surface hover:bg-surface-variant"
-                                                    }`}
-                                                    dangerouslySetInnerHTML={{
-                                                        __html: link.label,
-                                                    }}
+                                                    className="px-3 py-1.5 text-xs text-secondary opacity-50 border border-surface-border rounded"
+                                                    dangerouslySetInnerHTML={{ __html: link.label }}
                                                 />
                                             );
-                                        },
-                                    )}
+                                        }
+                                        return (
+                                            <Link
+                                                key={index}
+                                                href={link.url}
+                                                preserveState
+                                                preserveScroll
+                                                className={`px-3 py-1.5 text-xs rounded border transition-colors ${
+                                                    link.active
+                                                        ? "bg-primary text-white border-primary font-bold"
+                                                        : "bg-surface border-surface-border text-on-surface hover:bg-surface-variant"
+                                                }`}
+                                                dangerouslySetInnerHTML={{ __html: link.label }}
+                                            />
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}

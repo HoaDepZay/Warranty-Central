@@ -320,29 +320,31 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
             <div className="max-w-[1500px] mx-auto pb-16">
                 {/* Page Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                    <div>
-                        <div className="flex items-center gap-3 mb-1.5">
+                    <div className="w-full md:w-auto">
+                        <div className="flex items-center gap-2.5 sm:gap-3 mb-1.5">
                             <Link 
                                 href={route('tickets.index')} 
-                                className="text-neutral-500 hover:text-black transition-colors flex items-center justify-center bg-white border border-neutral-300 rounded-lg w-10 h-10 shadow-sm hover:shadow"
+                                className="text-neutral-500 hover:text-black transition-colors flex items-center justify-center bg-white border border-neutral-300 rounded-lg w-9 h-9 sm:w-10 sm:h-10 shadow-sm shrink-0"
                             >
-                                <span className="material-symbols-outlined text-[22px]">arrow_back</span>
+                                <span className="material-symbols-outlined text-[20px] sm:text-[22px]">arrow_back</span>
                             </Link>
-                            <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 flex items-center gap-3">
-                                Chi tiết đơn
-                                <span className="bg-neutral-100 text-neutral-900 px-3 py-1 rounded-lg text-xl md:text-2xl border border-neutral-300 font-bold tracking-wide">
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-neutral-900">
+                                    Chi tiết đơn
+                                </h2>
+                                <span className="bg-neutral-100 text-neutral-900 px-2.5 py-0.5 rounded-lg text-base sm:text-xl md:text-2xl border border-neutral-300 font-bold tracking-wide">
                                     {ticket.ticket_code}
                                 </span>
-                            </h2>
+                            </div>
                         </div>
-                        <p className="text-neutral-500 font-medium ml-[52px] text-xs md:text-sm flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[16px]">schedule</span>
+                        <p className="text-neutral-500 font-medium text-xs md:text-sm flex items-center gap-1.5 pl-11 sm:pl-12">
+                            <span className="material-symbols-outlined text-[15px]">schedule</span>
                             Tạo lúc: {dayjs(ticket.created_at).format('HH:mm - DD/MM/YYYY')}
                         </p>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto ml-[52px] md:ml-0">
-                        <button className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-300 text-neutral-800 rounded-lg hover:bg-neutral-50 transition-all shadow-sm font-semibold text-sm">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+                        <button className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-300 text-neutral-800 rounded-lg hover:bg-neutral-50 transition-all shadow-sm font-semibold text-sm">
                             <span className="material-symbols-outlined text-[18px]">print</span>
                             In phiếu
                         </button>
@@ -357,13 +359,13 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                             </div>
                         )}
                         {!canUpdateStatus && ticket.status !== 'returned' && ticket.status !== 'cancelled' && (
-                            <div className="text-xs text-neutral-500 font-medium flex items-center gap-1.5 px-3.5 py-2 bg-neutral-100/90 rounded-lg border border-neutral-200 shadow-2xs">
+                            <div className="text-xs text-neutral-500 font-medium flex items-center justify-center gap-1.5 px-3.5 py-2 bg-neutral-100/90 rounded-lg border border-neutral-200 shadow-2xs">
                                 <span className="material-symbols-outlined text-[16px] text-neutral-400">lock</span>
                                 <span>Chỉ KTV thuộc case mới được chuyển trạng thái</span>
                             </div>
                         )}
                         {ticket.status === 'returned' && (
-                            <div className="text-xs text-teal-800 font-bold flex items-center gap-1.5 px-3.5 py-2 bg-teal-50 rounded-lg border border-teal-200 shadow-2xs">
+                            <div className="text-xs text-teal-800 font-bold flex items-center justify-center gap-1.5 px-3.5 py-2 bg-teal-50 rounded-lg border border-teal-200 shadow-2xs">
                                 <span className="material-symbols-outlined text-[16px] text-teal-600">task_alt</span>
                                 <span>Đã trả khách hoàn tất</span>
                             </div>
@@ -372,19 +374,19 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                 </div>
 
                 {/* Stepper Status Bar (Full Width & Compact) */}
-                <div className="mb-4">
+                <div className="mb-4 overflow-x-auto no-scrollbar">
                     <TicketStatusStepper status={ticket.status} />
                 </div>
 
-                {/* Tabs Navigation Header (Full Width - Ngang bằng thanh trạng thái) */}
-                <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-1.5 flex flex-wrap gap-1 mb-6">
+                {/* Tabs Navigation Header (Full Width - Scroll ngang mượt mà trên mobile) */}
+                <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-1.5 flex overflow-x-auto no-scrollbar gap-1.5 mb-6 scroll-smooth">
                     {tabs.map((tab) => {
                         const isActive = activeTab === tab.key;
                         return (
                             <button
                                 key={tab.key}
                                 onClick={() => setActiveTab(tab.key)}
-                                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold transition-all ${
+                                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold transition-all shrink-0 whitespace-nowrap ${
                                     isActive
                                         ? 'bg-black text-white shadow-sm'
                                         : 'text-neutral-600 hover:text-black hover:bg-neutral-100'
