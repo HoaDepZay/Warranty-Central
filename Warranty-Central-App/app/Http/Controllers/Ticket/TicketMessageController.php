@@ -40,6 +40,13 @@ class TicketMessageController extends Controller
 
         broadcast(new TicketMessageSent($message))->toOthers();
 
+        // 3b. Gửi thông báo tin nhắn mới & @mention
+        app(\App\Services\NotificationService::class)->processChatMessageNotifications(
+            $ticket,
+            $request->user(),
+            $validated['message']
+        );
+
         // 4. Trả về JSON (Vì Frontend dùng Axios, không dùng Inertia Form nữa)
         return response()->json($message, 201);
     }

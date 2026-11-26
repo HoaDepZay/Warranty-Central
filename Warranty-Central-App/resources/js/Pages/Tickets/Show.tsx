@@ -83,6 +83,24 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
     const [chatInput, setChatInput] = useState('');
     const [isSending, setIsSending] = useState(false);
 
+    const initialUserPivot = ticket.users?.find((u: any) => u.id === auth.user.id)?.pivot;
+    const [isMuted, setIsMuted] = useState<boolean>(Boolean(initialUserPivot?.is_muted));
+    const [isTogglingMute, setIsTogglingMute] = useState(false);
+
+    const handleToggleMute = async () => {
+        if (isTogglingMute) return;
+        setIsTogglingMute(true);
+        try {
+            const res = await axios.post(route('tickets.toggleMute', ticket.id));
+            setIsMuted(res.data.is_muted);
+            toast.success(res.data.message);
+        } catch (err) {
+            toast.error('Không thể cập nhật trạng thái thông báo.');
+        } finally {
+            setIsTogglingMute(false);
+        }
+    };
+
     const handleRemoveMember = (userId: number) => {
         Swal.fire({
             title: 'Xóa thành viên?',
@@ -953,11 +971,33 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                                         <p className="text-[11px] text-neutral-500">Trao đổi & ghi chú ca xử lý</p>
                                     </div>
                                 </div>
-                                {messages.length > 0 && (
-                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-neutral-100 text-neutral-700 border border-neutral-200">
-                                        {messages.length} tin nhắn
-                                    </span>
-                                )}
+                                <div className="flex items-center gap-2">
+                                    {canChat && (
+                                        <button
+                                            type="button"
+                                            onClick={handleToggleMute}
+                                            disabled={isTogglingMute}
+                                            title={isMuted ? 'Đang tắt thông báo (Click để bật lại)' : 'Đang bật thông báo (Click để tắt)'}
+                                            className={`p-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition-all ${
+                                                isMuted
+                                                    ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
+                                                    : 'bg-white text-slate-600 border-slate-200 hover:text-brand-blue hover:border-brand-blue'
+                                            }`}
+                                        >
+                                            <span className="material-symbols-outlined text-[16px]">
+                                                {isMuted ? 'notifications_off' : 'notifications_active'}
+                                            </span>
+                                            <span className="text-[11px] hidden sm:inline">
+                                                {isMuted ? 'Đã tắt thông báo' : 'Bật thông báo'}
+                                            </span>
+                                        </button>
+                                    )}
+                                    {messages.length > 0 && (
+                                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-neutral-100 text-neutral-700 border border-neutral-200">
+                                            {messages.length} tin nhắn
+                                        </span>
+                                    )}
+                                </div>
                             </div>
                             
                             <div className="flex-1 overflow-hidden flex flex-col">
@@ -970,6 +1010,7 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                                     handleChatSubmit={handleChatSubmit}
                                     messagesEndRef={messagesEndRef}
                                     canChat={canChat}
+                                    members={ticket.users || []}
                                 />
                             </div>
                         </div>

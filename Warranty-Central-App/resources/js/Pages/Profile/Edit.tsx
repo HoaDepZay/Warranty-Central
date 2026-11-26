@@ -4,8 +4,8 @@ import { Head } from '@inertiajs/react';
 import DeleteUserForm from './Partials/DeleteUserForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
-
 import UpdateLanguageForm from './Partials/UpdateLanguageForm';
+import NotificationSettingsForm from './Partials/NotificationSettingsForm';
 
 export default function Edit({
     mustVerifyEmail,
@@ -24,6 +24,10 @@ export default function Edit({
             <div className="py-12">
                 <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
                     
+                    <div className="bg-white p-4 shadow sm:rounded-lg sm:p-8">
+                        <NotificationSettingsForm />
+                    </div>
+
                     <div className="bg-white p-4 shadow sm:rounded-lg sm:p-8">
                         <UpdateLanguageForm className="max-w-xl" />
                     </div>

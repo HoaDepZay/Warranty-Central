@@ -55,6 +55,23 @@ class TicketService
             // Log creation
             $this->logAction($ticket->id, $creatorId, 'created', 'Đã tạo phiếu tiếp nhận mới');
 
+            // Gửi thông báo cho nhân sự được phân công
+            $notificationService = app(\App\Services\NotificationService::class);
+            $creator = \App\Models\User::find($creatorId);
+
+            $leadUser = \App\Models\User::find($leadId);
+            if ($leadUser && $leadUser->id !== $creatorId) {
+                $notificationService->notifyTicketAssigned($ticket, $leadUser, 'lead', $creator);
+            }
+            foreach ($technicianIds as $id) {
+                if ($id != $leadId && $id != $creatorId) {
+                    $techUser = \App\Models\User::find($id);
+                    if ($techUser) {
+                        $notificationService->notifyTicketAssigned($ticket, $techUser, 'technician', $creator);
+                    }
+                }
+            }
+
             return $ticket;
         });
     }
@@ -160,6 +177,17 @@ class TicketService
     {
         $ticket->users()->syncWithoutDetaching($userIds);
         $this->logAction($ticket->id, $authUserId, 'member_added', 'Đã thêm thành viên vào đơn');
+
+        $notificationService = app(\App\Services\NotificationService::class);
+        $creator = \App\Models\User::find($authUserId);
+        foreach ($userIds as $id) {
+            if ($id != $authUserId) {
+                $user = \App\Models\User::find($id);
+                if ($user) {
+                    $notificationService->notifyTicketAssigned($ticket, $user, 'technician', $creator);
+                }
+            }
+        }
     }
 
     public function removeMember(Ticket $ticket, int $userId, int $authUserId): void

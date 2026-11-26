@@ -31,7 +31,7 @@ class Ticket extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
-                    ->withPivot('role')
+                    ->withPivot('role', 'is_muted')
                     ->withTimestamps();
     }
 

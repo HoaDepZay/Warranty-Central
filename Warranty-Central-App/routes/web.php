@@ -65,6 +65,14 @@ Route::middleware('auth')->group(function () {
     Route::get('schedule', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'mySchedule'])->name('schedule.mine');
     Route::get('schedule/all', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'allSchedule'])->name('schedule.all');
     Route::match(['put', 'post'], 'tickets/{ticket}/payment', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'confirmPayment'])->name('tickets.confirmPayment');
+
+    // Notifications & Mute
+    Route::get('notifications', [\App\Http\Controllers\System\NotificationController::class, 'index'])->name('notifications.index');
+    Route::match(['put', 'post'], 'notifications/{notification}/read', [\App\Http\Controllers\System\NotificationController::class, 'markAsRead'])->name('notifications.markAsRead');
+    Route::match(['put', 'post'], 'notifications/read-all', [\App\Http\Controllers\System\NotificationController::class, 'markAllAsRead'])->name('notifications.markAllAsRead');
+    Route::post('tickets/{ticket}/toggle-mute', [\App\Http\Controllers\System\NotificationController::class, 'toggleMuteTicket'])->name('tickets.toggleMute');
+    Route::get('profile/notification-settings', [\App\Http\Controllers\System\NotificationController::class, 'getSettings'])->name('profile.notification-settings.get');
+    Route::match(['put', 'post'], 'profile/notification-settings', [\App\Http\Controllers\System\NotificationController::class, 'updateSettings'])->name('profile.notification-settings.update');
 });
 
 require __DIR__.'/auth.php';

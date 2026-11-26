@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { PropsWithChildren, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'react-hot-toast';
+import NotificationDropdown from '@/Components/NotificationDropdown';
 
 export default function AuthenticatedLayout({
     header,
@@ -338,9 +339,7 @@ export default function AuthenticatedLayout({
                     </div>
 
                     <div className="flex items-center gap-2 md:gap-4">
-                        <button className="text-slate-400 hover:text-brand-blue transition-colors p-2">
-                            <span className="material-symbols-outlined">notifications</span>
-                        </button>
+                        <NotificationDropdown />
                         <button className="text-slate-400 hover:text-brand-blue transition-colors p-2 hidden md:flex">
                             <span className="material-symbols-outlined">help_outline</span>
                         </button>

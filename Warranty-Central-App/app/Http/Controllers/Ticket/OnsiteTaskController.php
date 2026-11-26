@@ -91,6 +91,9 @@ class OnsiteTaskController extends Controller
         // Dispatch realtime notification
         broadcast(new \App\Events\OnsiteTaskAssigned($task))->toOthers();
 
+        // Gửi thông báo hệ thống tới Trưởng ticket / Admin
+        app(\App\Services\NotificationService::class)->notifyOnsiteTaskRegistered($ticket, $task, $user);
+
         return redirect()->route('tickets.show', $ticket->id)
             ->with('success', 'Đã đăng ký khung giờ có thể đi thành công! Đang chờ trưởng ticket chốt đơn với khách hàng.');
     }
@@ -123,6 +126,9 @@ class OnsiteTaskController extends Controller
             'onsite_task_confirmed',
             "Trưởng ticket {$user->name} đã chốt đơn ca hỗ trợ tại nhà cho KTV {$techName} vào ngày {$dateStr} ({$timeRange}). Trạng thái: Nhận đơn."
         );
+
+        // Gửi thông báo hệ thống cho KTV được chốt đơn
+        app(\App\Services\NotificationService::class)->notifyOnsiteTaskConfirmed($task, $user);
 
         return back()->with('success', "Đã chốt đơn thành công cho KTV {$techName}! Trạng thái chuyển sang Nhận đơn.");
     }

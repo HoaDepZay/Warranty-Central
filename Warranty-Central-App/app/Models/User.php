@@ -36,12 +36,22 @@ class User extends Authenticatable
     public function tickets(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Ticket::class)
-                    ->withPivot('role')
+                    ->withPivot('role', 'is_muted')
                     ->withTimestamps();
     }
 
     public function onsiteTasks(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(OnsiteTask::class, 'technician_id');
+    }
+
+    public function appNotifications(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    public function notificationSettings(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserNotificationSetting::class);
     }
 }
