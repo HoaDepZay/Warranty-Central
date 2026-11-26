@@ -48,22 +48,28 @@ function TimeSelectDropdown({
 }: TimeSelectDropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
     const selectedItemRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
+        const handleClickOutside = (e: MouseEvent | TouchEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
                 setIsOpen(false);
             }
         };
         if (isOpen) {
             document.addEventListener('mousedown', handleClickOutside);
+            document.addEventListener('touchstart', handleClickOutside, { passive: true });
             setTimeout(() => {
-                selectedItemRef.current?.scrollIntoView({ block: 'nearest' });
+                // Chỉ cuộn nội bộ bên trong menu thả xuống, tuyệt đối không dùng scrollIntoView làm giật viewport mobile
+                if (listRef.current && selectedItemRef.current) {
+                    listRef.current.scrollTop = Math.max(0, selectedItemRef.current.offsetTop - 36);
+                }
             }, 30);
         }
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('touchstart', handleClickOutside);
         };
     }, [isOpen]);
 
@@ -86,7 +92,10 @@ function TimeSelectDropdown({
             </button>
 
             {isOpen && (
-                <div className="absolute left-0 top-full mt-1.5 w-full min-w-[105px] max-h-56 overflow-y-auto bg-white border border-neutral-200 rounded-xl shadow-xl z-50 p-1 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100">
+                <div 
+                    ref={listRef}
+                    className="absolute left-0 top-full mt-1.5 w-full min-w-[105px] max-h-56 overflow-y-auto bg-white border border-neutral-200 rounded-xl shadow-xl z-50 p-1 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                >
                     {options.map((opt) => {
                         const isSelected = opt === value;
                         return (
@@ -125,7 +134,7 @@ export default function AppointmentDateTimePicker({
     errorTime,
     className = '',
 }: AppointmentDateTimePickerProps) {
-    const selectedDateObj = date ? dayjs(date) : dayjs().add(1, 'day');
+    const selectedDateObj = useMemo(() => (date ? dayjs(date) : dayjs().add(1, 'day')), [date]);
     const [calendarMonth, setCalendarMonth] = useState(() => selectedDateObj.startOf('month'));
 
     // Tách giờ và phút hiện tại

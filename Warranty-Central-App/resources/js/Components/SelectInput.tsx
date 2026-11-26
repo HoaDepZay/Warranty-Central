@@ -47,9 +47,9 @@ export default function SelectInput({
         }
     }
 
-    // Close on click outside
+    // Close on click/touch outside
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
+        const handleClickOutside = (event: MouseEvent | TouchEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
                 setSearchQuery(''); // Reset search when closed
@@ -58,14 +58,19 @@ export default function SelectInput({
 
         if (isOpen) {
             document.addEventListener('mousedown', handleClickOutside);
-            // Focus search input when opened
-            setTimeout(() => {
-                searchInputRef.current?.focus();
-            }, 50);
+            document.addEventListener('touchstart', handleClickOutside, { passive: true });
+            
+            // Chỉ auto-focus thanh tìm kiếm trên màn hình lớn (Desktop), tránh làm bàn phím ảo Mobile bật lên gây giật màn hình
+            if (window.innerWidth >= 768) {
+                setTimeout(() => {
+                    searchInputRef.current?.focus();
+                }, 50);
+            }
         }
         
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('touchstart', handleClickOutside);
         };
     }, [isOpen]);
 

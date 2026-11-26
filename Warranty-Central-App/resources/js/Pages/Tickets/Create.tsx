@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import toast from 'react-hot-toast';
 import { Head, useForm, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import SelectInput from '@/Components/SelectInput';
 import TextInput from '@/Components/TextInput';
@@ -67,6 +67,23 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
         technician_ids: [] as number[],
         received_images_files: [] as File[],
     });
+
+    const handleOnsiteAddressChange = useCallback((addr: string) => {
+        setData('onsite_address', addr);
+        clearClientError('onsite_address');
+    }, []);
+
+    const handleScheduledDateChange = useCallback((d: string) => {
+        setData('scheduled_date', d);
+    }, []);
+
+    const handleTimeSlotStartChange = useCallback((t: string) => {
+        setData('time_slot_start', t);
+    }, []);
+
+    const handleTimeSlotEndChange = useCallback((t: string) => {
+        setData('time_slot_end', t);
+    }, []);
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
@@ -257,10 +274,7 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                                             </div>
                                             <VietnamAddressSelect
                                                 value={data.onsite_address}
-                                                onChange={(addr) => {
-                                                    setData('onsite_address', addr);
-                                                    clearClientError('onsite_address');
-                                                }}
+                                                onChange={handleOnsiteAddressChange}
                                                 placeholder="Số nhà, tên đường, tòa nhà/căn hộ..."
                                             />
                                             <InputError message={errors.onsite_address || clientErrors.onsite_address} className="mt-1" />
@@ -281,9 +295,9 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                                                 date={data.scheduled_date}
                                                 timeSlotStart={data.time_slot_start}
                                                 timeSlotEnd={data.time_slot_end}
-                                                onChangeDate={(d) => setData('scheduled_date', d)}
-                                                onChangeTimeSlotStart={(t) => setData('time_slot_start', t)}
-                                                onChangeTimeSlotEnd={(t) => setData('time_slot_end', t)}
+                                                onChangeDate={handleScheduledDateChange}
+                                                onChangeTimeSlotStart={handleTimeSlotStartChange}
+                                                onChangeTimeSlotEnd={handleTimeSlotEndChange}
                                                 errorDate={errors.scheduled_date}
                                                 errorTime={errors.time_slot_start || errors.time_slot_end}
                                             />
