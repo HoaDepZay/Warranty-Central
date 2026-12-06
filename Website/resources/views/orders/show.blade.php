@@ -21,6 +21,10 @@
             </div>
         </div>
         <script>setInterval(function(){ window.location.reload(); }, 5000);</script>
+    @elseif(($order['payment_method'] ?? '') === 'bank_transfer' && ($order['payment_status'] ?? '') !== 'paid')
+        <div class="notice" style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:14px 16px;margin:16px 0;">
+            <b>Chưa thể tạo mã QR thanh toán:</b> Admin chưa cấu hình <b>Mã ngân hàng &amp; Số tài khoản nhận tiền</b> trong mục <i>Cấu hình cửa hàng</i> (<code>/storefront/settings</code>).
+        </div>
     @endif
     <div class="panel"><h3>Chi tiết sản phẩm</h3>
         @foreach($order['items'] ?? $order['order_details'] ?? [] as $item)
