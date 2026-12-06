@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Part;
 use App\Models\Warehouse;
 use App\Services\RetailOrderService;
+use App\Services\StorefrontOrderService;
 use Exception;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,11 +19,13 @@ class RetailOrderController extends Controller
 {
     protected $retailOrderService;
     protected $retailOrderRepository;
+    protected $storefrontOrderService;
 
-    public function __construct(RetailOrderService $retailOrderService, \App\Repositories\Contracts\RetailOrderRepositoryInterface $retailOrderRepository)
+    public function __construct(RetailOrderService $retailOrderService, \App\Repositories\Contracts\RetailOrderRepositoryInterface $retailOrderRepository, StorefrontOrderService $storefrontOrderService)
     {
         $this->retailOrderService = $retailOrderService;
         $this->retailOrderRepository = $retailOrderRepository;
+        $this->storefrontOrderService = $storefrontOrderService;
     }
 
     public function index(Request $request)
@@ -46,9 +49,9 @@ class RetailOrderController extends Controller
         // PhÃ¡Â»Â¥c vÃ¡Â»Â¥ mÃƒÂ n hÃƒÂ¬nh POS
         $warehouses = Warehouse::all();
         $customers = Customer::all();
-        // Load parts vÃ¡Â»â€ºi thÃƒÂ´ng tin tÃ¡Â»â€œn kho
-        $parts = Part::with(['warehouses', 'primaryImage', 'category', 'brand'])
-            ->where('is_active', true)
+        // Load parts với thông tin tồn kho & biến thể
+        $parts = Part::with(['warehouses', 'primaryImage', 'category', 'brand', 'activeVariants.warehouses'])
+            ->where('is_active', true)->where('is_sellable', true)
             ->get()
             ->map(function ($part) {
                 return [
@@ -56,6 +59,8 @@ class RetailOrderController extends Controller
                     'sku' => $part->sku,
                     'name' => $part->name,
                     'price' => $part->price,
+                    'is_serialized' => $part->is_serialized,
+                    'warranty_months' => $part->warranty_months,
                     'image_url' => $part->image_url,
                     'brand' => $part->brand ? $part->brand->name : null,
                     'category' => $part->category ? $part->category->name : null,
@@ -64,7 +69,18 @@ class RetailOrderController extends Controller
                             'id' => $w->id,
                             'stock' => $w->pivot->stock,
                         ];
-                    })
+                    }),
+                    'variants' => $part->activeVariants->map(fn ($v) => [
+                        'id' => $v->id,
+                        'sku' => $v->sku,
+                        'variant_name' => $v->variant_name,
+                        'price' => $v->price,
+                        'is_default' => (bool) $v->is_default,
+                        'warehouses' => $v->warehouses->map(fn ($w) => [
+                            'id' => $w->id,
+                            'stock' => $w->pivot->stock,
+                        ])->values(),
+                    ])->values(),
                 ];
             });
 
@@ -95,13 +111,31 @@ class RetailOrderController extends Controller
 
     public function show(Order $order)
     {
-        $order->load(['customer', 'user', 'warehouse', 'orderDetails.part.unit', 'orderDetails.part.primaryImage']);
+        $order->load(['customer', 'user', 'warehouse', 'orderDetails.part.unit', 'orderDetails.part.primaryImage', 'orderDetails.serials']);
         
         $customers = \App\Models\Customer::select('id', 'name', 'phone')->get();
+        $settings = \App\Models\StorefrontSetting::query()->first();
+        $bankCode = $settings?->sepay_bank_code ?: 'MB';
+        $accNumber = $settings?->bank_account_number;
+        $qrUrl = ($accNumber && $order->payment_status !== 'paid')
+            ? 'https://qr.sepay.vn/img?' . http_build_query([
+                'acc' => $accNumber,
+                'bank' => $bankCode,
+                'amount' => (int) round((float) $order->total_amount),
+                'des' => $order->order_code,
+            ])
+            : null;
 
         return Inertia::render('Retail/Show', [
             'order' => $order,
-            'customers' => $customers
+            'customers' => $customers,
+            'sepayQr' => [
+                'qr_url' => $qrUrl,
+                'bank_name' => $settings?->bank_name,
+                'bank_code' => $bankCode,
+                'account_name' => $settings?->bank_account_name,
+                'account_number' => $accNumber,
+            ],
         ]);
     }
 
@@ -121,11 +155,65 @@ class RetailOrderController extends Controller
     public function cancel(Order $order)
     {
         try {
-            $this->retailOrderService->cancelOrder($order);
+            if ($order->channel === 'website') {
+                $this->storefrontOrderService->cancelOrder($order);
+            } else {
+                $this->retailOrderService->cancelOrder($order);
+            }
             return back()->with('success', 'Đã hủy đơn hàng và hoàn lại tồn kho thành công.');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Không thể hủy đơn hàng: ' . $e->getMessage()]);
         }
+    }
+
+    public function updateWebsiteStatus(Request $request, Order $order)
+    {
+        abort_unless($order->channel === 'website', 404);
+
+        $data = $request->validate(['status' => ['required', 'in:processing,shipped,completed,cancelled']]);
+        $transitions = [
+            'pending' => ['processing', 'cancelled'],
+            'processing' => ['shipped', 'cancelled'],
+            'shipped' => ['completed'],
+        ];
+
+        if (! in_array($data['status'], $transitions[$order->status] ?? [], true)) {
+            return back()->withErrors(['status' => 'Không thể chuyển đơn sang trạng thái đã chọn.']);
+        }
+
+        try {
+            if ($data['status'] === 'cancelled') {
+                $this->storefrontOrderService->cancelOrder($order);
+            } else {
+                if ($data['status'] === 'shipped') {
+                    $this->storefrontOrderService->markShipped($order);
+                } elseif ($data['status'] === 'completed') {
+                    $this->storefrontOrderService->markCompleted($order);
+                } else {
+                    $order->update(['status' => $data['status']]);
+                }
+            }
+        } catch (\Throwable $exception) {
+            return back()->withErrors(['status' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Đã cập nhật trạng thái đơn website.');
+    }
+
+    public function updateWebsitePayment(Request $request, Order $order)
+    {
+        abort_unless($order->channel === 'website', 404);
+
+        $data = $request->validate(['payment_status' => ['required', 'in:paid,refunded']]);
+        if ($data['payment_status'] === 'refunded' && $order->payment_status !== 'refund_pending') {
+            return back()->withErrors(['payment_status' => 'Đơn hàng chưa ở trạng thái chờ hoàn tiền.']);
+        }
+        if ($data['payment_status'] === 'paid' && $order->status === 'cancelled') {
+            return back()->withErrors(['payment_status' => 'Không thể xác nhận thanh toán cho đơn đã hủy.']);
+        }
+        $order->update(['payment_status' => $data['payment_status']]);
+
+        return back()->with('success', 'Đã cập nhật trạng thái thanh toán.');
     }
 
     public function destroy(Order $order)

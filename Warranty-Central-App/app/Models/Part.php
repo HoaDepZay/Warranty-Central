@@ -10,17 +10,33 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['sku', 'name', 'brand_id', 'category_id', 'unit_id', 'supplier_id', 'description', 'price', 'cost_price', 'min_stock_level', 'is_active', 'is_serialized'])]
+#[Fillable(['sku', 'name', 'brand_id', 'category_id', 'unit_id', 'supplier_id', 'description', 'price', 'original_price', 'cost_price', 'min_stock_level', 'is_active', 'is_published', 'is_serialized', 'has_variants', 'item_type', 'is_sellable', 'is_repairable', 'warranty_months', 'condition_label', 'specifications', 'highlights'])]
 class Part extends Model
 {
     use SoftDeletes;
 
     protected $casts = [
         'is_active' => 'boolean',
+        'is_published' => 'boolean',
         'is_serialized' => 'boolean',
+        'has_variants' => 'boolean',
+        'is_sellable' => 'boolean',
+        'is_repairable' => 'boolean',
+        'specifications' => 'array',
+        'highlights' => 'array',
     ];
 
     protected $appends = ['image_url'];
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(PartVariant::class)->orderByDesc('is_default')->orderBy('id');
+    }
+
+    public function activeVariants(): HasMany
+    {
+        return $this->hasMany(PartVariant::class)->where('is_active', true)->orderByDesc('is_default')->orderBy('id');
+    }
 
     public function images(): HasMany
     {

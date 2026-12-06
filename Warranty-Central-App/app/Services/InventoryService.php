@@ -16,9 +16,9 @@ class InventoryService
     /**
      * Lấy danh sách linh kiện có phân trang và tìm kiếm
      */
-    public function getPartsList(?string $search, int $perPage = 10, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null): LengthAwarePaginator
+    public function getPartsList(?string $search, int $perPage = 12, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null, ?string $itemType = null): LengthAwarePaginator
     {
-        return $this->partRepository->getPaginatedParts($search, $perPage, $brandId, $categoryId, $warehouseId, $priceRange);
+        return $this->partRepository->getPaginatedParts($search, $perPage, $brandId, $categoryId, $warehouseId, $priceRange, $itemType);
     }
 
     /**

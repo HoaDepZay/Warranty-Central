@@ -37,8 +37,8 @@ interface Customer {
     orders: Order[];
 }
 
-export default function Show({ customer }: PageProps<{ customer: Customer }>) {
-    const [activeTab, setActiveTab] = useState<'orders' | 'tickets'>('orders');
+export default function Show({ customer, ownedSerials = [] }: PageProps<{ customer: Customer; ownedSerials?: any[] }>) {
+    const [activeTab, setActiveTab] = useState<'orders' | 'tickets' | 'serials'>('orders');
 
     return (
         <AuthenticatedLayout>
@@ -112,6 +112,14 @@ export default function Show({ customer }: PageProps<{ customer: Customer }>) {
                             >
                                 Lịch sử bảo hành ({customer.tickets_count})
                             </button>
+                            <button
+                                onClick={() => setActiveTab('serials')}
+                                className={`flex-1 py-4 px-6 text-sm font-bold text-center transition-colors border-b-2 ${
+                                    activeTab === 'serials' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-secondary hover:text-on-surface hover:bg-surface-container'
+                                }`}
+                            >
+                                Thiết bị / Serial ({ownedSerials.length})
+                            </button>
                         </div>
 
                         <div className="p-0 overflow-x-auto flex-1">
@@ -172,6 +180,49 @@ export default function Show({ customer }: PageProps<{ customer: Customer }>) {
                                                     <Link href={route('tickets.show', ticket.id)} className="text-primary hover:underline p-1">
                                                         <span className="material-symbols-outlined text-[18px]">visibility</span>
                                                     </Link>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+
+                            {activeTab === 'serials' && (
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="bg-surface-container-low text-secondary border-b border-surface-border">
+                                            <th className="p-4 font-medium text-sm">Serial / IMEI</th>
+                                            <th className="p-4 font-medium text-sm">Sản phẩm</th>
+                                            <th className="p-4 font-medium text-sm">Đơn mua</th>
+                                            <th className="p-4 font-medium text-sm">Hạn bảo hành</th>
+                                            <th className="p-4 font-medium text-sm">Ticket liên quan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="text-sm">
+                                        {ownedSerials.length === 0 ? (
+                                            <tr><td colSpan={5} className="p-8 text-center text-secondary">Chưa có thiết bị Serial nào được gắn cho khách hàng này.</td></tr>
+                                        ) : ownedSerials.map((s: any) => (
+                                            <tr key={s.id} className="border-b border-surface-border hover:bg-row-hover">
+                                                <td className="p-4 font-mono font-bold text-primary">{s.serial_number}</td>
+                                                <td className="p-4">{s.part?.name || '-'}</td>
+                                                <td className="p-4 text-secondary">{s.sold_order?.order_code || '-'}</td>
+                                                <td className="p-4">
+                                                    {s.warranty_expires_at ? (
+                                                        <span className={`px-2 py-0.5 rounded text-xs font-semibold ${dayjs(s.warranty_expires_at).isAfter(dayjs()) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                                                            {dayjs(s.warranty_expires_at).format('DD/MM/YYYY')}
+                                                        </span>
+                                                    ) : '-'}
+                                                </td>
+                                                <td className="p-4">
+                                                    {s.tickets?.length > 0 ? (
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {s.tickets.map((t: any) => (
+                                                                <Link key={t.id} href={route('tickets.show', t.id)} className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 hover:underline">
+                                                                    {t.ticket_code}
+                                                                </Link>
+                                                            ))}
+                                                        </div>
+                                                    ) : <span className="text-secondary text-xs">Chưa có</span>}
                                                 </td>
                                             </tr>
                                         ))}

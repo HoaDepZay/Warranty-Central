@@ -13,6 +13,8 @@ interface Part {
     id: number;
     sku: string;
     name: string;
+    item_type?: string;
+    is_published?: boolean;
     brand: { id: number; name: string } | null;
     category: { id: number; name: string } | null;
     unit: { id: number; name: string; short_name: string | null } | null;
@@ -42,7 +44,12 @@ interface PartTransaction {
 interface InventoryProps extends PageProps {
     parts: {
         data: Part[];
-        links: any[];
+        links: { url: string | null; label: string; active: boolean }[];
+        current_page?: number;
+        last_page?: number;
+        from?: number | null;
+        to?: number | null;
+        total?: number;
     };
     recentLogs: PartTransaction[];
     filters: { 
@@ -51,11 +58,19 @@ interface InventoryProps extends PageProps {
         category_id: string | null;
         warehouse_id: string | null;
         price_range: string | null;
+        item_type: string | null;
     };
     brands: { id: number; name: string }[];
     categories: { id: number; name: string }[];
     warehouses: { id: number; name: string }[];
 }
+
+const ITEM_TYPE_LABELS: Record<string, string> = {
+    device: 'Thiết bị',
+    component: 'Linh kiện',
+    accessory: 'Phụ kiện',
+    other: 'Khác',
+};
 
 export default function Index({ parts, recentLogs, filters, brands, categories, warehouses }: InventoryProps) {
     const { t } = useTranslation();
@@ -64,6 +79,7 @@ export default function Index({ parts, recentLogs, filters, brands, categories, 
     const [categoryId, setCategoryId] = useState(filters.category_id || '');
     const [warehouseId, setWarehouseId] = useState(filters.warehouse_id || '');
     const [priceRange, setPriceRange] = useState(filters.price_range || '');
+    const [itemType, setItemType] = useState(filters.item_type || '');
 
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
@@ -72,22 +88,25 @@ export default function Index({ parts, recentLogs, filters, brands, categories, 
             brand_id: brandId, 
             category_id: categoryId,
             warehouse_id: warehouseId,
-            price_range: priceRange
+            price_range: priceRange,
+            item_type: itemType,
         }, { preserveState: true });
     };
 
-    const handleFilterChange = (field: 'brand_id' | 'category_id' | 'warehouse_id' | 'price_range', val: string) => {
+    const handleFilterChange = (field: 'brand_id' | 'category_id' | 'warehouse_id' | 'price_range' | 'item_type', val: string) => {
         if (field === 'brand_id') setBrandId(val);
         if (field === 'category_id') setCategoryId(val);
         if (field === 'warehouse_id') setWarehouseId(val);
         if (field === 'price_range') setPriceRange(val);
+        if (field === 'item_type') setItemType(val);
         
         router.get(route('inventory.index'), { 
             search, 
             brand_id: field === 'brand_id' ? val : brandId,
             category_id: field === 'category_id' ? val : categoryId,
             warehouse_id: field === 'warehouse_id' ? val : warehouseId,
-            price_range: field === 'price_range' ? val : priceRange
+            price_range: field === 'price_range' ? val : priceRange,
+            item_type: field === 'item_type' ? val : itemType,
         }, { preserveState: true });
     };
 
@@ -138,6 +157,21 @@ export default function Index({ parts, recentLogs, filters, brands, categories, 
                                         onChange={(e) => setSearch(e.target.value)}
                                         className="w-full pl-9 pr-4 py-2 bg-surface-container-low border border-surface-border rounded-DEFAULT font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
                                         placeholder={t('inventory.search_placeholder')}
+                                    />
+                                </div>
+                                <div className="w-36">
+                                    <SelectInput 
+                                        value={itemType}
+                                        onChange={val => handleFilterChange('item_type', val.toString())}
+                                        placeholder="Nhóm hàng"
+                                        className="w-full"
+                                        options={[
+                                            { value: '', label: 'Tất cả nhóm' },
+                                            { value: 'device', label: 'Thiết bị' },
+                                            { value: 'component', label: 'Linh kiện' },
+                                            { value: 'accessory', label: 'Phụ kiện' },
+                                            { value: 'other', label: 'Khác' },
+                                        ]}
                                     />
                                 </div>
                                 <div className="w-36">
@@ -223,9 +257,15 @@ export default function Index({ parts, recentLogs, filters, brands, categories, 
                                                         <span>{part.name} {!part.is_active && <span className="text-xs text-error-rose ml-1">(Ngừng KD)</span>}</span>
                                                         {isOutOfStock && <span className="px-2 py-0.5 rounded bg-error-rose/10 text-error-rose font-label-caps text-[10px]">{t('inventory.out_of_stock_badge')}</span>}
                                                     </div>
-                                                    <div className="flex gap-2 items-center text-label-sm text-secondary font-normal mt-1">
+                                                    <div className="flex gap-1.5 items-center text-label-sm text-secondary font-normal mt-1 flex-wrap">
+                                                        {part.item_type && (
+                                                            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded border border-blue-200/60 font-medium">
+                                                                {ITEM_TYPE_LABELS[part.item_type] || part.item_type}
+                                                            </span>
+                                                        )}
                                                         {part.category && <span className="px-2 py-0.5 bg-surface-variant rounded">{part.category.name}</span>}
                                                         {part.is_serialized && <span className="px-2 py-0.5 bg-primary/10 text-primary rounded border border-primary/20">SN</span>}
+                                                        {part.is_published && <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded border border-emerald-200/60">Web</span>}
                                                     </div>
                                                 </td>
                                                 <td className={`p-4 ${isOutOfStock ? 'text-on-surface-variant opacity-70' : 'text-on-surface-variant'}`}>
@@ -259,6 +299,44 @@ export default function Index({ parts, recentLogs, filters, brands, categories, 
                                 </tbody>
                             </table>
                         </div>
+
+                        {/* Pagination Bar */}
+                        {parts.links && parts.links.length > 3 && (
+                            <div className="px-4 py-3 border-t border-surface-border bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                                <div className="text-xs text-secondary">
+                                    Hiển thị <span className="font-semibold text-on-surface">{parts.from ?? 0}</span> – <span className="font-semibold text-on-surface">{parts.to ?? 0}</span> trong tổng số <span className="font-semibold text-on-surface">{parts.total ?? parts.data.length}</span> sản phẩm
+                                </div>
+                                <div className="flex items-center gap-1 flex-wrap">
+                                    {parts.links.map((link, index) => {
+                                        const label = link.label
+                                            .replace('&laquo; Previous', '« Trước')
+                                            .replace('Next &raquo;', 'Sau »');
+                                        if (!link.url) {
+                                            return (
+                                                <span
+                                                    key={index}
+                                                    className="px-2.5 py-1 text-xs rounded border border-surface-border text-secondary/50 bg-surface-container-low cursor-not-allowed"
+                                                    dangerouslySetInnerHTML={{ __html: label }}
+                                                />
+                                            );
+                                        }
+                                        return (
+                                            <Link
+                                                key={index}
+                                                href={link.url}
+                                                preserveState
+                                                className={`px-2.5 py-1 text-xs rounded border transition-colors ${
+                                                    link.active
+                                                        ? 'bg-primary text-on-primary border-primary font-semibold'
+                                                        : 'bg-surface border-surface-border text-on-surface hover:bg-row-hover'
+                                                }`}
+                                                dangerouslySetInnerHTML={{ __html: label }}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Activity Log Side Panel */}

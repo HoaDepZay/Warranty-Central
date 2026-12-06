@@ -28,7 +28,7 @@ class TicketPartController extends Controller
         $this->authorizeMember($request, $ticket);
 
         $validated = $request->validate([
-            'part_id' => 'required|exists:parts,id',
+            'part_id' => ['required', \Illuminate\Validation\Rule::exists('parts', 'id')->where('is_repairable', true)->where('is_active', true)],
             'quantity' => 'required|integer|min:1',
             'price' => 'required|numeric|min:0',
         ]);

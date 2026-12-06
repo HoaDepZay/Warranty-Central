@@ -25,6 +25,9 @@ interface POSCartProps {
     totalAmount: number;
     onUpdateQuantity: (id: number, qty: number) => void;
     onRemoveFromCart: (id: number) => void;
+    onChangeVariant?: (partId: number, variantId: number) => void;
+    onUpdateManualSerials?: (partId: number, text: string) => void;
+    onUpdateWarrantyMonths?: (partId: number, months: number) => void;
     onSubmit: (e: React.FormEvent) => void;
     onOpenAddCustomer: () => void;
 }
@@ -40,6 +43,9 @@ export default function POSCart({
     totalAmount,
     onUpdateQuantity,
     onRemoveFromCart,
+    onChangeVariant,
+    onUpdateManualSerials,
+    onUpdateWarrantyMonths,
     onSubmit,
     onOpenAddCustomer
 }: POSCartProps) {
@@ -135,6 +141,45 @@ export default function POSCart({
                             ></textarea>
                             {errors.notes && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.notes}</div>}
                         </div>
+
+                        {/* Phương thức thanh toán */}
+                        <div>
+                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                                Phương thức thanh toán
+                            </label>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setData('payment_method', 'cod')}
+                                    className={`px-3 py-2.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
+                                        (data.payment_method || 'cod') === 'cod'
+                                            ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold'
+                                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">payments</span>
+                                    <div className="text-xs">
+                                        <div>COD / Tiền mặt</div>
+                                        <div className="font-normal opacity-75">Thu trực tiếp</div>
+                                    </div>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setData('payment_method', 'bank_qr')}
+                                    className={`px-3 py-2.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
+                                        data.payment_method === 'bank_qr'
+                                            ? 'bg-blue-50 border-blue-600 text-blue-900 font-bold'
+                                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
+                                    <div className="text-xs">
+                                        <div>QR Ngân hàng</div>
+                                        <div className="font-normal opacity-75">SePay tự động</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Cart Items Box */}
@@ -152,44 +197,117 @@ export default function POSCart({
                         ) : (
                             <div className="flex flex-col gap-2.5 overflow-y-auto">
                                 {cart.map(item => (
-                                    <div key={item.id} className="flex items-center justify-between gap-3 p-3 bg-white border border-slate-200/90 rounded-xl shadow-2xs hover:border-slate-300 transition-all">
-                                        <div className="flex-1 min-w-0">
-                                            <div className="font-semibold text-sm text-slate-900 truncate">{item.name}</div>
-                                            <div className="text-xs font-bold text-blue-600 font-mono mt-0.5">{formatCurrency(item.price)}</div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-slate-50 shadow-2xs">
+                                    <div key={item.id} className="flex flex-col gap-2.5 p-3 bg-white border border-slate-200/90 rounded-xl shadow-2xs hover:border-slate-300 transition-all">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="font-semibold text-sm text-slate-900 truncate">{item.name}</div>
+                                                <div className="flex items-center gap-2 mt-0.5">
+                                                    <span className="text-xs font-bold text-blue-600 font-mono">{formatCurrency(item.unit_price || item.price)}</span>
+                                                    <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                                                        BH {item.warranty_months || 12}T
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-slate-50 shadow-2xs">
+                                                    <button 
+                                                        type="button" 
+                                                        onClick={() => onUpdateQuantity(item.id, Math.max(1, item.cart_quantity - 1))}
+                                                        className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors font-bold text-sm"
+                                                    >
+                                                        -
+                                                    </button>
+                                                    <input 
+                                                        type="number" 
+                                                        value={item.cart_quantity}
+                                                        onChange={e => onUpdateQuantity(item.id, Math.max(1, parseInt(e.target.value) || 1))}
+                                                        className="w-12 h-7 text-center font-bold text-slate-900 text-xs border-0 bg-transparent p-0 focus:ring-0"
+                                                        min="1"
+                                                    />
+                                                    <button 
+                                                        type="button" 
+                                                        onClick={() => onUpdateQuantity(item.id, item.cart_quantity + 1)}
+                                                        className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors font-bold text-sm"
+                                                    >
+                                                        +
+                                                    </button>
+                                                </div>
                                                 <button 
                                                     type="button" 
-                                                    onClick={() => onUpdateQuantity(item.id, Math.max(1, item.cart_quantity - 1))}
-                                                    className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors font-bold text-sm"
+                                                    onClick={() => onRemoveFromCart(item.id)}
+                                                    className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                                    title="Xóa khỏi đơn"
                                                 >
-                                                    -
-                                                </button>
-                                                <input 
-                                                    type="number" 
-                                                    value={item.cart_quantity}
-                                                    onChange={e => onUpdateQuantity(item.id, Math.max(1, parseInt(e.target.value) || 1))}
-                                                    className="w-12 h-7 text-center font-bold text-slate-900 text-xs border-0 bg-transparent p-0 focus:ring-0"
-                                                    min="1"
-                                                />
-                                                <button 
-                                                    type="button" 
-                                                    onClick={() => onUpdateQuantity(item.id, item.cart_quantity + 1)}
-                                                    className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors font-bold text-sm"
-                                                >
-                                                    +
+                                                    <span className="material-symbols-outlined text-[18px]">delete</span>
                                                 </button>
                                             </div>
-                                            <button 
-                                                type="button" 
-                                                onClick={() => onRemoveFromCart(item.id)}
-                                                className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                                                title="Xóa khỏi đơn"
-                                            >
-                                                <span className="material-symbols-outlined text-[18px]">delete</span>
-                                            </button>
                                         </div>
+
+                                        {/* Chọn biến thể + Thời gian bảo hành */}
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                                            <div>
+                                                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Biến thể / Phiên bản</label>
+                                                {onChangeVariant && (
+                                                    <SelectInput
+                                                        value={String(item.selected_variant_id ?? 'default')}
+                                                        onChange={(val) => {
+                                                            if (val !== 'default') {
+                                                                onChangeVariant(item.id, Number(val));
+                                                            }
+                                                        }}
+                                                        options={
+                                                            item.variants && item.variants.length > 0
+                                                                ? item.variants.map((v) => ({
+                                                                      value: String(v.id),
+                                                                      label: `${v.variant_name} — ${formatCurrency(v.price)}`,
+                                                                  }))
+                                                                : [
+                                                                      {
+                                                                          value: 'default',
+                                                                          label: `${item.selected_variant_name || 'Tiêu chuẩn'} — ${formatCurrency(item.unit_price || item.price)}`,
+                                                                      },
+                                                                  ]
+                                                        }
+                                                    />
+                                                )}
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Thời gian bảo hành</label>
+                                                {onUpdateWarrantyMonths && (
+                                                    <SelectInput
+                                                        value={String(item.warranty_months || 12)}
+                                                        onChange={(val) => onUpdateWarrantyMonths(item.id, Number(val))}
+                                                        options={[
+                                                            { value: '1', label: '1 tháng' },
+                                                            { value: '3', label: '3 tháng' },
+                                                            { value: '6', label: '6 tháng' },
+                                                            { value: '12', label: '12 tháng (1 năm)' },
+                                                            { value: '24', label: '24 tháng (2 năm)' },
+                                                            { value: '36', label: '36 tháng (3 năm)' },
+                                                            { value: '60', label: '60 tháng (5 năm)' },
+                                                            { value: '120', label: '120 tháng (10 năm)' },
+                                                        ]}
+                                                    />
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Nhập thủ công Serial / IMEI */}
+                                        {onUpdateManualSerials && (
+                                            <div>
+                                                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                                    Nhập Serial / IMEI thủ công (tùy chọn — mỗi dòng hoặc dấu phẩy 1 mã)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={item.manual_serials_text || ''}
+                                                    onChange={(e) => onUpdateManualSerials(item.id, e.target.value)}
+                                                    placeholder="VD: SN-LAP-001, SN-LAP-002..."
+                                                    className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:border-blue-500 outline-none"
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>

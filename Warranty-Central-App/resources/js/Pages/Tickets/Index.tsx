@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import SelectInput from "@/Components/SelectInput";
 import TicketGridView from "./Components/TicketGridView";
 import TicketKanbanView from "./Components/TicketKanbanView";
+import { TICKET_TYPE_OPTIONS, TICKET_TYPE_LABELS, TICKET_TYPE_BADGES } from "@/utils/ticketTypes";
 
 const statusOptions = [
     { value: "", label: "Tất cả trạng thái" },
@@ -19,9 +20,7 @@ const statusOptions = [
 
 const typeOptions = [
     { value: "", label: "Tất cả loại đơn" },
-    { value: "warranty", label: "Bảo hành" },
-    { value: "repair", label: "Sửa chữa " },
-    { value: "on-site", label: "Tại nhà" },
+    ...TICKET_TYPE_OPTIONS,
 ];
 
 export default function Index({
@@ -192,31 +191,11 @@ export default function Index({
     };
 
     const getTypeColor = (typeValue: string) => {
-        switch (typeValue) {
-            case "warranty":
-                return "bg-teal-50 text-teal-700 border-teal-200";
-            case "on-site":
-            case "on_site":
-            case "onsite":
-                return "bg-amber-50 text-amber-700 border-amber-200";
-            case "repair":
-            default:
-                return "bg-blue-50 text-blue-700 border-blue-200";
-        }
+        return TICKET_TYPE_BADGES[typeValue] || "bg-blue-50 text-blue-700 border-blue-200";
     };
 
     const getTypeLabel = (typeValue: string) => {
-        switch (typeValue) {
-            case "warranty":
-                return "Bảo hành";
-            case "on-site":
-            case "on_site":
-            case "onsite":
-                return "Tại nhà";
-            case "repair":
-            default:
-                return "Sửa chữa";
-        }
+        return TICKET_TYPE_LABELS[typeValue] || "Sửa chữa";
     };
 
     const getAvatarColor = (index: number) => {

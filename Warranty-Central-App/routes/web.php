@@ -15,6 +15,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('tickets/lookup-serial', [\App\Http\Controllers\Ticket\TicketController::class, 'lookupSerial'])->name('tickets.lookup-serial');
     Route::resource('tickets', \App\Http\Controllers\Ticket\TicketController::class);
     Route::put('tickets/{ticket}/status', [\App\Http\Controllers\Ticket\TicketController::class, 'updateStatus'])->name('tickets.updateStatus');
     Route::put('tickets/{ticket}/costs', [\App\Http\Controllers\Ticket\TicketController::class, 'updateCosts'])->name('tickets.updateCosts');
@@ -31,7 +32,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('is_ticket_member');
 
     Route::resource('inventory', \App\Http\Controllers\Inventory\PartController::class);
+    Route::post('inventory/{inventory}/serials', [\App\Http\Controllers\Inventory\PartSerialController::class, 'store'])->name('inventory.serials.store')->middleware('is_admin');
     Route::post('inventory/{inventory}/adjust-stock', [\App\Http\Controllers\Inventory\PartController::class, 'adjustStock'])->name('inventory.adjust-stock');
+
+    // Warranty Serials Management (Xuất kho & Lưu Serial bảo hành)
+    Route::get('warranty-serials', [\App\Http\Controllers\Inventory\WarrantySerialController::class, 'index'])->name('warranty-serials.index');
+    Route::get('warranty-serials/lookup-order', [\App\Http\Controllers\Inventory\WarrantySerialController::class, 'lookupOrder'])->name('warranty-serials.lookup-order');
+    Route::post('warranty-serials', [\App\Http\Controllers\Inventory\WarrantySerialController::class, 'store'])->name('warranty-serials.store');
+    Route::delete('warranty-serials/{warrantySerial}', [\App\Http\Controllers\Inventory\WarrantySerialController::class, 'destroy'])->name('warranty-serials.destroy')->middleware('is_admin');
     
     // Retail Orders (BÃƒÂ¡n lÃ¡ÂºÂ»)
     Route::resource('customers', \App\Http\Controllers\CRM\CustomerController::class);
@@ -41,12 +49,21 @@ Route::middleware('auth')->group(function () {
     Route::get('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'show'])->name('retail.show');
     Route::put('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'update'])->name('retail.update');
     Route::post('retail/{order}/cancel', [\App\Http\Controllers\Retail\RetailOrderController::class, 'cancel'])->name('retail.cancel');
+    Route::patch('retail/{order}/website-status', [\App\Http\Controllers\Retail\RetailOrderController::class, 'updateWebsiteStatus'])->name('retail.website-status')->middleware('is_admin');
+    Route::patch('retail/{order}/website-payment', [\App\Http\Controllers\Retail\RetailOrderController::class, 'updateWebsitePayment'])->name('retail.website-payment')->middleware('is_admin');
     Route::delete('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'destroy'])->name('retail.destroy');
     
     // User Management (Admin only)
     Route::patch('users/{user}/toggle-status', [\App\Http\Controllers\System\UserController::class, 'toggleStatus'])
         ->name('users.toggle-status')->middleware('is_admin');
     Route::resource('users', \App\Http\Controllers\System\UserController::class)->middleware('is_admin');
+    Route::get('storefront/settings', [\App\Http\Controllers\System\StorefrontSettingsController::class, 'edit'])->name('storefront.settings.edit')->middleware('is_admin');
+    Route::patch('storefront/settings', [\App\Http\Controllers\System\StorefrontSettingsController::class, 'update'])->name('storefront.settings.update')->middleware('is_admin');
+    Route::get('storefront/returns', [\App\Http\Controllers\Retail\StorefrontReturnController::class, 'index'])->name('storefront.returns.index')->middleware('is_admin');
+    Route::get('storefront/returns/{storefrontReturn}', [\App\Http\Controllers\Retail\StorefrontReturnController::class, 'show'])->name('storefront.returns.show')->middleware('is_admin');
+    Route::patch('storefront/returns/{storefrontReturn}/decision', [\App\Http\Controllers\Retail\StorefrontReturnController::class, 'decide'])->name('storefront.returns.decision')->middleware('is_admin');
+    Route::post('storefront/returns/{storefrontReturn}/receive', [\App\Http\Controllers\Retail\StorefrontReturnController::class, 'receive'])->name('storefront.returns.receive')->middleware('is_admin');
+    Route::post('storefront/returns/{storefrontReturn}/refund', [\App\Http\Controllers\Retail\StorefrontReturnController::class, 'refund'])->name('storefront.returns.refund')->middleware('is_admin');
     Route::resource('warehouses', \App\Http\Controllers\Inventory\WarehouseController::class)->middleware('is_admin');
     Route::resource('brands', \App\Http\Controllers\Inventory\BrandController::class)->middleware('is_admin');
     Route::resource('categories', \App\Http\Controllers\Inventory\CategoryController::class)->middleware('is_admin');
@@ -65,6 +82,11 @@ Route::middleware('auth')->group(function () {
     Route::get('schedule', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'mySchedule'])->name('schedule.mine');
     Route::get('schedule/all', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'allSchedule'])->name('schedule.all');
     Route::match(['put', 'post'], 'tickets/{ticket}/payment', [\App\Http\Controllers\Ticket\OnsiteTaskController::class, 'confirmPayment'])->name('tickets.confirmPayment');
+
+    // Technician Commissions & Payroll
+    Route::get('commissions', [\App\Http\Controllers\System\CommissionController::class, 'index'])->name('commissions.index');
+    Route::post('commissions/{commission}/approve', [\App\Http\Controllers\System\CommissionController::class, 'approve'])->name('commissions.approve')->middleware('is_admin');
+    Route::post('commissions/{commission}/pay', [\App\Http\Controllers\System\CommissionController::class, 'markPaid'])->name('commissions.pay')->middleware('is_admin');
 });
 
 require __DIR__.'/auth.php';

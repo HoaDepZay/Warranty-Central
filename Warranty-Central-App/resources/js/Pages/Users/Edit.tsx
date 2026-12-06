@@ -15,6 +15,9 @@ export default function Edit({ user }: { user: any }) {
         password: '',
         password_confirmation: '',
         role: user.role,
+        base_salary: user.base_salary ?? '0',
+        commission_rate: user.commission_rate ?? '10',
+        warranty_bonus: user.warranty_bonus ?? '50000',
     });
 
     const submit: FormEventHandler = (e) => {
@@ -83,6 +86,47 @@ export default function Edit({ user }: { user: any }) {
                                     ]}
                                 />
                                 <InputError message={errors.role} className="mt-2" />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-gray-100">
+                                <div>
+                                    <InputLabel htmlFor="base_salary" value="Lương cứng (VNĐ)" />
+                                    <TextInput
+                                        id="base_salary"
+                                        type="number"
+                                        min="0"
+                                        value={data.base_salary}
+                                        className="mt-1 block w-full"
+                                        onChange={(e) => setData('base_salary', e.target.value)}
+                                    />
+                                    <InputError message={errors.base_salary} className="mt-2" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="commission_rate" value="Hoa hồng sửa (%)" />
+                                    <TextInput
+                                        id="commission_rate"
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="0.5"
+                                        value={data.commission_rate}
+                                        className="mt-1 block w-full"
+                                        onChange={(e) => setData('commission_rate', e.target.value)}
+                                    />
+                                    <InputError message={errors.commission_rate} className="mt-2" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="warranty_bonus" value="Thưởng ca BH (VNĐ)" />
+                                    <TextInput
+                                        id="warranty_bonus"
+                                        type="number"
+                                        min="0"
+                                        value={data.warranty_bonus}
+                                        className="mt-1 block w-full"
+                                        onChange={(e) => setData('warranty_bonus', e.target.value)}
+                                    />
+                                    <InputError message={errors.warranty_bonus} className="mt-2" />
+                                </div>
                             </div>
 
                             <div className="p-4 bg-gray-50 border border-gray-200 rounded-md">

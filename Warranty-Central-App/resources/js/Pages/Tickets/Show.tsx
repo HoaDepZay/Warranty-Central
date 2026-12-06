@@ -13,6 +13,8 @@ import AddMemberModal from './Components/AddMemberModal';
 import AddPartModal from './Components/AddPartModal';
 import SelectInput from '@/Components/SelectInput';
 import Swal from 'sweetalert2';
+import { isOnsiteTicketType } from '@/utils/ticketTypes';
+import { formatCurrency } from '@/utils/format';
 
 type TabKey = 'device' | 'customer' | 'management' | 'parts' | 'images' | 'onsite' | 'log';
 
@@ -27,8 +29,10 @@ const ONSITE_STATUS_CONFIG: Record<string, { label: string; icon: string; classN
 
 const TYPE_CONFIG: Record<string, { label: string; icon: string; className: string }> = {
     warranty: { label: 'Bảo hành', icon: 'verified_user', className: 'bg-teal-50 text-teal-700 border-teal-200' },
-    'on-site': { label: 'Tại nhà', icon: 'home_pin', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+    warranty_onsite: { label: 'Bảo hành tại nhà', icon: 'home_repair_service', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     repair: { label: 'Sửa chữa', icon: 'build', className: 'bg-blue-50 text-blue-700 border-blue-200' },
+    repair_onsite: { label: 'Sửa chữa tại nhà', icon: 'home_pin', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+    'on-site': { label: 'Tại nhà', icon: 'home_pin', className: 'bg-amber-50 text-amber-700 border-amber-200' },
 };
 
 const TICKET_STATUS_OPTIONS = [
@@ -304,7 +308,7 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
             icon: 'photo_library',
             badge: ticket.received_images?.length > 0 ? ticket.received_images.length : undefined
         },
-        ...(ticket.type === 'on-site' ? [{
+        ...(isOnsiteTicketType(ticket.type) ? [{
             key: 'onsite' as TabKey,
             label: 'Lịch hẹn tại nhà',
             icon: 'calendar_month',
@@ -597,6 +601,50 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                                             </div>
                                         )}
                                     </div>
+
+                                    {ticket.part_serial && (
+                                        <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-1.5">
+                                            <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                                                <span className="material-symbols-outlined text-[16px]">verified</span>
+                                                Thông tin bảo hành theo Serial / IMEI
+                                            </div>
+                                            <div className="text-sm text-neutral-800">
+                                                Serial: <span className="font-mono font-bold">{ticket.part_serial.serial_number}</span>
+                                                {ticket.part_serial.sold_order && (
+                                                    <> · Đơn mua: <span className="font-semibold">{ticket.part_serial.sold_order.order_code}</span></>
+                                                )}
+                                            </div>
+                                            {ticket.part_serial.warranty_expires_at && (
+                                                <div className="text-xs text-neutral-600">
+                                                    Hạn bảo hành: <span className="font-semibold">{dayjs(ticket.part_serial.warranty_expires_at).format('DD/MM/YYYY')}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {ticket.commissions && ticket.commissions.length > 0 && (
+                                        <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-2">
+                                            <div className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center justify-between">
+                                                <span>Hoa hồng kỹ thuật viên đã ghi nhận</span>
+                                                <Link href={route('commissions.index')} className="text-brand-blue hover:underline font-semibold normal-case">
+                                                    Xem bảng lương →
+                                                </Link>
+                                            </div>
+                                            <div className="divide-y divide-blue-100">
+                                                {ticket.commissions.map((c: any) => (
+                                                    <div key={c.id} className="py-1.5 flex items-center justify-between text-xs">
+                                                        <div>
+                                                            <span className="font-bold text-neutral-900">{c.user?.name || `NV #${c.user_id}`}</span>
+                                                            <span className="ml-2 text-neutral-500">({c.role === 'lead' ? 'Trưởng nhóm' : 'KTV'})</span>
+                                                        </div>
+                                                        <div className="font-mono font-bold text-emerald-700">
+                                                            {formatCurrency(c.commission_amount)}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -727,6 +775,50 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                                             </div>
                                         )}
                                     </div>
+
+                                    {ticket.part_serial && (
+                                        <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-1.5">
+                                            <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                                                <span className="material-symbols-outlined text-[16px]">verified</span>
+                                                Thông tin bảo hành theo Serial / IMEI
+                                            </div>
+                                            <div className="text-sm text-neutral-800">
+                                                Serial: <span className="font-mono font-bold">{ticket.part_serial.serial_number}</span>
+                                                {ticket.part_serial.sold_order && (
+                                                    <> · Đơn mua: <span className="font-semibold">{ticket.part_serial.sold_order.order_code}</span></>
+                                                )}
+                                            </div>
+                                            {ticket.part_serial.warranty_expires_at && (
+                                                <div className="text-xs text-neutral-600">
+                                                    Hạn bảo hành: <span className="font-semibold">{dayjs(ticket.part_serial.warranty_expires_at).format('DD/MM/YYYY')}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {ticket.commissions && ticket.commissions.length > 0 && (
+                                        <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-2">
+                                            <div className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center justify-between">
+                                                <span>Hoa hồng kỹ thuật viên đã ghi nhận</span>
+                                                <Link href={route('commissions.index')} className="text-brand-blue hover:underline font-semibold normal-case">
+                                                    Xem bảng lương →
+                                                </Link>
+                                            </div>
+                                            <div className="divide-y divide-blue-100">
+                                                {ticket.commissions.map((c: any) => (
+                                                    <div key={c.id} className="py-1.5 flex items-center justify-between text-xs">
+                                                        <div>
+                                                            <span className="font-bold text-neutral-900">{c.user?.name || `NV #${c.user_id}`}</span>
+                                                            <span className="ml-2 text-neutral-500">({c.role === 'lead' ? 'Trưởng nhóm' : 'KTV'})</span>
+                                                        </div>
+                                                        <div className="font-mono font-bold text-emerald-700">
+                                                            {formatCurrency(c.commission_amount)}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -771,7 +863,7 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                         )}
 
                         {/* TAB 6: LỊCH HẸN TẠI NHÀ (ON-SITE) */}
-                        {activeTab === 'onsite' && ticket.type === 'on-site' && (
+                        {activeTab === 'onsite' && isOnsiteTicketType(ticket.type) && (
                             <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
                                 <div className="border-b border-neutral-200 p-5 bg-neutral-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                     <div className="flex items-center gap-3">

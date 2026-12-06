@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class PartRepository implements PartRepositoryInterface
 {
-    public function getPaginatedParts(?string $search, int $perPage = 10, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null): LengthAwarePaginator
+    public function getPaginatedParts(?string $search, int $perPage = 12, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null, ?string $itemType = null): LengthAwarePaginator
     {
         return Part::query()
             ->with(['brand', 'category', 'unit', 'supplier', 'primaryImage'])
@@ -23,6 +23,7 @@ class PartRepository implements PartRepositoryInterface
             })
             ->when($brandId, fn($q) => $q->where('brand_id', $brandId))
             ->when($categoryId, fn($q) => $q->where('category_id', $categoryId))
+            ->when($itemType, fn($q) => $q->where('item_type', $itemType))
             ->when($warehouseId, function($query, $wId) {
                 $query->whereHas('warehouses', function($q) use ($wId) {
                     $q->where('warehouses.id', $wId);

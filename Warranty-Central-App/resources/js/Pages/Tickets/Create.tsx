@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import toast from 'react-hot-toast';
 import { Head, useForm, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import SelectInput from '@/Components/SelectInput';
 import TextInput from '@/Components/TextInput';
@@ -12,14 +12,64 @@ import QuickAddCustomerModal from '@/Components/QuickAddCustomerModal';
 import VietnamAddressSelect from '@/Components/VietnamAddressSelect';
 import AppointmentDateTimePicker from '@/Components/AppointmentDateTimePicker';
 import dayjs from 'dayjs';
+import axios from 'axios';
+import { TICKET_TYPE_OPTIONS, isOnsiteTicketType, isWarrantyTicketType } from '@/utils/ticketTypes';
 
-export default function Create({ customers, users }: PageProps<{ customers: any[], users: any[] }>) {
+export default function Create({ customers, users, parts = [] }: PageProps<{ customers: any[], users: any[], parts?: { id: number; name: string; sku: string }[] }>) {
     const { t } = useTranslation();
     const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+    const [isCustomDevice, setIsCustomDevice] = useState(false);
+
+    useEffect(() => {
+        if (!parts || parts.length === 0) {
+            router.reload({ only: ['parts'] });
+        }
+    }, []);
     
     // State cho việc hiển thị ảnh preview
     const [receivedImagePreviews, setReceivedImagePreviews] = useState<string[]>([]);
     const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+    const [serialLookupLoading, setSerialLookupLoading] = useState(false);
+    const [serialLookupResult, setSerialLookupResult] = useState<any>(null);
+
+    const handleLookupSerial = async () => {
+        const serial = (data.device_serial || '').trim();
+        if (!serial) {
+            toast.error('Vui lòng nhập số Serial / IMEI trước khi tra cứu.');
+            return;
+        }
+        setSerialLookupLoading(true);
+        try {
+            const res = await axios.get(route('tickets.lookup-serial'), { params: { serial } });
+            const info = res.data;
+            setSerialLookupResult(info);
+
+            if (info.part?.name && !data.device_name) {
+                setData('device_name', info.part.name);
+                setIsCustomDevice(!parts.some(p => p.name === info.part.name));
+            }
+            if (info.customer?.id) {
+                setData('customer_id', String(info.customer.id));
+            }
+            if (isWarrantyTicketType(data.type)) {
+                if (!info.is_company_product) {
+                    toast.error('Serial không thuộc sản phẩm do công ty bán ra — không thể tạo đơn Bảo hành.');
+                } else if (!info.is_under_warranty) {
+                    const converted = data.type === 'warranty_onsite' ? 'repair_onsite' : 'repair';
+                    setData('type', converted);
+                    toast('Thiết bị đã hết hạn bảo hành — hệ thống tự động chuyển sang Sửa chữa.', { icon: '⚠️' });
+                } else {
+                    toast.success('Serial hợp lệ & còn bảo hành!');
+                }
+            } else {
+                toast.success(info.message || 'Đã tra cứu thông tin Serial.');
+            }
+        } catch {
+            toast.error('Không thể tra cứu Serial lúc này.');
+        } finally {
+            setSerialLookupLoading(false);
+        }
+    };
 
     const clearClientError = (field: string) => {
         setClientErrors(prev => {
@@ -50,16 +100,20 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
         toast.success(`Đã điền địa chỉ của khách hàng: ${customer.address.trim()}`);
     };
 
+    const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const prefillType = searchParams?.get('type');
+    const validType: string = (['warranty', 'warranty_onsite', 'repair', 'repair_onsite'] as const).includes(prefillType as any) ? (prefillType as string) : 'repair';
+
     const { data, setData, post, processing, errors } = useForm({
-        type: 'repair',
+        type: validType,
         priority: 'medium',
         onsite_address: '',
         scheduled_date: dayjs().add(1, 'day').format('YYYY-MM-DD'),
         time_slot_start: '08:00',
         time_slot_end: '09:00',
-        customer_id: '',
-        device_name: '',
-        device_serial: '',
+        customer_id: searchParams?.get('customer_id') || '',
+        device_name: searchParams?.get('device_name') || '',
+        device_serial: searchParams?.get('device_serial') || '',
         condition_received: '',
         issue_description: '',
         estimated_cost: '',
@@ -123,8 +177,12 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
             errs.lead_id = 'Vui lòng chọn trưởng ticket.';
         }
 
-        if (data.type === 'on-site' && (!data.onsite_address || !data.onsite_address.trim())) {
+        if (isOnsiteTicketType(data.type) && (!data.onsite_address || !data.onsite_address.trim())) {
             errs.onsite_address = 'Vui lòng nhập địa chỉ hỗ trợ tại nhà.';
+        }
+
+        if (isWarrantyTicketType(data.type) && serialLookupResult && !serialLookupResult.is_company_product) {
+            errs.device_serial = 'Chỉ tiếp nhận Bảo hành cho sản phẩm do công ty bán ra. Vui lòng chuyển sang Sửa chữa.';
         }
 
         setClientErrors(errs);
@@ -184,11 +242,7 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                                         <SelectInput 
                                             value={data.type}
                                             onChange={(val) => setData('type', String(val))}
-                                            options={[
-                                                { value: 'repair', label: 'Sửa chữa' },
-                                                { value: 'warranty', label: 'Bảo hành' },
-                                                { value: 'on-site', label: 'Tại nhà' },
-                                            ]}
+                                            options={TICKET_TYPE_OPTIONS}
                                             className="w-full text-brand-navy"
                                         />
                                         <InputError message={errors.type} className="mt-2" />
@@ -211,28 +265,66 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                                     </div>
                                     
                                     <div>
-                                        <InputLabel className="text-brand-navy uppercase tracking-wide mb-2 flex items-center gap-1 font-bold text-xs">
-                                            <span>Thiết bị (Tên / Model)</span>
-                                            <span className="text-red-500 font-bold">*</span>
-                                        </InputLabel>
-                                        <TextInput 
-                                            type="text" 
-                                            required
-                                            value={data.device_name}
-                                            onChange={e => {
-                                                setData('device_name', e.target.value);
-                                                clearClientError('device_name');
-                                            }}
-                                            placeholder="VD: iPhone 14 Pro Max 256GB"
-                                            className={`w-full px-4 py-3 border rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium ${
-                                                (errors.device_name || clientErrors.device_name) ? 'border-red-500 ring-1 ring-red-500 bg-red-50/10' : 'border-slate-200'
-                                            }`}
-                                        />
+                                        <div className="flex items-center justify-between mb-2">
+                                            <InputLabel className="text-brand-navy uppercase tracking-wide flex items-center gap-1 font-bold text-xs">
+                                                <span>Thiết bị (Tên / Model)</span>
+                                                <span className="text-red-500 font-bold">*</span>
+                                            </InputLabel>
+                                            {isCustomDevice && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsCustomDevice(false);
+                                                        if (!parts.some(p => p.name === data.device_name)) {
+                                                            setData('device_name', '');
+                                                        }
+                                                    }}
+                                                    className="text-xs font-semibold text-brand-blue hover:underline"
+                                                >
+                                                    Chọn từ kho
+                                                </button>
+                                            )}
+                                        </div>
+                                        {!isCustomDevice ? (
+                                            <SelectInput
+                                                value={parts.some(p => p.name === data.device_name) ? data.device_name : ''}
+                                                onChange={(val) => {
+                                                    const v = String(val);
+                                                    if (v === '__custom__') {
+                                                        setIsCustomDevice(true);
+                                                        setData('device_name', '');
+                                                    } else {
+                                                        setData('device_name', v);
+                                                        clearClientError('device_name');
+                                                    }
+                                                }}
+                                                options={[
+                                                    { value: '', label: '-- Chọn sản phẩm trong kho --' },
+                                                    { value: '__custom__', label: '+ Nhập tên thiết bị tùy chỉnh (ngoài kho)...' },
+                                                    ...parts.map(p => ({ value: p.name, label: `${p.name} (${p.sku})` })),
+                                                ]}
+                                                className="w-full text-brand-navy"
+                                            />
+                                        ) : (
+                                            <TextInput
+                                                type="text"
+                                                required
+                                                value={data.device_name}
+                                                onChange={e => {
+                                                    setData('device_name', e.target.value);
+                                                    clearClientError('device_name');
+                                                }}
+                                                placeholder="Nhập tên thiết bị ngoài kho (VD: iPhone 14 Pro Max 256GB)..."
+                                                className={`w-full px-4 py-3 border rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium ${
+                                                    (errors.device_name || clientErrors.device_name) ? 'border-red-500 ring-1 ring-red-500 bg-red-50/10' : 'border-slate-200'
+                                                }`}
+                                            />
+                                        )}
                                         <InputError message={errors.device_name || clientErrors.device_name} className="mt-2" />
                                     </div>
                                 </div>
 
-                                {data.type === 'on-site' && (
+                                {isOnsiteTicketType(data.type) && (
                                     <div className="p-5 bg-neutral-50 border border-neutral-300 rounded-xl space-y-5">
                                         <div className="flex items-center gap-2.5 text-neutral-900 font-bold text-base border-b border-neutral-200 pb-3">
                                             <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
@@ -296,20 +388,60 @@ export default function Create({ customers, users }: PageProps<{ customers: any[
                                         <span>Số Serial / IMEI</span>
                                         <span className="text-red-500 font-bold">*</span>
                                     </InputLabel>
-                                    <TextInput 
-                                        type="text" 
-                                        required
-                                        value={data.device_serial}
-                                        onChange={e => {
-                                            setData('device_serial', e.target.value);
-                                            clearClientError('device_serial');
-                                        }}
-                                        placeholder="Nhập số Serial / IMEI thiết bị (Bắt buộc)..."
-                                        className={`w-full px-4 py-3 border rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium ${
-                                            (errors.device_serial || clientErrors.device_serial) ? 'border-red-500 ring-1 ring-red-500 bg-red-50/10' : 'border-slate-200'
-                                        }`}
-                                    />
+                                    <div className="flex gap-2">
+                                        <TextInput 
+                                            type="text" 
+                                            required
+                                            value={data.device_serial}
+                                            onChange={e => {
+                                                setData('device_serial', e.target.value);
+                                                setSerialLookupResult(null);
+                                                clearClientError('device_serial');
+                                            }}
+                                            placeholder="Nhập số Serial / IMEI thiết bị (Bắt buộc)..."
+                                            className={`flex-1 px-4 py-3 border rounded-xl bg-slate-50 focus:bg-white focus:border-brand-blue focus:ring-brand-blue/10 transition-all text-brand-navy font-medium ${
+                                                (errors.device_serial || clientErrors.device_serial) ? 'border-red-500 ring-1 ring-red-500 bg-red-50/10' : 'border-slate-200'
+                                            }`}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleLookupSerial}
+                                            disabled={serialLookupLoading}
+                                            className="px-4 py-3 rounded-xl bg-brand-navy text-white font-semibold text-sm hover:bg-brand-blue transition-colors disabled:opacity-50 whitespace-nowrap flex items-center gap-1.5"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">search</span>
+                                            {serialLookupLoading ? 'Đang tra...' : 'Tra cứu BH'}
+                                        </button>
+                                    </div>
                                     <InputError message={errors.device_serial || clientErrors.device_serial} className="mt-2" />
+                                    {serialLookupResult && (
+                                        <div className={`mt-3 p-3.5 rounded-xl border text-xs leading-relaxed ${
+                                            !serialLookupResult.is_company_product
+                                                ? 'bg-red-50 border-red-200 text-red-800'
+                                                : serialLookupResult.is_under_warranty
+                                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                                    : 'bg-amber-50 border-amber-200 text-amber-800'
+                                        }`}>
+                                            <div className="font-bold flex items-center gap-1.5 mb-1">
+                                                <span className="material-symbols-outlined text-[16px]">
+                                                    {!serialLookupResult.is_company_product ? 'cancel' : serialLookupResult.is_under_warranty ? 'verified' : 'warning'}
+                                                </span>
+                                                <span>{serialLookupResult.message}</span>
+                                            </div>
+                                            {serialLookupResult.part && (
+                                                <div>Sản phẩm: <span className="font-semibold">{serialLookupResult.part.name}</span> ({serialLookupResult.part.sku})</div>
+                                            )}
+                                            {serialLookupResult.customer && (
+                                                <div>Chủ sở hữu: <span className="font-semibold">{serialLookupResult.customer.name}</span> — {serialLookupResult.customer.phone}</div>
+                                            )}
+                                            {serialLookupResult.order && (
+                                                <div>Đơn mua: <span className="font-semibold">{serialLookupResult.order.order_code}</span> ({serialLookupResult.order.channel})</div>
+                                            )}
+                                            {serialLookupResult.warranty_expires_at && (
+                                                <div>Hạn bảo hành: <span className="font-semibold">{dayjs(serialLookupResult.warranty_expires_at).format('DD/MM/YYYY')}</span></div>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div>

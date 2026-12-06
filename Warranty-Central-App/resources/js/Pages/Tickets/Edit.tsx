@@ -9,6 +9,7 @@ import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import QuickAddCustomerModal from '@/Components/QuickAddCustomerModal';
+import { TICKET_TYPE_OPTIONS } from '@/utils/ticketTypes';
 
 export default function Edit({ ticket, customers, users }: PageProps<{ ticket: any, customers: any[], users: any[] }>) {
     const { t } = useTranslation();
@@ -77,11 +78,7 @@ export default function Edit({ ticket, customers, users }: PageProps<{ ticket: a
                                         <SelectInput 
                                             value={data.type}
                                             onChange={(val) => setData('type', String(val))}
-                                            options={[
-                                                { value: 'repair', label: 'Sửa chữa' },
-                                                { value: 'warranty', label: 'Bảo hành' },
-                                                { value: 'on-site', label: 'Tại nhà' },
-                                            ]}
+                                            options={TICKET_TYPE_OPTIONS}
                                             className="w-full text-brand-navy"
                                         />
                                         <InputError message={errors.type} className="mt-2" />

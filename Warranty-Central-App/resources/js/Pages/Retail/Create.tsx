@@ -37,6 +37,9 @@ export default function Create({ parts, customers, warehouses, users }: PageProp
         addToCart,
         removeFromCart,
         updateQuantity,
+        changeVariant,
+        updateManualSerials,
+        updateWarrantyMonths,
         totalAmount,
         data,
         setData,
@@ -74,6 +77,9 @@ export default function Create({ parts, customers, warehouses, users }: PageProp
                     totalAmount={totalAmount}
                     onUpdateQuantity={(id, qty) => updateQuantity(id, qty, parts)}
                     onRemoveFromCart={removeFromCart}
+                    onChangeVariant={changeVariant}
+                    onUpdateManualSerials={updateManualSerials}
+                    onUpdateWarrantyMonths={updateWarrantyMonths}
                     onSubmit={handleSubmit}
                     onOpenAddCustomer={() => setIsAddCustomerOpen(true)}
                 />

@@ -17,8 +17,15 @@ interface Part {
     unit_id: number | null;
     supplier_id: number | null;
     is_active: boolean;
+    is_published?: boolean;
     is_serialized: boolean;
+    item_type: string;
+    is_sellable: boolean;
+    is_repairable: boolean;
+    warranty_months: number | null;
+    specifications: Record<string, string> | null;
     images?: { id: number; image_url: string; is_primary: boolean }[];
+    variants?: any[];
 }
 
 interface EditProps extends PageProps {
@@ -41,13 +48,29 @@ export default function Edit({ auth, part, brands, categories, units, suppliers 
         unit_id: part.unit_id?.toString() || '',
         supplier_id: part.supplier_id?.toString() || '',
         description: part.description || '',
+        item_type: part.item_type || 'component',
+        is_sellable: part.is_sellable ?? true,
+        is_repairable: part.is_repairable ?? true,
+        warranty_months: part.warranty_months?.toString() || '',
+        specifications: part.specifications ? JSON.stringify(part.specifications, null, 2) : '',
         images: [] as File[],
         deleted_images: [] as number[],
         price: part.price,
         cost_price: part.cost_price,
         min_stock_level: part.min_stock_level,
         is_active: part.is_active !== undefined ? part.is_active : true,
+        is_published: part.is_published ?? false,
         is_serialized: part.is_serialized || false,
+        variants: (part.variants || []).map((v: any) => ({
+            id: v.id,
+            sku: v.sku || '',
+            variant_name: v.variant_name || 'Tiêu chuẩn',
+            price: v.price ?? part.price,
+            original_price: v.original_price ?? '',
+            cost_price: v.cost_price ?? part.cost_price,
+            is_default: Boolean(v.is_default),
+            is_active: v.is_active !== undefined ? Boolean(v.is_active) : true,
+        })),
     });
 
     const submit = (e: React.FormEvent) => {

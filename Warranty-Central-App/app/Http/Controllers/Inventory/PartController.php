@@ -32,8 +32,9 @@ class PartController extends Controller implements HasMiddleware
         $categoryId = $request->query('category_id');
         $warehouseId = $request->query('warehouse_id');
         $priceRange = $request->query('price_range');
+        $itemType = $request->query('item_type');
 
-        $parts = $this->inventoryService->getPartsList($search, 10, $brandId, $categoryId, $warehouseId, $priceRange);
+        $parts = $this->inventoryService->getPartsList($search, 12, $brandId, $categoryId, $warehouseId, $priceRange, $itemType);
         $recentLogs = $this->inventoryService->getRecentTransactions();
 
         return Inertia::render('Inventory/Index', [
@@ -45,6 +46,7 @@ class PartController extends Controller implements HasMiddleware
                 'category_id' => $categoryId,
                 'warehouse_id' => $warehouseId,
                 'price_range' => $priceRange,
+                'item_type' => $itemType,
             ],
             'brands' => \App\Models\Brand::all(),
             'categories' => \App\Models\Category::all(),
@@ -57,6 +59,7 @@ class PartController extends Controller implements HasMiddleware
     public function show(Part $inventory)
     {
         $part = $this->inventoryService->getPartDetails($inventory);
+        $part->load(['serials.warehouse', 'serials.customer:id,name,phone', 'serials.soldOrder:id,order_code', 'variants.warehouses']);
         $warehouses = \App\Models\Warehouse::all();
 
         return Inertia::render('Inventory/Show', [
@@ -78,8 +81,11 @@ class PartController extends Controller implements HasMiddleware
     public function store(\App\Http\Requests\PartRequest $request)
     {
         $validated = $request->validated();
+        $validated['specifications'] = ! empty($validated['specifications']) ? json_decode($validated['specifications'], true) : null;
+        if (empty($validated['is_sellable']) || empty($validated['is_active'])) $validated['is_published'] = false;
         
         $part = Part::create($validated);
+        $this->syncPartVariants($part, $request->input('variants', []));
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $index => $image) {
@@ -94,10 +100,77 @@ class PartController extends Controller implements HasMiddleware
         return redirect()->route('inventory.show', $part->id)->with('success', 'Part created successfully.');
     }
 
+    private function syncPartVariants(Part $part, array $variantsInput): void
+    {
+        if (empty($variantsInput)) {
+            $default = $part->variants()->where('is_default', true)->first() ?? $part->variants()->first();
+            if ($default) {
+                $default->update([
+                    'sku' => $part->sku,
+                    'price' => $part->price,
+                    'original_price' => $part->original_price,
+                    'cost_price' => $part->cost_price,
+                    'is_active' => $part->is_active,
+                    'is_serialized' => $part->is_serialized,
+                ]);
+            } else {
+                $part->variants()->create([
+                    'sku' => $part->sku,
+                    'variant_name' => 'Tiêu chuẩn',
+                    'price' => $part->price,
+                    'original_price' => $part->original_price,
+                    'cost_price' => $part->cost_price,
+                    'is_default' => true,
+                    'is_active' => $part->is_active,
+                    'is_serialized' => $part->is_serialized,
+                ]);
+            }
+            $part->update(['has_variants' => false]);
+            return;
+        }
+
+        $keptIds = [];
+        $hasDefault = collect($variantsInput)->contains(fn ($v) => ! empty($v['is_default']));
+
+        foreach ($variantsInput as $idx => $vData) {
+            $sku = trim((string) ($vData['sku'] ?? ''));
+            if ($sku === '') {
+                $sku = $part->sku . '-V' . ($idx + 1);
+            }
+            $payload = [
+                'sku' => $sku,
+                'variant_name' => trim((string) ($vData['variant_name'] ?? 'Tiêu chuẩn')),
+                'attributes' => $vData['attributes'] ?? null,
+                'price' => $vData['price'] ?? $part->price,
+                'original_price' => $vData['original_price'] ?? null,
+                'cost_price' => $vData['cost_price'] ?? $part->cost_price,
+                'is_default' => $hasDefault ? ! empty($vData['is_default']) : ($idx === 0),
+                'is_active' => array_key_exists('is_active', $vData) ? (bool) $vData['is_active'] : true,
+                'is_serialized' => array_key_exists('is_serialized', $vData) ? (bool) $vData['is_serialized'] : (bool) $part->is_serialized,
+            ];
+
+            if (! empty($vData['id'])) {
+                $variant = $part->variants()->where('id', $vData['id'])->first();
+                if ($variant) {
+                    $variant->update($payload);
+                    $keptIds[] = $variant->id;
+                    continue;
+                }
+            }
+            $created = $part->variants()->create($payload);
+            $keptIds[] = $created->id;
+        }
+
+        if (! empty($keptIds)) {
+            $part->variants()->whereNotIn('id', $keptIds)->delete();
+        }
+        $part->update(['has_variants' => count($keptIds) > 1]);
+    }
+
     public function edit(Part $inventory)
     {
         return Inertia::render('Inventory/Edit', [
-            'part' => $inventory->load('images'),
+            'part' => $inventory->load(['images', 'variants.warehouses']),
             'brands' => \App\Models\Brand::all(),
             'categories' => \App\Models\Category::all(),
             'units' => \App\Models\Unit::all(),
@@ -108,8 +181,11 @@ class PartController extends Controller implements HasMiddleware
     public function update(\App\Http\Requests\PartRequest $request, Part $inventory)
     {
         $validated = $request->validated();
+        $validated['specifications'] = ! empty($validated['specifications']) ? json_decode($validated['specifications'], true) : null;
+        if (empty($validated['is_sellable']) || empty($validated['is_active'])) $validated['is_published'] = false;
         
         $inventory->update($validated);
+        $this->syncPartVariants($inventory, $request->input('variants', []));
 
         if ($request->has('deleted_images')) {
             $imagesToDelete = $inventory->images()->whereIn('id', $request->deleted_images)->get();

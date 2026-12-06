@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'email', 'password', 'role', 'status'])]
+#[Fillable(['name', 'email', 'password', 'role', 'status', 'base_salary', 'commission_rate', 'warranty_bonus'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,7 +30,15 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'base_salary' => 'decimal:2',
+            'commission_rate' => 'decimal:2',
+            'warranty_bonus' => 'decimal:2',
         ];
+    }
+
+    public function commissions(): HasMany
+    {
+        return $this->hasMany(TicketCommission::class);
     }
 
     public function tickets(): \Illuminate\Database\Eloquent\Relations\BelongsToMany

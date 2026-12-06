@@ -1,0 +1,16 @@
+erDiagram
+    CUSTOMERS ||--o{ ORDERS : "mua hang"
+    CUSTOMERS ||--o{ PART_SERIALS : "so huu (ten + SDT)"
+    CUSTOMERS ||--o{ TICKETS : "tao phieu BH/SC"
+
+    PARTS ||--o{ PART_SERIALS : "quan ly tung may"
+    PARTS ||--o{ ORDER_DETAILS : "chi tiet ban"
+    ORDERS ||--|{ ORDER_DETAILS : "bao gom"
+    ORDERS ||--o{ PART_SERIALS : "xuat ban"
+
+    PART_SERIALS ||--o{ TICKETS : "gan lich su sua chua"
+    TICKETS ||--o{ ONSITE_TASKS : "lich hen tai nha"
+    TICKETS ||--o{ TICKET_COMMISSIONS : "sinh hoa hong"
+
+    USERS ||--o{ TICKET_COMMISSIONS : "nhan luong / hoa hong"
+    USERS ||--o{ ONSITE_TASKS : "KTV thuc hien"

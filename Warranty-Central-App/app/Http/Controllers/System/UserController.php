@@ -31,6 +31,9 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'role' => 'required|in:admin,receptionist,technician',
+            'base_salary' => 'nullable|numeric|min:0',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'warranty_bonus' => 'nullable|numeric|min:0',
         ]);
 
         $user = User::create([
@@ -39,6 +42,9 @@ class UserController extends Controller
             'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
             'role' => $request->role,
             'status' => 'pending',
+            'base_salary' => $request->input('base_salary', 0),
+            'commission_rate' => $request->input('commission_rate', 10),
+            'warranty_bonus' => $request->input('warranty_bonus', 50000),
         ]);
 
         $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
@@ -64,12 +70,18 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class.',email,'.$user->id,
             'role' => 'required|in:admin,receptionist,technician',
+            'base_salary' => 'nullable|numeric|min:0',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'warranty_bonus' => 'nullable|numeric|min:0',
         ]);
 
         $user->fill([
             'name' => $request->name,
             'email' => $request->email,
             'role' => $request->role,
+            'base_salary' => $request->input('base_salary', $user->base_salary ?? 0),
+            'commission_rate' => $request->input('commission_rate', $user->commission_rate ?? 10),
+            'warranty_bonus' => $request->input('warranty_bonus', $user->warranty_bonus ?? 50000),
         ]);
 
         if ($request->filled('password')) {

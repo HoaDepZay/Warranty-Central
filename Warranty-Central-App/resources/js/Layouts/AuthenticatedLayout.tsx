@@ -123,7 +123,34 @@ export default function AuthenticatedLayout({
                                         >
                                             Danh sách
                                         </Link>
-                                        {user.role === 'admin' && (
+                                        <li>
+                            <Link
+                                href={route('warranty-serials.index')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                    url.startsWith('/warranty-serials')
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">qr_code_scanner</span>
+                                Bảo hành Serial
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href={route('commissions.index')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                    url.startsWith('/commissions')
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">payments</span>
+                                Lương & Hoa hồng
+                            </Link>
+                        </li>
+
+                        {user.role === 'admin' && (
                                             <>
                                                 <Link
                                                     href={route('brands.index')}
@@ -198,20 +225,75 @@ export default function AuthenticatedLayout({
                             </div>
                         </li>
 
+                        <li>
+                            <Link
+                                href={route('warranty-serials.index')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                    url.startsWith('/warranty-serials')
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">qr_code_scanner</span>
+                                Bảo hành Serial
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href={route('commissions.index')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                    url.startsWith('/commissions')
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">payments</span>
+                                Lương & Hoa hồng
+                            </Link>
+                        </li>
+
                         {user.role === 'admin' && (
-                            <li>
-                                <Link
-                                    href={route('users.index')}
-                                    className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
-                                        url.startsWith('/users')
-                                            ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
-                                            : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
-                                    }`}
-                                >
-                                    <span className="material-symbols-outlined">badge</span>
-                                    {t('sidebar.employees')}
-                                </Link>
-                            </li>
+                            <>
+                                <li>
+                                    <Link
+                                        href={route('users.index')}
+                                        className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                            url.startsWith('/users')
+                                                ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                                : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined">badge</span>
+                                        {t('sidebar.employees')}
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href={route('storefront.settings.edit')}
+                                        className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                            url.startsWith('/storefront/settings')
+                                                ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                                : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined">storefront</span>
+                                        Cấu hình cửa hàng
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href={route('storefront.returns.index')}
+                                        className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                            url.startsWith('/storefront/returns')
+                                                ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                                : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined">assignment_return</span>
+                                        Yêu cầu trả hàng
+                                    </Link>
+                                </li>
+                            </>
                         )}
                         <li>
                             <Link

@@ -1,0 +1,62 @@
+[
+  {
+    "sku": "WS-OLED-15PM",
+    "name": "Màn hình OLED iPhone 15 Pro Max",
+    "brand": "Apple",
+    "category": "Màn hình điện thoại",
+    "price": 6450000,
+    "stock": 14,
+    "image": "assets/images/phone-screen.webp",
+    "desc": "Cụm màn hình OLED thay thế; cần đối chiếu mã máy và phiên bản trước khi lắp đặt."
+  },
+  {
+    "sku": "WS-BAT-14P",
+    "name": "Pin Lithium iPhone 14 Pro (3200mAh)",
+    "brand": "Apple",
+    "category": "Pin thay thế",
+    "price": 890000,
+    "stock": 28,
+    "image": "assets/images/iphone-battery.webp",
+    "desc": "Pin thay thế dành cho thiết bị tương thích; thông số chỉ mang tính minh họa."
+  },
+  {
+    "sku": "WS-MB-B760M",
+    "name": "Bo mạch chủ ASUS TUF B760M-Plus",
+    "brand": "ASUS",
+    "category": "Bo mạch chủ",
+    "price": 3890000,
+    "stock": 7,
+    "image": "assets/images/motherboard.webp",
+    "desc": "Bo mạch chủ dòng ASUS TUF; cần kiểm tra phiên bản và socket trước khi đặt."
+  },
+  {
+    "sku": "WS-SSD-990P1T",
+    "name": "SSD Samsung 990 Pro 1TB",
+    "brand": "Samsung",
+    "category": "Phụ kiện điện tử",
+    "price": 2650000,
+    "stock": 2,
+    "image": "assets/images/ssd.webp",
+    "desc": "Ổ SSD NVMe dung lượng 1TB; dữ liệu sản phẩm minh họa."
+  },
+  {
+    "sku": "WS-USBC-S24",
+    "name": "Cụm cáp sạc USB-C Galaxy S24",
+    "brand": "Samsung",
+    "category": "Phụ kiện điện tử",
+    "price": 420000,
+    "stock": 41,
+    "image": "assets/images/usb-c.webp",
+    "desc": "Cụm cáp sạc thay thế dành cho dòng máy tương thích."
+  },
+  {
+    "sku": "WS-FAN-MBP2",
+    "name": "Quạt tản nhiệt MacBook Pro M2",
+    "brand": "Apple",
+    "category": "Phụ kiện điện tử",
+    "price": 1150000,
+    "stock": 0,
+    "image": "assets/images/macbook-fan.webp",
+    "desc": "Linh kiện tản nhiệt; sản phẩm mẫu hiện đang hết hàng."
+  }
+]

@@ -85,6 +85,7 @@ class TicketRepository implements TicketRepositoryInterface
     {
         return \App\Models\Part::with(['unit', 'category', 'brand', 'warehouses'])
             ->where('is_active', true)
+            ->where('is_repairable', true)
             ->whereHas('warehouses', fn($q) => $q->where('part_warehouse.stock', '>', 0))
             ->get();
     }

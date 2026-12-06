@@ -79,6 +79,10 @@ class TicketService
 
             $ticket->save();
 
+            if (in_array($newStatus, ['completed', 'returned'], true)) {
+                app(CommissionService::class)->calculateForTicket($ticket);
+            }
+
             $logNote = "Trạng thái thay đổi từ '$oldStatus' sang '$newStatus'.";
             if ($note) {
                 $logNote .= " Ghi chú: " . $note;
@@ -102,6 +106,10 @@ class TicketService
             $ticket->save();
             
             $this->logAction($ticket->id, $userId, 'costs_updated', 'Đã cập nhật chi phí dịch vụ/báo giá');
+
+            if (in_array($ticket->status, ['completed', 'returned'], true)) {
+                app(CommissionService::class)->calculateForTicket($ticket);
+            }
         });
     }
 

@@ -25,9 +25,16 @@ class CustomerController extends Controller
     {
         $customer->load(['tickets.users', 'orders.user', 'orders.warehouse']);
         $customer->loadCount(['tickets', 'orders']);
+
+        $ownedSerials = \App\Models\PartSerial::with([
+            'part:id,name,sku,warranty_months',
+            'soldOrder:id,order_code,created_at',
+            'tickets:id,part_serial_id,ticket_code,type,status,created_at',
+        ])->where('customer_id', $customer->id)->latest()->get();
         
         return Inertia::render('Customers/Show', [
-            'customer' => $customer
+            'customer' => $customer,
+            'ownedSerials' => $ownedSerials,
         ]);
     }
 

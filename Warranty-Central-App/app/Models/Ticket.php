@@ -9,6 +9,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ticket extends Model
 {
+    public const TYPE_WARRANTY = 'warranty';
+    public const TYPE_WARRANTY_ONSITE = 'warranty_onsite';
+    public const TYPE_REPAIR = 'repair';
+    public const TYPE_REPAIR_ONSITE = 'repair_onsite';
+
+    public const ALL_TYPES = [
+        self::TYPE_WARRANTY,
+        self::TYPE_WARRANTY_ONSITE,
+        self::TYPE_REPAIR,
+        self::TYPE_REPAIR_ONSITE,
+    ];
+
     protected $guarded = ['id'];
 
     protected $casts = [
@@ -21,7 +33,28 @@ class Ticket extends Model
         'returned_at' => 'datetime',
         'paid_at' => 'datetime',
         'customer_desired_date' => 'date:Y-m-d',
+        'warranty_verified' => 'boolean',
     ];
+
+    public function isOnsite(): bool
+    {
+        return in_array($this->type, [self::TYPE_WARRANTY_ONSITE, self::TYPE_REPAIR_ONSITE], true);
+    }
+
+    public function isWarranty(): bool
+    {
+        return in_array($this->type, [self::TYPE_WARRANTY, self::TYPE_WARRANTY_ONSITE], true);
+    }
+
+    public function partSerial(): BelongsTo
+    {
+        return $this->belongsTo(PartSerial::class);
+    }
+
+    public function commissions(): HasMany
+    {
+        return $this->hasMany(TicketCommission::class);
+    }
 
     public function customer(): BelongsTo
     {

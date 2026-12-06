@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, router } from "@inertiajs/react";
 import dayjs from "dayjs";
 import Swal from "sweetalert2";
+import { TICKET_TYPE_LABELS, TICKET_TYPE_BADGES } from "@/utils/ticketTypes";
 
 export interface TicketCardProps {
     ticket: any;
@@ -191,18 +192,10 @@ export default function TicketCard({
                     <div className="flex items-center gap-1.5 shrink-0">
                         <span
                             className={`px-2 py-0.5 rounded text-[11px] font-bold border uppercase tracking-wider ${
-                                ticket.type === "warranty"
-                                    ? "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/30 dark:text-teal-300 dark:border-teal-800"
-                                    : (ticket.type === "on-site" || ticket.type === "on_site" || ticket.type === "onsite")
-                                    ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800"
-                                    : "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-800"
+                                TICKET_TYPE_BADGES[ticket.type] || "bg-blue-50 text-blue-700 border-blue-200"
                             }`}
                         >
-                            {ticket.type === "warranty"
-                                ? "Bảo hành"
-                                : (ticket.type === "on-site" || ticket.type === "on_site" || ticket.type === "onsite")
-                                  ? "Tại nhà"
-                                  : "Sửa chữa"}
+                            {TICKET_TYPE_LABELS[ticket.type] || "Sửa chữa"}
                         </span>
 
                         {variant !== "kanban" && (

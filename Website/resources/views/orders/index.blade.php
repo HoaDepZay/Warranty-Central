@@ -1,0 +1,8 @@
+@extends('layouts.store')
+@section('title', 'Tài khoản & đơn hàng')
+@section('content')
+<div class="breadcrumb"><a href="{{ route('home') }}">Trang chủ</a> / Tài khoản</div><div class="profile section"><div class="avatar">{{ mb_substr(session('store_customer.name', 'K'), 0, 1) }}</div><div><h1>{{ session('store_customer.name') }}</h1><p class="muted">{{ session('store_customer.email') }} · {{ session('store_customer.phone') }}</p></div><form action="{{ route('account.logout') }}" method="post" class="ml-auto">@csrf<button class="btn secondary" type="submit">Đăng xuất</button></form></div>
+<div class="panel"><div class="section-head"><div><h2>Lịch sử đơn hàng</h2><p class="muted">Theo dõi tiến trình và thông tin thanh toán</p></div><a href="{{ route('products.index') }}">Tiếp tục mua sắm →</a></div>
+@forelse($orders as $order)<article class="order-card"><div class="section-head"><b>{{ $order['order_code'] ?? '' }}</b><span class="pill">{{ $order['status_label'] ?? $order['status'] ?? '' }}</span></div><p class="muted">Ngày đặt: {{ $order['created_at'] ?? '' }} · {{ count($order['items'] ?? $order['order_details'] ?? []) }} sản phẩm</p><div class="section-head"><b>{{ number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') }} ₫</b><a href="{{ route('orders.show', $order['order_code']) }}">Chi tiết đơn hàng →</a></div><small>{{ $order['payment_status_label'] ?? $order['payment_status'] ?? '' }}</small></article>@empty<div class="empty-state"><p>Chưa có đơn hàng.</p><a class="btn" href="{{ route('products.index') }}">Bắt đầu mua sắm</a></div>@endforelse
+</div>
+@endsection

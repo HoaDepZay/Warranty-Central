@@ -12,7 +12,7 @@
   "sidebar": {
     "dashboard": "Dashboard",
     "cases": "Cases",
-    "inventory": "Inventory",
+    "inventory": "Products",
     "employees": "Employees",
     "settings": "Settings",
     "system_name": "Management System"
@@ -65,8 +65,8 @@
     "error": "Error"
   },
   "inventory": {
-    "title": "Inventory Management",
-    "subtitle": "Manage component stock levels, requests, and activity.",
+    "title": "Product Management",
+    "subtitle": "Manage all devices, parts, accessories, stock levels, and activity.",
     "export": "Export",
     "request_stock": "Request Stock",
     "search_placeholder": "Search SKU, Name...",

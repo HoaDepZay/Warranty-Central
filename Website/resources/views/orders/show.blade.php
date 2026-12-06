@@ -1,0 +1,61 @@
+@extends('layouts.store')
+@section('title', 'Đơn hàng '.$order['order_code'])
+@section('content')
+<div class="breadcrumb"><a href="{{ route('account.index') }}">Tài khoản</a> / Đơn hàng {{ $order['order_code'] }}</div>
+@if(session('success'))<div class="notice">{{ session('success') }}</div>@endif
+@if($errors->any())<div class="notice">{{ $errors->first() }}</div>@endif
+<div class="panel">
+    <div class="section-head"><div><span class="sku">ĐƠN HÀNG #{{ $order['order_code'] }}</span><h1>Thông tin đơn hàng</h1><p class="muted">Ngày đặt: {{ $order['created_at'] ?? '' }} · Giao thành công: {{ $order['completed_at'] ?? 'Chưa giao' }}</p></div><span class="pill">{{ $order['status_label'] ?? $order['status'] }}</span></div>
+    <div class="success-grid"><div><h3>Thông tin giao hàng</h3><p>{{ $order['shipping_name'] ?? $order['customer']['name'] ?? '' }}</p><p>{{ $order['shipping_phone'] ?? $order['customer']['phone'] ?? '' }}</p><p>{{ $order['shipping_email'] ?? $order['customer']['email'] ?? '' }}</p><p>{{ $order['address'] ?? '' }}</p></div><div><h3>Thanh toán</h3><p>{{ $order['payment_method_label'] ?? $order['payment_method'] ?? '' }}</p><p>{{ $order['payment_status_label'] ?? $order['payment_status'] ?? '' }}</p><h3>Tổng cộng</h3><b>{{ number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') }} ₫</b></div></div>
+    @if(!empty($order['qr_url']) && ($order['payment_status'] ?? '') !== 'paid')
+        <div class="notice" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:14px;padding:18px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:16px 0;">
+            <img src="{{ $order['qr_url'] }}" alt="Mã QR thanh toán" style="width:190px;height:190px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;padding:6px;">
+            <div>
+                <h3 style="margin:0 0 8px;">Quét mã QR để thanh toán (SePay tự động xác nhận)</h3>
+                <p style="margin:4px 0;">Ngân hàng: <b>{{ $order['bank_name'] ?? '' }}</b></p>
+                <p style="margin:4px 0;">Số tài khoản: <b style="font-family:monospace;">{{ $order['bank_account_number'] ?? '' }}</b></p>
+                <p style="margin:4px 0;">Chủ tài khoản: <b>{{ $order['bank_account_name'] ?? '' }}</b></p>
+                <p style="margin:4px 0;">Số tiền: <b>{{ number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') }} ₫</b></p>
+                <p style="margin:4px 0;">Nội dung chuyển khoản: <b style="font-family:monospace;color:#0066cc;">{{ $order['order_code'] }}</b></p>
+                <small style="color:#475569;">Trang sẽ tự động cập nhật sau khi chuyển khoản thành công.</small>
+            </div>
+        </div>
+        <script>setInterval(function(){ window.location.reload(); }, 5000);</script>
+    @endif
+    <div class="panel"><h3>Chi tiết sản phẩm</h3>
+        @foreach($order['items'] ?? $order['order_details'] ?? [] as $item)
+            <div class="order-product"><img src="{{ $item['image_url'] ?? asset('assets/images/no-image.svg') }}" alt=""><div><b>{{ $item['part_name'] ?? $item['part']['name'] ?? '' }}</b><div class="sku">{{ $item['sku'] ?? $item['part']['sku'] ?? '' }} × {{ $item['quantity'] }}</div>
+                @if(!empty($item['warranty_months']))<small>Bảo hành {{ $item['warranty_months'] }} tháng tính từ ngày giao thành công.</small>@endif
+                @foreach($item['serials'] ?? [] as $serial)<small class="block">IMEI/Serial: {{ $serial['serial_number'] }} · Bảo hành đến {{ $serial['warranty_expires_at'] ?? 'chưa kích hoạt' }}</small>@endforeach
+            </div><b>{{ number_format((float) ($item['subtotal'] ?? 0), 0, ',', '.') }} ₫</b></div>
+        @endforeach
+        <div class="summary-line"><span>Phí giao hàng</span><b>{{ number_format((float) ($order['shipping_fee'] ?? 0), 0, ',', '.') }} ₫</b></div><div class="total"><span>Tổng đơn</span><strong>{{ number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') }} ₫</strong></div>
+    </div>
+    @if(in_array($order['status'], ['pending', 'processing'], true))<form action="{{ route('orders.cancel', $order['order_code']) }}" method="post" onsubmit="return confirm('Bạn muốn hủy đơn hàng này?')">@csrf<button class="remove-button" type="submit">Hủy đơn hàng</button></form>@endif
+    @php
+        $returnStatusLabels = [
+            'requested' => 'Chờ duyệt',
+            'approved' => 'Đã duyệt',
+            'rejected' => 'Từ chối',
+            'received' => 'Đã nhận hàng',
+            'refunded' => 'Đã hoàn tiền',
+            'cancelled' => 'Đã hủy',
+        ];
+    @endphp
+    @foreach($order['returns'] ?? [] as $return)<div class="notice"><b>Yêu cầu trả hàng {{ $return['return_code'] }}</b> · {{ $returnStatusLabels[$return['status']] ?? $return['status'] }} · {{ $return['created_at'] }}<br>{{ $return['staff_note'] ?? 'Cửa hàng đang xử lý yêu cầu.' }}@if(!empty($return['refund_amount']))<br>Số tiền hoàn: {{ number_format((float) $return['refund_amount'], 0, ',', '.') }} ₫@endif</div>@endforeach
+    @if($order['can_return'] ?? false)
+        <section class="panel"><h3>Yêu cầu trả hàng</h3><p>Gửi yêu cầu trong {{ $order['return_window_days'] }} ngày kể từ ngày giao thành công. Cửa hàng sẽ nhận và kiểm tra hàng trước khi ghi nhận hoàn tiền.</p>
+            @foreach($order['items'] as $index => $item)
+                <form action="{{ route('orders.returns.store', $order['order_code']) }}" method="post" class="panel">@csrf
+                    <input type="hidden" name="items[0][order_detail_id]" value="{{ $item['order_detail_id'] }}">
+                    <b>{{ $item['part_name'] }} ({{ $item['sku'] }})</b>
+                    <label class="block">Số lượng cần trả<input type="number" name="items[0][quantity]" min="1" max="{{ $item['quantity'] }}" value="1" required></label>
+                    @foreach($item['serials'] ?? [] as $serial)<label class="block"><input type="checkbox" name="items[0][serial_ids][]" value="{{ $serial['id'] }}"> {{ $serial['serial_number'] }}</label>@endforeach
+                    <label class="block">Lý do<textarea name="reason" rows="2" required></textarea></label>
+                    <button class="btn secondary" type="submit">Gửi yêu cầu trả mặt hàng này</button>
+                </form>
+            @endforeach
+        </section>
+    @endif
+</div>
+@endsection

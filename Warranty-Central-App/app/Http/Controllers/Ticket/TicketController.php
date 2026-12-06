@@ -52,17 +52,27 @@ class TicketController extends Controller implements HasMiddleware
     {
         $customers = $customerRepo->getAllOrderedByName(['id', 'name', 'phone', 'address']);
         $users = $userRepo->getStaffUsersOrderedByName(['id', 'name', 'role']);
+        $parts = \App\Models\Part::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'sku']);
 
         return Inertia::render('Tickets/Create', [
             'customers' => $customers,
             'users' => $users,
+            'parts' => $parts,
         ]);
     }
 
-    public function store(Request $request)
+    public function lookupSerial(Request $request, \App\Services\SerialWarrantyService $serialWarranty)
+    {
+        $serial = (string) $request->query('serial', '');
+        return response()->json($serialWarranty->lookupBySerial($serial));
+    }
+
+    public function store(Request $request, \App\Services\SerialWarrantyService $serialWarranty)
     {
         $validated = $request->validate([
-            'type'                    => 'required|in:warranty,repair,on-site',
+            'type'                    => 'required|in:warranty,warranty_onsite,repair,repair_onsite',
             'customer_id'             => 'required|exists:customers,id',
             'device_name'             => 'required|string|max:255',
             'device_serial'           => 'required|string|max:255',
@@ -75,11 +85,39 @@ class TicketController extends Controller implements HasMiddleware
             'technician_ids'          => 'nullable|array',
             'technician_ids.*'        => 'exists:users,id|different:lead_id',
             'priority'                => 'nullable|in:low,medium,high,urgent',
-            'onsite_address'          => 'nullable|required_if:type,on-site|string|max:500',
-            'scheduled_date'          => 'nullable|required_if:type,on-site|date',
-            'time_slot_start'         => 'nullable|required_if:type,on-site|string',
-            'time_slot_end'           => 'nullable|required_if:type,on-site|string',
+            'onsite_address'          => 'nullable|required_if:type,warranty_onsite,repair_onsite|string|max:500',
+            'scheduled_date'          => 'nullable|required_if:type,warranty_onsite,repair_onsite|date',
+            'time_slot_start'         => 'nullable|required_if:type,warranty_onsite,repair_onsite|string',
+            'time_slot_end'           => 'nullable|required_if:type,warranty_onsite,repair_onsite|string',
         ]);
+
+        // Kiểm tra điều kiện bảo hành theo Serial / IMEI
+        $lookup = $serialWarranty->lookupBySerial($validated['device_serial']);
+        $isWarrantyRequested = in_array($validated['type'], [\App\Models\Ticket::TYPE_WARRANTY, \App\Models\Ticket::TYPE_WARRANTY_ONSITE], true);
+        $autoConvertedMsg = null;
+
+        if ($isWarrantyRequested) {
+            if (empty($lookup['is_company_product'])) {
+                return back()->withErrors([
+                    'device_serial' => 'Chỉ chấp nhận bảo hành sản phẩm do công ty bán ra. Serial/IMEI này chưa có trong dữ liệu bán hàng (vui lòng chuyển sang Sửa chữa nếu khách sửa dịch vụ).',
+                ])->withInput();
+            }
+
+            $validated['part_serial_id'] = $lookup['part_serial_id'] ?? null;
+
+            if (! empty($lookup['is_under_warranty'])) {
+                $validated['warranty_verified'] = true;
+            } else {
+                $validated['type'] = $validated['type'] === \App\Models\Ticket::TYPE_WARRANTY_ONSITE
+                    ? \App\Models\Ticket::TYPE_REPAIR_ONSITE
+                    : \App\Models\Ticket::TYPE_REPAIR;
+                $validated['warranty_verified'] = false;
+                $autoConvertedMsg = 'Thiết bị đã hết hạn bảo hành — hệ thống đã tự động chuyển loại case sang Sửa chữa.';
+            }
+        } elseif (! empty($lookup['part_serial_id'])) {
+            $validated['part_serial_id'] = $lookup['part_serial_id'];
+            $validated['warranty_verified'] = ! empty($lookup['is_under_warranty']);
+        }
 
         if (empty($validated['estimated_cost'])) {
             $validated['estimated_cost'] = 0;
@@ -100,7 +138,8 @@ class TicketController extends Controller implements HasMiddleware
         $customerDesiredTimeEnd = $validated['time_slot_end'] ?? null;
         unset($validated['scheduled_date'], $validated['time_slot_start'], $validated['time_slot_end']);
 
-        if ($validated['type'] === 'on-site') {
+        $isOnsite = in_array($validated['type'], [\App\Models\Ticket::TYPE_WARRANTY_ONSITE, \App\Models\Ticket::TYPE_REPAIR_ONSITE], true);
+        if ($isOnsite) {
             $validated['customer_desired_date'] = $customerDesiredDate;
             $validated['customer_desired_time_start'] = $customerDesiredTimeStart;
             $validated['customer_desired_time_end'] = $customerDesiredTimeEnd;
@@ -108,7 +147,11 @@ class TicketController extends Controller implements HasMiddleware
 
         $ticket = $this->ticketService->createTicket($validated, $request->user()->id);
 
-        if ($ticket->type === 'on-site' && !empty($customerDesiredDate)) {
+        if ($autoConvertedMsg) {
+            $this->ticketService->logAction($ticket->id, $request->user()->id, 'warranty_expired_converted', $autoConvertedMsg);
+        }
+
+        if ($ticket->isOnsite() && !empty($customerDesiredDate)) {
             $timeRange = ($customerDesiredTimeStart ?? '08:00') . ' - ' . ($customerDesiredTimeEnd ?? '09:00');
             $this->ticketService->logAction(
                 $ticket->id,
@@ -138,7 +181,7 @@ class TicketController extends Controller implements HasMiddleware
     public function update(Request $request, Ticket $ticket)
     {
         $validated = $request->validate([
-            'type'                    => 'required|in:warranty,repair,on-site',
+            'type'                    => 'required|in:warranty,warranty_onsite,repair,repair_onsite',
             'customer_id'             => 'required|exists:customers,id',
             'device_name'             => 'required|string|max:255',
             'device_serial'           => 'required|string|max:255',
@@ -146,7 +189,7 @@ class TicketController extends Controller implements HasMiddleware
             'issue_description'       => 'required|string',
             'estimated_cost'          => 'nullable|numeric|min:0',
             'priority'                => 'nullable|in:low,medium,high,urgent',
-            'onsite_address'          => 'nullable|required_if:type,on-site|string|max:500',
+            'onsite_address'          => 'nullable|required_if:type,warranty_onsite,repair_onsite|string|max:500',
         ]);
 
         if (empty($validated['estimated_cost'])) {
@@ -163,7 +206,7 @@ class TicketController extends Controller implements HasMiddleware
     {
         $ticket = $this->ticketRepository->findByIdWithRelations(
             $ticket->id,
-            ['customer', 'users', 'parts.unit', 'messages.user', 'logs.user', 'onsiteTasks.technician']
+            ['customer', 'users', 'parts.unit', 'messages.user', 'logs.user', 'onsiteTasks.technician', 'partSerial.soldOrder', 'commissions.user']
         );
 
         // Get available parts with stock via repository

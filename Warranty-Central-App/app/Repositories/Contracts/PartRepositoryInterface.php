@@ -11,7 +11,7 @@ interface PartRepositoryInterface
     /**
      * Get paginated parts with optional search
      */
-    public function getPaginatedParts(?string $search, int $perPage = 10, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null): LengthAwarePaginator;
+    public function getPaginatedParts(?string $search, int $perPage = 12, ?int $brandId = null, ?int $categoryId = null, ?int $warehouseId = null, ?string $priceRange = null, ?string $itemType = null): LengthAwarePaginator;
 
     /**
      * Get recent transactions across all parts

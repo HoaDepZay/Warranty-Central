@@ -1,0 +1,257 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CustomerAccount;
+use App\Models\Order;
+use App\Models\OrderDetail;
+use App\Models\Part;
+use App\Models\PartTransaction;
+use App\Models\PartSerial;
+use App\Models\PartVariant;
+use App\Models\StorefrontSetting;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class StorefrontOrderService
+{
+    public function __construct(private readonly SerialWarrantyService $serialWarranty) {}
+
+    public function placeOrder(CustomerAccount $account, array $data): Order
+    {
+        return DB::transaction(function () use ($account, $data): Order {
+            $settings = StorefrontSetting::query()->lockForUpdate()->first();
+            $warehouseId = $settings?->online_warehouse_id;
+
+            if (! $warehouseId) {
+                throw ValidationException::withMessages(['order' => 'Cửa hàng chưa cấu hình kho bán online.']);
+            }
+
+            $lines = [];
+            $subtotal = 0;
+
+            foreach ($data['items'] as $item) {
+                $variant = PartVariant::query()
+                    ->where('sku', $item['sku'])
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                $part = $variant
+                    ? Part::query()->where('id', $variant->part_id)->where('is_active', true)->where('is_sellable', true)->where('is_published', true)->lockForUpdate()->first()
+                    : Part::query()->where('sku', $item['sku'])->where('is_active', true)->where('is_sellable', true)->where('is_published', true)->lockForUpdate()->first();
+
+                if ($part && ! $variant) {
+                    $variant = $part->variants()->where('is_default', true)->first() ?? $part->variants()->first();
+                }
+
+                if (! $part) {
+                    throw ValidationException::withMessages(['items' => "Sản phẩm {$item['sku']} hiện không được mở bán."]);
+                }
+
+                $variantStock = $variant
+                    ? DB::table('part_variant_warehouse')->where('part_variant_id', $variant->id)->where('warehouse_id', $warehouseId)->lockForUpdate()->first()
+                    : null;
+                $stock = DB::table('part_warehouse')
+                    ->where('part_id', $part->id)
+                    ->where('warehouse_id', $warehouseId)
+                    ->lockForUpdate()
+                    ->first();
+
+                $availQty = $variantStock ? $variantStock->stock : ($stock?->stock ?? 0);
+                if (! $stock || $availQty < $item['quantity']) {
+                    throw ValidationException::withMessages(['items' => "Sản phẩm {$part->name} không đủ tồn kho. Vui lòng cập nhật giỏ hàng."]);
+                }
+
+                $serials = collect();
+                if ($part->is_serialized) {
+                    $serials = PartSerial::query()->where('part_id', $part->id)
+                        ->where('warehouse_id', $warehouseId)->where('status', 'available')
+                        ->orderBy('id')->lockForUpdate()->limit($item['quantity'])->get();
+                }
+
+                $unitPrice = $variant ? (float) $variant->price : (float) $part->price;
+                $lineTotal = $unitPrice * $item['quantity'];
+                $subtotal += $lineTotal;
+                $lines[] = compact('part', 'variant', 'variantStock', 'stock', 'unitPrice', 'lineTotal', 'serials') + ['quantity' => $item['quantity']];
+            }
+
+            $shippingFee = (float) ($settings?->shipping_fee ?? 0);
+            $order = Order::query()->create([
+                'order_code' => $this->newOrderCode(),
+                'channel' => 'website',
+                'customer_id' => $account->customer_id,
+                'user_id' => null,
+                'warehouse_id' => $warehouseId,
+                'total_amount' => $subtotal + $shippingFee,
+                'shipping_fee' => $shippingFee,
+                'status' => 'pending',
+                'completed_at' => null,
+                'payment_method' => $data['payment_method'],
+                'payment_status' => 'pending',
+                'shipping_name' => $data['recipient_name'],
+                'shipping_phone' => $data['recipient_phone'],
+                'shipping_email' => $data['recipient_email'],
+                'address' => $data['address'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            foreach ($lines as $line) {
+                /** @var Part $part */
+                $part = $line['part'];
+                $variant = $line['variant'] ?? null;
+                $quantity = $line['quantity'];
+
+                $detail = OrderDetail::query()->create([
+                    'order_id' => $order->id,
+                    'part_id' => $part->id,
+                    'part_variant_id' => $variant?->id,
+                    'part_name' => $part->name,
+                    'variant_name' => $variant?->variant_name,
+                    'sku' => $variant?->sku ?? $part->sku,
+                    'warranty_months' => $part->warranty_months,
+                    'quantity' => $quantity,
+                    'unit_price' => $line['unitPrice'],
+                    'subtotal' => $line['lineTotal'],
+                ]);
+
+                if ($part->is_serialized && $line['serials']->isNotEmpty()) {
+                    $customer = $account->customer;
+                    foreach ($line['serials'] as $serial) {
+                        $detail->serials()->attach($serial->id);
+                        if ($customer) {
+                            $this->serialWarranty->assignSerialToCustomer($serial, $customer, $order, $part->warranty_months, false);
+                        } else {
+                            $serial->update(['status' => 'reserved', 'ticket_id' => null]);
+                        }
+                    }
+                }
+
+                if (! empty($line['variantStock'])) {
+                    DB::table('part_variant_warehouse')->where('id', $line['variantStock']->id)->decrement('stock', $quantity, ['updated_at' => now()]);
+                }
+                DB::table('part_warehouse')->where('id', $line['stock']->id)->decrement('stock', $quantity, ['updated_at' => now()]);
+
+                PartTransaction::query()->create([
+                    'part_id' => $part->id,
+                    'part_variant_id' => $variant?->id,
+                    'user_id' => null,
+                    'order_id' => $order->id,
+                    'warehouse_id' => $warehouseId,
+                    'type' => 'out',
+                    'quantity' => -$quantity,
+                    'description' => "Xuất kho đơn website {$order->order_code}" . ($variant ? " ({$variant->variant_name})" : ''),
+                ]);
+            }
+
+            return $order->load(['orderDetails.part.primaryImage', 'customer']);
+        });
+    }
+
+    public function cancelOrder(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($order->channel !== 'website' || ! in_array($order->status, ['pending', 'processing'], true)) {
+                throw ValidationException::withMessages(['order' => 'Đơn này không còn trong thời hạn tự hủy.']);
+            }
+
+            foreach ($order->orderDetails as $detail) {
+                $reserved = $detail->serials()->where('status', 'reserved')->get();
+                foreach ($reserved as $serial) {
+                    $this->serialWarranty->releaseSerialFromOrder($serial, 'available');
+                }
+                $detail->serials()->detach($reserved->modelKeys());
+                $stock = DB::table('part_warehouse')
+                    ->where('part_id', $detail->part_id)
+                    ->where('warehouse_id', $order->warehouse_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($stock) {
+                    DB::table('part_warehouse')->where('id', $stock->id)->increment('stock', $detail->quantity, ['updated_at' => now()]);
+                } else {
+                    DB::table('part_warehouse')->insert([
+                        'part_id' => $detail->part_id,
+                        'warehouse_id' => $order->warehouse_id,
+                        'stock' => $detail->quantity,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                PartTransaction::query()->create([
+                    'part_id' => $detail->part_id,
+                    'user_id' => null,
+                    'order_id' => $order->id,
+                    'warehouse_id' => $order->warehouse_id,
+                    'type' => 'in',
+                    'quantity' => $detail->quantity,
+                    'description' => "Hoàn kho do hủy đơn website {$order->order_code}",
+                ]);
+            }
+
+            $order->update([
+                'status' => 'cancelled',
+                'payment_status' => $order->payment_status === 'paid' ? 'refund_pending' : $order->payment_status,
+            ]);
+
+            return $order->fresh(['orderDetails.part.primaryImage', 'customer']);
+        });
+    }
+
+    public function markShipped(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+            if ($order->channel !== 'website' || $order->status !== 'processing') {
+                throw ValidationException::withMessages(['status' => 'Chỉ đơn đang chuẩn bị mới được chuyển sang đang giao.']);
+            }
+            $order->update(['status' => 'shipped']);
+            foreach ($order->orderDetails as $detail) {
+                $detail->serials()->where('status', 'reserved')->update(['status' => 'sold']);
+            }
+            return $order->fresh(['orderDetails.serials', 'customer']);
+        });
+    }
+
+    public function markCompleted(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            $order = Order::query()->lockForUpdate()->with('customer', 'orderDetails')->findOrFail($order->id);
+            if ($order->channel !== 'website' || $order->status !== 'shipped') {
+                throw ValidationException::withMessages(['status' => 'Chỉ đơn đang giao mới được xác nhận giao thành công.']);
+            }
+            $completedAt = now();
+            $order->update([
+                'status' => 'completed', 'completed_at' => $completedAt,
+                'payment_status' => $order->payment_method === 'cod' ? 'paid' : $order->payment_status,
+            ]);
+            foreach ($order->orderDetails as $detail) {
+                foreach ($detail->serials()->whereIn('status', ['sold', 'reserved'])->get() as $serial) {
+                    if ($detail->warranty_months) {
+                        $detail->serials()->updateExistingPivot($serial->id, [
+                            'warranty_started_at' => $completedAt,
+                            'warranty_expires_at' => $completedAt->copy()->addMonths($detail->warranty_months),
+                        ]);
+                    }
+                    if ($order->customer) {
+                        $this->serialWarranty->assignSerialToCustomer($serial, $order->customer, $order, $detail->warranty_months, true);
+                    }
+                }
+            }
+            return $order->fresh(['orderDetails.serials', 'customer']);
+        });
+    }
+
+    private function newOrderCode(): string
+    {
+        do {
+            $code = 'WEB-'.now()->format('Ymd').'-'.Str::upper(Str::random(5));
+        } while (Order::query()->where('order_code', $code)->exists());
+
+        return $code;
+    }
+}

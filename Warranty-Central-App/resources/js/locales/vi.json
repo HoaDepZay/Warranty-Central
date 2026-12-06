@@ -12,13 +12,13 @@
   "sidebar": {
     "dashboard": "Bảng điều khiển",
     "cases": "Đơn bảo hành",
-    "inventory": "Kho linh kiện",
+    "inventory": "Sản phẩm",
     "employees": "Nhân sự",
     "settings": "Cài đặt",
     "system_name": "Hệ thống Quản lý"
   },
   "topbar": {
-    "search": "Tìm kiếm đơn, linh kiện...",
+    "search": "Tìm kiếm đơn, sản phẩm...",
     "search_employees": "Tìm kiếm nhân viên...",
     "profile": "Hồ sơ"
   },
@@ -65,29 +65,29 @@
     "error": "Lỗi"
   },
   "inventory": {
-    "title": "Quản lý Linh kiện",
-    "subtitle": "Kiểm soát lượng tồn kho, yêu cầu nhập hàng và lịch sử xuất nhập.",
+    "title": "Danh sách Sản phẩm",
+    "subtitle": "Quản lý toàn bộ sản phẩm (Thiết bị, Linh kiện, Phụ kiện), tồn kho và lịch sử xuất nhập.",
     "export": "Xuất Excel",
     "request_stock": "Yêu cầu Nhập hàng",
-    "search_placeholder": "Tìm kiếm Mã SKU, Tên...",
+    "search_placeholder": "Tìm kiếm Mã SKU, Tên sản phẩm...",
     "table": {
       "image": "Hình ảnh",
       "sku": "Mã (SKU)",
-      "name": "Tên linh kiện",
+      "name": "Tên sản phẩm",
       "stock_level": "Tồn kho",
       "price": "Giá bán",
       "actions": "Thao tác"
     },
     "units": "đơn vị",
     "out_of_stock_badge": "HẾT",
-    "no_parts_found": "Chưa có dữ liệu linh kiện.",
+    "no_parts_found": "Chưa có dữ liệu sản phẩm.",
     "activity_log": "Nhật ký Giao dịch",
     "stock_added": "Nhập kho",
     "stock_depleted": "Xuất kho / Sử dụng",
     "stock_adjusted": "Điều chỉnh / Kiểm kho",
     "no_recent_activity": "Chưa có giao dịch nào gần đây.",
-    "add_part": "Thêm mới Linh kiện",
-    "edit_part": "Chỉnh sửa Linh kiện",
+    "add_part": "Thêm Sản phẩm",
+    "edit_part": "Chỉnh sửa Sản phẩm",
     "part_details": "Thông tin chi tiết",
     "selling_price": "Giá Bán",
     "cost_price": "Giá Vốn",

@@ -1,0 +1,38 @@
+flowchart TD
+    subgraph S1["1. BAN HANG VA DINH DANH SERIAL / IMEI"]
+        W["Website Ban Hang (Online)"] -->|"Dat don: giu cho Serial"| WO["Xuat kho Online & Giao thanh cong"]
+        P["POS Ban Le tai quay"] -->|"Quet/Chon Serial + Ten & SDT khach"| PO["Hoan tat don tai quay"]
+        WO --> ACT["Kich hoat Bao hanh dien tu\nGhi nhan Serial + Ten + SDT + Han BH"]
+        PO --> ACT
+    end
+
+    subgraph S2["2. TIEP NHAN TICKET VA TRA CUU BAO HANH"]
+        ACT -.->|"Luu so part_serials"| IN["Tao Ticket moi\nChon loai & Nhap Serial/IMEI"]
+        IN --> CHK{"Kiem tra Serial tren he thong"}
+        CHK -->|"Khong co / Khong phai SP CTY ban"| REJ["Tu choi Bao hanh\nGoi y chuyen Sua chua dich vu"]
+        CHK -->|"Co & Con han BH"| VAL_W["Chap nhan Bao hanh\nTu dien Khach + Thiet bi"]
+        CHK -->|"Co nhung Het han BH"| AUTO_R["Tu dong chuyen loai Ticket\nsang Sua chua co tinh phi"]
+    end
+
+    subgraph S3["3. XU LY KY THUAT VA LICH TAI NHA"]
+        VAL_W --> TYPE{"Phan loai 4 hinh thuc"}
+        AUTO_R --> TYPE
+        REJ --> TYPE
+        TYPE --> T1["Bao hanh tai cua hang (warranty)"]
+        TYPE --> T2["Sua chua tai cua hang (repair)"]
+        TYPE --> T3["Bao hanh tai nha (warranty_onsite)"]
+        TYPE --> T4["Sua chua tai nha (repair_onsite)"]
+
+        T3 & T4 --> OS["KTV dang ky khung gio di duoc\n(Kiem tra trung lich)"]
+        OS --> LEAD["Truong Ticket trao doi khach & Chot don"]
+        T1 & T2 & LEAD --> EXEC["Thuc hien: Kiem tra -> Cho linh kien -> Sua -> Test"]
+    end
+
+    subgraph S4["4. NGHIEM THU, HOA HONG KTV VA HAU MAI"]
+        EXEC --> DONE["Hoan thanh & Ban giao (completed / returned)"]
+        DONE --> COMM["Tinh Hoa hong / Phu cap KTV theo Ticket\n(Sua chua: % phi dich vu | Bao hanh: Phu cap ca)"]
+        DONE --> HIST["Ghi lich su bao hanh/sua chua vao Serial may"]
+        COMM --> PAY["Bang Luong & Hoa hong KTV hang thang"]
+        HIST --> LOOKUP["Khach tra cuu Bao hanh dien tu & Lich su sua chua"]
+        WO -.->|"Trong han doi tra"| RET["Yeu cau Doi/Tra hang & Hoan kho Serial"]
+    end

@@ -1,0 +1,11 @@
+/vendor
+/.composer-home
+/.composer-cache
+/.env
+/bootstrap/cache/*.php
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*.php
+/storage/logs/*.log
+/public/build
+/public/hot

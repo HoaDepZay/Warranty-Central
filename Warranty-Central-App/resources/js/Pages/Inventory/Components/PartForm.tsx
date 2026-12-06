@@ -141,6 +141,39 @@ export default function PartForm({
                             ></textarea>
                             {errors.description && <div className="text-error-rose text-sm mt-1">{errors.description}</div>}
                         </div>
+
+                        <div>
+                            <label htmlFor="item_type" className="block font-label-md text-label-md text-secondary mb-1">Nhóm hàng *</label>
+                            <select id="item_type" value={data.item_type} onChange={e => setData('item_type', e.target.value)} className="w-full px-3 py-2 border border-surface-border rounded bg-surface">
+                                <option value="component">Linh kiện</option><option value="device">Thiết bị</option><option value="accessory">Phụ kiện</option><option value="other">Khác</option>
+                            </select>
+                            {errors.item_type && <div className="text-error-rose text-sm mt-1">{errors.item_type}</div>}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded">
+                                <input type="checkbox" checked={Boolean(data.is_sellable)} onChange={e => setData('is_sellable', e.target.checked)} className="rounded border-surface-border text-primary w-5 h-5" />
+                                <span>Cho phép bán</span>
+                            </label>
+                            <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded">
+                                <input type="checkbox" checked={Boolean(data.is_repairable)} onChange={e => setData('is_repairable', e.target.checked)} className="rounded border-surface-border text-primary w-5 h-5" />
+                                <span>Dùng trong sửa chữa</span>
+                            </label>
+                        </div>
+                        {errors.is_sellable && <div className="text-error-rose text-sm">{errors.is_sellable}</div>}
+                        {errors.is_repairable && <div className="text-error-rose text-sm">{errors.is_repairable}</div>}
+
+                        <div>
+                            <label htmlFor="warranty_months" className="block font-label-md text-label-md text-secondary mb-1">Bảo hành (tháng)</label>
+                            <input id="warranty_months" type="number" min="0" max="1200" value={data.warranty_months} onChange={e => setData('warranty_months', e.target.value)} className="w-full px-3 py-2 border border-surface-border rounded bg-surface" />
+                            {errors.warranty_months && <div className="text-error-rose text-sm mt-1">{errors.warranty_months}</div>}
+                        </div>
+
+                        <div>
+                            <label htmlFor="specifications" className="block font-label-md text-label-md text-secondary mb-1">Thông số kỹ thuật (JSON)</label>
+                            <textarea id="specifications" rows={5} value={data.specifications} onChange={e => setData('specifications', e.target.value)} placeholder={'{\n  "CPU": "...",\n  "RAM": "..."\n}'} className="w-full px-3 py-2 border border-surface-border rounded bg-surface font-mono text-sm" />
+                            {errors.specifications && <div className="text-error-rose text-sm mt-1">Nhập JSON hợp lệ, tối đa 10.000 ký tự.</div>}
+                        </div>
                     </div>
 
                     <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-5">
@@ -244,6 +277,135 @@ export default function PartForm({
                             </div>
                         </div>
                     </div>
+
+                    {/* Biến thể sản phẩm (Màu sắc / Cấu hình) */}
+                    <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-4">
+                        <div className="flex items-center justify-between border-b border-surface-border pb-3">
+                            <div>
+                                <h3 className="font-headline-md text-[18px] text-on-surface">Biến thể sản phẩm (Màu sắc / Cấu hình)</h3>
+                                <p className="text-xs text-secondary mt-0.5">Nếu bỏ trống, hệ thống tự giữ 1 biến thể Tiêu chuẩn theo SKU và giá mặc định.</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const current = Array.isArray(data.variants) ? [...data.variants] : [];
+                                    current.push({
+                                        sku: data.sku ? `${data.sku}-V${current.length + 1}` : '',
+                                        variant_name: '',
+                                        price: data.price || 0,
+                                        original_price: '',
+                                        cost_price: data.cost_price || 0,
+                                        is_default: current.length === 0,
+                                        is_active: true,
+                                    });
+                                    setData('variants', current);
+                                }}
+                                className="px-3 py-1.5 rounded bg-primary text-white text-xs font-semibold hover:opacity-90 flex items-center gap-1"
+                            >
+                                <span className="material-symbols-outlined text-[16px]">add</span>
+                                Thêm biến thể
+                            </button>
+                        </div>
+
+                        {Array.isArray(data.variants) && data.variants.length > 0 ? (
+                            <div className="space-y-3">
+                                {data.variants.map((v: any, idx: number) => (
+                                    <div key={idx} className="p-3 rounded-lg border border-surface-border bg-surface grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                                        <div className="md:col-span-4">
+                                            <label className="block text-xs text-secondary mb-1">Tên biến thể *</label>
+                                            <input
+                                                type="text"
+                                                required
+                                                value={v.variant_name}
+                                                onChange={(e) => {
+                                                    const next = [...data.variants];
+                                                    next[idx] = { ...next[idx], variant_name: e.target.value };
+                                                    setData('variants', next);
+                                                }}
+                                                placeholder="VD: 16GB / 512GB / Xám"
+                                                className="w-full px-2.5 py-1.5 border border-surface-border rounded text-sm"
+                                            />
+                                        </div>
+                                        <div className="md:col-span-3">
+                                            <label className="block text-xs text-secondary mb-1">SKU biến thể</label>
+                                            <input
+                                                type="text"
+                                                value={v.sku}
+                                                onChange={(e) => {
+                                                    const next = [...data.variants];
+                                                    next[idx] = { ...next[idx], sku: e.target.value };
+                                                    setData('variants', next);
+                                                }}
+                                                placeholder="Tự sinh nếu trống"
+                                                className="w-full px-2.5 py-1.5 border border-surface-border rounded text-sm font-mono"
+                                            />
+                                        </div>
+                                        <div className="md:col-span-2">
+                                            <label className="block text-xs text-secondary mb-1">Giá bán *</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                required
+                                                value={v.price}
+                                                onChange={(e) => {
+                                                    const next = [...data.variants];
+                                                    next[idx] = { ...next[idx], price: e.target.value };
+                                                    setData('variants', next);
+                                                }}
+                                                className="w-full px-2.5 py-1.5 border border-surface-border rounded text-sm"
+                                            />
+                                        </div>
+                                        <div className="md:col-span-2">
+                                            <label className="block text-xs text-secondary mb-1">Giá vốn</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={v.cost_price}
+                                                onChange={(e) => {
+                                                    const next = [...data.variants];
+                                                    next[idx] = { ...next[idx], cost_price: e.target.value };
+                                                    setData('variants', next);
+                                                }}
+                                                className="w-full px-2.5 py-1.5 border border-surface-border rounded text-sm"
+                                            />
+                                        </div>
+                                        <div className="md:col-span-1 flex items-center justify-end gap-2">
+                                            <label className="flex items-center gap-1 text-xs cursor-pointer" title="Biến thể mặc định">
+                                                <input
+                                                    type="radio"
+                                                    name="default_variant"
+                                                    checked={Boolean(v.is_default)}
+                                                    onChange={() => {
+                                                        const next = data.variants.map((item: any, i: number) => ({
+                                                            ...item,
+                                                            is_default: i === idx,
+                                                        }));
+                                                        setData('variants', next);
+                                                    }}
+                                                />
+                                                MĐ
+                                            </label>
+                                            {data.variants.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const next = data.variants.filter((_: any, i: number) => i !== idx);
+                                                        setData('variants', next);
+                                                    }}
+                                                    className="text-error-rose hover:opacity-75"
+                                                    title="Xóa biến thể"
+                                                >
+                                                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-xs text-secondary italic">Chưa cấu hình biến thể riêng — đang dùng biến thể Tiêu chuẩn.</div>
+                        )}
+                    </div>
                 </div>
 
                 <div className="w-full lg:w-[400px] flex flex-col gap-6 shrink-0">
@@ -258,6 +420,15 @@ export default function PartForm({
                                 className="rounded border-surface-border text-primary focus:ring-primary w-5 h-5"
                             />
                             <span className="text-on-surface font-medium">Đang kinh doanh</span>
+                        </label>
+                        <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded bg-surface hover:bg-surface-variant transition-colors">
+                            <input
+                                type="checkbox"
+                                checked={Boolean(data.is_published)}
+                                onChange={e => setData('is_published', e.target.checked)}
+                                className="rounded border-surface-border text-primary focus:ring-primary w-5 h-5"
+                            />
+                            <span className="text-on-surface font-medium">Hiển thị trên website bán hàng</span>
                         </label>
                         
                         <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded bg-surface hover:bg-surface-variant transition-colors">

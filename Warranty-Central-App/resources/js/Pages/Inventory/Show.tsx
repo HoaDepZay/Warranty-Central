@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -45,6 +45,21 @@ interface Part {
     min_stock_level: number;
     is_active: boolean;
     is_serialized: boolean;
+    item_type: string;
+    is_sellable: boolean;
+    is_repairable: boolean;
+    is_published: boolean;
+    warranty_months: number | null;
+    serials: {
+        id: number;
+        serial_number: string;
+        status: string;
+        owner_name?: string | null;
+        owner_phone?: string | null;
+        warranty_expires_at?: string | null;
+        sold_order?: { id: number; order_code: string } | null;
+        warehouse?: { id: number; name: string } | null;
+    }[];
     description: string | null;
     unit: { id: number; name: string; short_name: string | null } | null;
     supplier: { id: number; name: string } | null;
@@ -69,6 +84,7 @@ export default function Show({ part, warehouses }: ShowProps) {
         data, setData, submit, processing, errors: formErrors, 
         isModalOpen, openModal, closeModal 
     } = useStockAdjustment(part.id, warehouses);
+    const serialForm = useForm({ warehouse_id: warehouses[0]?.id.toString() ?? '', serial_numbers: '' });
 
     return (
         <AuthenticatedLayout>
@@ -270,6 +286,10 @@ export default function Show({ part, warehouses }: ShowProps) {
                         <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-5">
                             <h3 className="font-headline-sm text-[18px] text-on-surface border-b border-surface-border pb-3">Thông tin chung</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-6">
+                                <div><span className="text-secondary text-sm mb-1 block">Nhóm hàng</span><span className="font-medium">{{ component: 'Linh kiện', device: 'Thiết bị', accessory: 'Phụ kiện', other: 'Khác' }[part.item_type] ?? part.item_type}</span></div>
+                                <div><span className="text-secondary text-sm mb-1 block">Mục đích</span><span className="font-medium">{part.is_sellable ? 'Bán' : ''}{part.is_sellable && part.is_repairable ? ' · ' : ''}{part.is_repairable ? 'Dùng sửa chữa' : ''}</span></div>
+                                <div><span className="text-secondary text-sm mb-1 block">Công khai website</span><span className="font-medium">{part.is_published ? 'Có' : 'Không'}</span></div>
+                                <div><span className="text-secondary text-sm mb-1 block">Bảo hành</span><span className="font-medium">{part.warranty_months ? `${part.warranty_months} tháng` : 'Chưa cấu hình'}</span></div>
                                 <div className="flex flex-col">
                                     <span className="text-secondary text-sm mb-1">Thương hiệu</span>
                                     <span className="text-on-surface font-medium">{part.brand ? part.brand.name : '-'}</span>
@@ -292,6 +312,51 @@ export default function Show({ part, warehouses }: ShowProps) {
                                 <span className="text-on-surface text-sm whitespace-pre-wrap">{part.description || 'Không có mô tả.'}</span>
                             </div>
                         </div>
+
+                        {(part as any).variants && (part as any).variants.length > 0 && (
+                            <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 space-y-4">
+                                <h3 className="font-headline-sm text-[18px] text-on-surface border-b border-surface-border pb-3">
+                                    Biến thể sản phẩm ({(part as any).variants.length})
+                                </h3>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left text-sm">
+                                        <thead className="bg-surface-container-low text-secondary text-xs uppercase">
+                                            <tr>
+                                                <th className="p-2.5">Phiên bản / Biến thể</th>
+                                                <th className="p-2.5">SKU</th>
+                                                <th className="p-2.5 text-right">Giá bán</th>
+                                                <th className="p-2.5 text-right">Giá vốn</th>
+                                                <th className="p-2.5 text-center">Mặc định</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-surface-border">
+                                            {(part as any).variants.map((v: any) => (
+                                                <tr key={v.id}>
+                                                    <td className="p-2.5 font-semibold text-on-surface">{v.variant_name}</td>
+                                                    <td className="p-2.5 font-mono text-xs">{v.sku}</td>
+                                                    <td className="p-2.5 text-right font-semibold text-primary">{formatCurrency(v.price)}</td>
+                                                    <td className="p-2.5 text-right text-secondary">{formatCurrency(v.cost_price)}</td>
+                                                    <td className="p-2.5 text-center">
+                                                        {v.is_default ? <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-semibold">Mặc định</span> : '—'}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+
+                        {part.is_serialized && <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 space-y-4">
+                            <div><h3 className="font-headline-sm text-[18px]">Serial / IMEI theo kho</h3><p className="text-secondary text-sm">Nhập tồn kho trước, sau đó ghi serial từng dòng. Chỉ serial khả dụng được bán.</p></div>
+                            <form onSubmit={e => { e.preventDefault(); serialForm.transform(d => ({ warehouse_id: d.warehouse_id, serial_numbers: d.serial_numbers.split(/\r?\n/).map(v => v.trim()).filter(Boolean) })); serialForm.post(route('inventory.serials.store', part.id), { onSuccess: () => serialForm.reset('serial_numbers') }); }} className="grid md:grid-cols-2 gap-3">
+                                <select value={serialForm.data.warehouse_id} onChange={e => serialForm.setData('warehouse_id', e.target.value)} className="rounded border-slate-300">{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
+                                <textarea rows={3} value={serialForm.data.serial_numbers} onChange={e => serialForm.setData('serial_numbers', e.target.value)} placeholder="Mỗi IMEI/serial một dòng" className="rounded border-slate-300" />
+                                {serialForm.errors.serial_numbers && <p className="md:col-span-2 text-error-rose text-sm">{serialForm.errors.serial_numbers}</p>}
+                                <button disabled={serialForm.processing} className="md:col-span-2 justify-self-start px-4 py-2 rounded bg-primary text-white">Ghi nhận serial</button>
+                            </form>
+                            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">IMEI/Serial</th><th className="p-2">Kho</th><th className="p-2">Trạng thái</th><th className="p-2">Chủ sở hữu</th><th className="p-2">Đơn bán</th><th className="p-2">Hạn BH</th></tr></thead><tbody>{part.serials?.map(s => <tr key={s.id} className="border-t"><td className="p-2 font-mono font-semibold">{s.serial_number}</td><td className="p-2">{s.warehouse?.name ?? '—'}</td><td className="p-2">{s.status}</td><td className="p-2">{s.owner_name ? `${s.owner_name} (${s.owner_phone ?? ''})` : '—'}</td><td className="p-2">{s.sold_order?.order_code ?? '—'}</td><td className="p-2">{s.warranty_expires_at ? dayjs(s.warranty_expires_at).format('DD/MM/YYYY') : '—'}</td></tr>)}</tbody></table></div>
+                        </div>}
 
                         {/* Giá & Cảnh báo */}
                         <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-5">

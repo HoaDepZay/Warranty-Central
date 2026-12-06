@@ -14,7 +14,8 @@ interface Order {
     status: string;
     created_at: string;
     customer: { name: string; phone: string };
-    user: { name: string };
+    user: { name: string } | null;
+    channel?: string;
     warehouse: { name: string };
     order_details_count: number;
 }
@@ -179,7 +180,7 @@ export default function Index({ orders, warehouses, users, filters, flash, error
                                     </td>
                                     <td className="p-4 text-secondary">{dayjs(order.created_at).format('DD/MM/YYYY HH:mm')}</td>
                                     <td className="p-4 font-bold text-on-surface">{formatCurrency(order.total_amount)}</td>
-                                    <td className="p-4 text-secondary">{order.user.name}</td>
+                                    <td className="p-4 text-secondary">{order.user?.name || (order.channel === 'website' ? 'Website' : '—')}</td>
                                     <td className="p-4">
                                         <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
                                             order.status === 'cancelled' 

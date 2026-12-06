@@ -1,5 +1,6 @@
 import React from 'react';
 import TicketStatusStepper from './TicketStatusStepper';
+import { TICKET_TYPE_LABELS, TICKET_TYPE_BADGES, isOnsiteTicketType, isWarrantyTicketType } from '@/utils/ticketTypes';
 
 interface TicketInfoTabProps {
     ticket: any;
@@ -248,16 +249,12 @@ export default function TicketInfoTab({
                         <div>
                             <div className="text-xs text-brand-lavender font-bold uppercase tracking-wider mb-3">Phân loại đơn</div>
                             <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border shadow-sm ${
-                                ticket.type === 'warranty' 
-                                ? 'bg-teal-50 text-teal-700 border-teal-200' 
-                                : (ticket.type === 'on-site' || ticket.type === 'on_site' || ticket.type === 'onsite')
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-blue-50 text-blue-700 border-blue-200'
+                                TICKET_TYPE_BADGES[ticket.type] || 'bg-blue-50 text-blue-700 border-blue-200'
                             }`}>
                                 <span className="material-symbols-outlined text-[20px]">
-                                    {ticket.type === 'warranty' ? 'verified_user' : (ticket.type === 'on-site' || ticket.type === 'on_site' || ticket.type === 'onsite') ? 'home_pin' : 'build'}
+                                    {isWarrantyTicketType(ticket.type) ? 'verified_user' : isOnsiteTicketType(ticket.type) ? 'home_pin' : 'build'}
                                 </span>
-                                {ticket.type === 'warranty' ? 'Bảo hành' : (ticket.type === 'on-site' || ticket.type === 'on_site' || ticket.type === 'onsite') ? 'Hỗ trợ tại nhà' : 'Sửa chữa'}
+                                {TICKET_TYPE_LABELS[ticket.type] || 'Sửa chữa'}
                             </span>
                         </div>
                         

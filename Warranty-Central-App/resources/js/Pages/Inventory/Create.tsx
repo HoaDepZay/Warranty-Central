@@ -22,12 +22,19 @@ export default function Create({ auth, brands, categories, units, suppliers }: P
         unit_id: '',
         supplier_id: '',
         description: '',
+        item_type: 'component',
+        is_sellable: true,
+        is_repairable: true,
+        warranty_months: '',
+        specifications: '',
         images: [] as File[],
         price: '',
         cost_price: '',
         min_stock_level: 0,
         is_active: true,
+        is_published: false,
         is_serialized: false,
+        variants: [] as any[],
     });
 
     const submit = (e: React.FormEvent) => {
