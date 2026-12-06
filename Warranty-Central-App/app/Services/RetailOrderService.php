@@ -37,6 +37,7 @@ class RetailOrderService
                 'total_amount' => 0, // Sẽ update sau khi tính tổng
                 'status' => 'completed',
                 'completed_at' => now(),
+                'qr_expires_at' => $paymentMethod === 'bank_qr' ? now()->addMinutes(15) : null,
                 'payment_method' => $paymentMethod,
                 'payment_status' => $paymentMethod === 'bank_qr' ? 'pending' : 'paid',
                 'shipping_name' => $customer->name,

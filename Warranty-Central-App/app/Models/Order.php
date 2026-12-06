@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['order_code', 'customer_id', 'user_id', 'warehouse_id', 'total_amount', 'status', 'address', 'notes', 'channel', 'payment_method', 'payment_status', 'shipping_fee', 'shipping_name', 'shipping_phone', 'shipping_email', 'completed_at'])]
+#[Fillable(['order_code', 'customer_id', 'user_id', 'warehouse_id', 'total_amount', 'status', 'address', 'notes', 'channel', 'payment_method', 'payment_status', 'shipping_fee', 'shipping_name', 'shipping_phone', 'shipping_email', 'completed_at', 'qr_expires_at'])]
 class Order extends Model
 {
     protected function casts(): array
     {
-        return ['total_amount' => 'decimal:2', 'shipping_fee' => 'decimal:2', 'completed_at' => 'datetime'];
+        return ['total_amount' => 'decimal:2', 'shipping_fee' => 'decimal:2', 'completed_at' => 'datetime', 'qr_expires_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

@@ -8,19 +8,42 @@
     <div class="section-head"><div><span class="sku">ĐƠN HÀNG #{{ $order['order_code'] }}</span><h1>Thông tin đơn hàng</h1><p class="muted">Ngày đặt: {{ $order['created_at'] ?? '' }} · Giao thành công: {{ $order['completed_at'] ?? 'Chưa giao' }}</p></div><span class="pill">{{ $order['status_label'] ?? $order['status'] }}</span></div>
     <div class="success-grid"><div><h3>Thông tin giao hàng</h3><p>{{ $order['shipping_name'] ?? $order['customer']['name'] ?? '' }}</p><p>{{ $order['shipping_phone'] ?? $order['customer']['phone'] ?? '' }}</p><p>{{ $order['shipping_email'] ?? $order['customer']['email'] ?? '' }}</p><p>{{ $order['address'] ?? '' }}</p></div><div><h3>Thanh toán</h3><p>{{ $order['payment_method_label'] ?? $order['payment_method'] ?? '' }}</p><p>{{ $order['payment_status_label'] ?? $order['payment_status'] ?? '' }}</p><h3>Tổng cộng</h3><b>{{ number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') }} ₫</b></div></div>
     @if(!empty($order['qr_url']) && ($order['payment_status'] ?? '') !== 'paid')
-        <div class="notice" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:14px;padding:18px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:16px 0;">
-            <img src="{{ $order['qr_url'] }}" alt="Mã QR thanh toán" style="width:190px;height:190px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;padding:6px;">
-            <div>
-                <h3 style="margin:0 0 8px;">Quét mã QR để thanh toán (SePay tự động xác nhận)</h3>
-                <p style="margin:4px 0;">Ngân hàng: <b>{{ $order['bank_name'] ?? '' }}</b></p>
-                <p style="margin:4px 0;">Số tài khoản: <b style="font-family:monospace;">{{ $order['bank_account_number'] ?? '' }}</b></p>
-                <p style="margin:4px 0;">Chủ tài khoản: <b>{{ $order['bank_account_name'] ?? '' }}</b></p>
-                <p style="margin:4px 0;">Số tiền: <b>{{ number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') }} ₫</b></p>
-                <p style="margin:4px 0;">Nội dung chuyển khoản: <b style="font-family:monospace;color:#0066cc;">{{ $order['order_code'] }}</b></p>
-                <small style="color:#475569;">Trang sẽ tự động cập nhật sau khi chuyển khoản thành công.</small>
+        <div class="notice" style="background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;align-items:center;margin:18px 0;">
+            <div style="text-align:center;">
+                <div style="display:inline-block;padding:12px;background:#fff;border:2px solid #bfdbfe;border-radius:16px;">
+                    <img src="{{ $order['qr_url'] }}" alt="Mã QR thanh toán" style="width:210px;height:210px;display:block;border-radius:8px;">
+                </div>
+                <div id="qrCountdownWrap" style="margin-top:10px;font-size:13px;font-weight:700;color:#b45309;">
+                    Hết hạn phiên QR sau: <span id="qrCountdown" style="font-family:monospace;">15:00</span>
+                </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:14px;">
+                <h3 style="margin:0 0 4px;color:#0f172a;">Quét mã QR để thanh toán (SePay tự động xác nhận)</h3>
+                <div>Ngân hàng: <b>{{ $order['bank_name'] ?? '' }}</b> · Chủ TK: <b>{{ $order['bank_account_name'] ?? '' }}</b></div>
+                <div>Số tài khoản: <b style="font-family:monospace;font-size:15px;">{{ $order['bank_account_number'] ?? '' }}</b></div>
+                <div>Số tiền: <b style="color:#047857;font-size:16px;">{{ number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') }} ₫</b></div>
+                <div>Nội dung chuyển khoản: <b style="font-family:monospace;color:#0066cc;font-size:15px;">{{ $order['order_code'] }}</b></div>
+                <small style="color:#64748b;">Hệ thống tự động kiểm tra và cập nhật trạng thái đơn hàng mỗi 5 giây.</small>
             </div>
         </div>
-        <script>setInterval(function(){ window.location.reload(); }, 5000);</script>
+        <script>
+            (function(){
+                var expiresAt = {{ !empty($order['qr_expires_at']) ? 'new Date(' . json_encode($order['qr_expires_at']) . ').getTime()' : '(Date.now() + 15 * 60 * 1000)' }};
+                var el = document.getElementById('qrCountdown');
+                function tick() {
+                    var diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+                    var m = String(Math.floor(diff / 60)).padStart(2, '0');
+                    var s = String(diff % 60).padStart(2, '0');
+                    if (el) el.textContent = m + ':' + s;
+                    if (diff === 0 && document.getElementById('qrCountdownWrap')) {
+                        document.getElementById('qrCountdownWrap').innerHTML = '<span style="color:#dc2626;">Phiên QR đã hết hạn (15 phút) — Vui lòng tải lại hoặc liên hệ cửa hàng.</span>';
+                    }
+                }
+                tick();
+                setInterval(tick, 1000);
+                setInterval(function(){ window.location.reload(); }, 5000);
+            })();
+        </script>
     @elseif(($order['payment_method'] ?? '') === 'bank_transfer' && ($order['payment_status'] ?? '') !== 'paid')
         <div class="notice" style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:14px 16px;margin:16px 0;">
             <b>Chưa thể tạo mã QR thanh toán:</b> Admin chưa cấu hình <b>Mã ngân hàng &amp; Số tài khoản nhận tiền</b> trong mục <i>Cấu hình cửa hàng</i> (<code>/storefront/settings</code>).

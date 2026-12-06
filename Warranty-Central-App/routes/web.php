@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::get('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'show'])->name('retail.show');
     Route::put('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'update'])->name('retail.update');
     Route::post('retail/{order}/cancel', [\App\Http\Controllers\Retail\RetailOrderController::class, 'cancel'])->name('retail.cancel');
+    Route::post('retail/{order}/refresh-qr', [\App\Http\Controllers\Retail\RetailOrderController::class, 'refreshQr'])->name('retail.refresh-qr');
     Route::patch('retail/{order}/website-status', [\App\Http\Controllers\Retail\RetailOrderController::class, 'updateWebsiteStatus'])->name('retail.website-status')->middleware('is_admin');
     Route::patch('retail/{order}/website-payment', [\App\Http\Controllers\Retail\RetailOrderController::class, 'updateWebsitePayment'])->name('retail.website-payment')->middleware('is_admin');
     Route::delete('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'destroy'])->name('retail.destroy');

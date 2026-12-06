@@ -3,6 +3,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import dayjs from 'dayjs';
 import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
 import { formatCurrency } from '@/utils/format';
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
@@ -51,17 +52,43 @@ interface Order {
     order_details: OrderDetail[];
 }
 
-export default function Show({ order, customers, sepayQr, flash, errors: pageErrors }: PageProps<{ order: Order, customers: Customer[], sepayQr?: { qr_url?: string | null; bank_name?: string | null; bank_code?: string; account_name?: string | null; account_number?: string | null }, flash?: { success?: string }, errors?: { error?: string } }>) {
+export default function Show({ order, customers, sepayQr, flash, errors: pageErrors }: PageProps<{ order: Order, customers: Customer[], sepayQr?: { qr_url?: string | null; bank_name?: string | null; bank_code?: string; account_name?: string | null; account_number?: string | null; expires_at?: string | null; ttl_minutes?: number }, flash?: { success?: string }, errors?: { error?: string } }>) {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [secondsLeft, setSecondsLeft] = useState<number>(() => {
+        if (!sepayQr?.expires_at) return 900;
+        return Math.max(0, Math.floor((new Date(sepayQr.expires_at).getTime() - Date.now()) / 1000));
+    });
 
     useEffect(() => {
-        if ((order.payment_method === 'bank_qr' || order.payment_method === 'bank_transfer') && order.payment_status !== 'paid') {
+        if (!sepayQr?.expires_at) return;
+        const updateTimer = () => {
+            const diff = Math.max(0, Math.floor((new Date(sepayQr.expires_at!).getTime() - Date.now()) / 1000));
+            setSecondsLeft(diff);
+        };
+        updateTimer();
+        const t = setInterval(updateTimer, 1000);
+        return () => clearInterval(t);
+    }, [sepayQr?.expires_at]);
+
+    useEffect(() => {
+        if ((order.payment_method === 'bank_qr' || order.payment_method === 'bank_transfer') && order.payment_status !== 'paid' && secondsLeft > 0) {
             const timer = setInterval(() => {
                 router.reload({ only: ['order', 'sepayQr'] });
             }, 5000);
             return () => clearInterval(timer);
         }
-    }, [order.payment_method, order.payment_status]);
+    }, [order.payment_method, order.payment_status, secondsLeft]);
+
+    const formatCountdown = (sec: number) => {
+        const m = Math.floor(sec / 60).toString().padStart(2, '0');
+        const s = (sec % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    };
+
+    const copyText = (text: string, label: string) => {
+        navigator.clipboard?.writeText(text);
+        toast.success(`Đã sao chép ${label}`);
+    };
     const { data, setData, put, errors, processing, reset } = useForm({
         customer_id: order.customer_id,
         address: order.address || '',
@@ -152,7 +179,124 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-2 space-y-6">
+                    {(order.payment_method === 'bank_qr' || order.payment_method === 'bank_transfer') && (
+                        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5">
+                                    <span className="material-symbols-outlined text-brand-blue">qr_code_2</span>
+                                    <div>
+                                        <h2 className="font-bold text-slate-900">Thanh toán chuyển khoản QR (SePay)</h2>
+                                        <p className="text-xs text-slate-500">Quét mã bằng ứng dụng ngân hàng bất kỳ — tự động xác nhận sau khi chuyển khoản.</p>
+                                    </div>
+                                </div>
+                                {order.payment_status === 'paid' ? (
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                                        Đã thanh toán
+                                    </span>
+                                ) : secondsLeft > 0 ? (
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 font-mono">
+                                        <span className="material-symbols-outlined text-[16px]">timer</span>
+                                        Còn {formatCountdown(secondsLeft)}
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        Hết hạn phiên QR
+                                    </span>
+                                )}
+                            </div>
+
+                            {order.payment_status === 'paid' ? (
+                                <div className="p-6 flex items-center gap-3 text-emerald-800 bg-emerald-50/50">
+                                    <span className="material-symbols-outlined text-[28px] text-emerald-600">verified</span>
+                                    <div>
+                                        <div className="font-bold text-sm">Đã nhận thanh toán thành công cho đơn {order.order_code}</div>
+                                        <div className="text-xs text-emerald-700 mt-0.5">Số tiền: {formatCurrency(order.total_amount)}</div>
+                                    </div>
+                                </div>
+                            ) : sepayQr?.qr_url ? (
+                                <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                                    <div className="md:col-span-5 flex flex-col items-center">
+                                        <div className={`relative p-3 rounded-2xl border-2 bg-white shadow-sm ${secondsLeft > 0 ? 'border-blue-200' : 'border-slate-200 opacity-40'}`}>
+                                            <img src={sepayQr.qr_url} alt="QR Thanh toán SePay" className="w-56 h-56 object-contain rounded-lg" />
+                                        </div>
+                                        {secondsLeft === 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => router.post(route('retail.refresh-qr', order.id), {}, { preserveScroll: true })}
+                                                className="mt-3 px-4 py-2 rounded-xl bg-brand-blue text-white text-xs font-bold hover:opacity-90 flex items-center gap-1.5"
+                                            >
+                                                <span className="material-symbols-outlined text-[16px]">refresh</span>
+                                                Gia hạn QR (+15 phút)
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="md:col-span-7 space-y-3 text-sm">
+                                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                                            <div>
+                                                <div className="text-[11px] uppercase font-bold text-slate-400">Ngân hàng</div>
+                                                <div className="font-bold text-slate-900">{sepayQr.bank_name || sepayQr.bank_code}</div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-[11px] uppercase font-bold text-slate-400">Chủ tài khoản</div>
+                                                <div className="font-bold text-slate-900">{sepayQr.account_name}</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                            <div>
+                                                <div className="text-[11px] uppercase font-bold text-slate-400">Số tài khoản</div>
+                                                <div className="font-mono font-bold text-base text-slate-900">{sepayQr.account_number}</div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => copyText(sepayQr.account_number || '', 'số tài khoản')}
+                                                className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold hover:bg-slate-100"
+                                            >
+                                                Sao chép
+                                            </button>
+                                        </div>
+
+                                        <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
+                                            <div>
+                                                <div className="text-[11px] uppercase font-bold text-blue-700">Nội dung chuyển khoản (Bắt buộc)</div>
+                                                <div className="font-mono font-bold text-base text-blue-900">{order.order_code}</div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => copyText(order.order_code, 'nội dung chuyển khoản')}
+                                                className="px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                                            >
+                                                Sao chép
+                                            </button>
+                                        </div>
+
+                                        <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between gap-2">
+                                            <div>
+                                                <div className="text-[11px] uppercase font-bold text-emerald-700">Số tiền cần chuyển</div>
+                                                <div className="font-mono font-bold text-lg text-emerald-800">{formatCurrency(order.total_amount)}</div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => router.reload({ only: ['order', 'sepayQr'] })}
+                                                className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center gap-1"
+                                            >
+                                                <span className="material-symbols-outlined text-[15px]">sync</span>
+                                                Kiểm tra ngay
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="p-5 text-xs text-amber-800 bg-amber-50">
+                                    Chưa cấu hình số tài khoản ngân hàng trong mục Cấu hình cửa hàng (`/storefront/settings`).
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     <div className="bg-surface-container-lowest border border-surface-border rounded-xl overflow-hidden mb-6">
                         <div className="p-4 border-b border-surface-border bg-surface-container-low font-medium">Danh sách sản phẩm</div>
                         <div className="overflow-x-auto">
@@ -276,38 +420,6 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
                             </div>
                         </div>
                     </div>
-
-                    {(order.payment_method === 'bank_qr' || order.payment_method === 'bank_transfer') && (
-                        <div className="bg-surface-container-lowest border border-surface-border rounded-xl p-6 space-y-3">
-                            <div className="flex items-center justify-between border-b border-surface-border pb-2">
-                                <h3 className="font-medium">Thanh toán QR Ngân hàng (SePay)</h3>
-                                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${order.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                                    {order.payment_status === 'paid' ? 'Đã thanh toán' : 'Chờ thanh toán'}
-                                </span>
-                            </div>
-                            {order.payment_status === 'paid' ? (
-                                <div className="p-3 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-medium">
-                                    ✓ Hệ thống đã xác nhận thanh toán thành công cho đơn {order.order_code}.
-                                </div>
-                            ) : sepayQr?.qr_url ? (
-                                <div className="text-center space-y-2">
-                                    <img src={sepayQr.qr_url} alt="QR Thanh toán SePay" className="w-52 h-52 mx-auto rounded-lg border border-slate-200 bg-white p-1" />
-                                    <div className="text-xs text-slate-600 space-y-0.5">
-                                        <div className="font-bold text-slate-900">{sepayQr.bank_name || sepayQr.bank_code}</div>
-                                        <div>STK: <span className="font-mono font-bold">{sepayQr.account_number}</span></div>
-                                        <div>Chủ TK: {sepayQr.account_name}</div>
-                                        <div>Nội dung CK: <span className="font-mono font-bold text-blue-700">{order.order_code}</span></div>
-                                        <div>Số tiền: <span className="font-bold text-emerald-700">{formatCurrency(order.total_amount)}</span></div>
-                                    </div>
-                                    <p className="text-[11px] text-slate-400">Trang tự động cập nhật mỗi 5 giây khi SePay báo về.</p>
-                                </div>
-                            ) : (
-                                <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg">
-                                    Chưa cấu hình số tài khoản ngân hàng trong mục Cấu hình cửa hàng.
-                                </div>
-                            )}
-                        </div>
-                    )}
                 </div>
             </div>
 

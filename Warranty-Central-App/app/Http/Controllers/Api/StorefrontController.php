@@ -354,10 +354,13 @@ class StorefrontController extends Controller
             ])
             : null;
 
+        $expiresAt = $order->qr_expires_at ?? $order->created_at?->copy()->addMinutes(15);
+
         return [
             'id' => $order->id,
             'order_code' => $order->order_code,
             'qr_url' => $qrUrl,
+            'qr_expires_at' => $expiresAt?->toIso8601String(),
             'bank_name' => $settings?->bank_name,
             'bank_account_name' => $settings?->bank_account_name,
             'bank_account_number' => $accNumber,

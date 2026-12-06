@@ -126,6 +126,8 @@ class RetailOrderController extends Controller
             ])
             : null;
 
+        $expiresAt = $order->qr_expires_at ?? $order->created_at?->copy()->addMinutes(15);
+
         return Inertia::render('Retail/Show', [
             'order' => $order,
             'customers' => $customers,
@@ -135,8 +137,19 @@ class RetailOrderController extends Controller
                 'bank_code' => $bankCode,
                 'account_name' => $settings?->bank_account_name,
                 'account_number' => $accNumber,
+                'expires_at' => $expiresAt?->toIso8601String(),
+                'ttl_minutes' => 15,
             ],
         ]);
+    }
+
+    public function refreshQr(Order $order)
+    {
+        if ($order->payment_status !== 'paid') {
+            $order->update(['qr_expires_at' => now()->addMinutes(15)]);
+        }
+
+        return back()->with('success', 'Đã gia hạn phiên thanh toán QR thêm 15 phút.');
     }
 
     public function update(Request $request, Order $order)

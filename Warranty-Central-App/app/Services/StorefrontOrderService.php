@@ -88,6 +88,7 @@ class StorefrontOrderService
                 'shipping_fee' => $shippingFee,
                 'status' => 'pending',
                 'completed_at' => null,
+                'qr_expires_at' => $data['payment_method'] === 'bank_transfer' ? now()->addMinutes(15) : null,
                 'payment_method' => $data['payment_method'],
                 'payment_status' => 'pending',
                 'shipping_name' => $data['recipient_name'],
