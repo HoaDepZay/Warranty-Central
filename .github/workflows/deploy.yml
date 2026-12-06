@@ -55,8 +55,8 @@ jobs:
       - name: Pull latest code & rebuild Docker
         run: |
           cd /home/danghoa/warranty-central
-          git fetch origin main
-          git reset --hard origin/main
+          git fetch "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" main
+          git reset --hard FETCH_HEAD
 
           cd /home/danghoa/warranty-central/Warranty-Central-App
           docker compose -p warranty-central up -d --build
