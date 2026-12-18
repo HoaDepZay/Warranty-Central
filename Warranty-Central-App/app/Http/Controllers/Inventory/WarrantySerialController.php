@@ -221,6 +221,10 @@ class WarrantySerialController extends Controller
             ]);
         });
 
+        if ($request->boolean('redirect_back')) {
+            return back()->with('success', 'Đã lưu Serial bảo hành & kích hoạt xuất kho thành công.');
+        }
+
         return redirect()->route('warranty-serials.index')->with('success', 'Đã lưu Serial bảo hành & kích hoạt xuất kho thành công.');
     }
 

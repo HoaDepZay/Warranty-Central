@@ -16,6 +16,7 @@ use App\Services\StorefrontOrderService;
 use App\Services\StorefrontReturnService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -26,75 +27,104 @@ class StorefrontController extends Controller
 
     public function products(Request $request): JsonResponse
     {
-        $settings = StorefrontSetting::query()->first();
-        $warehouseId = $settings?->online_warehouse_id;
+        $cacheKey = 'sf_products_v1_' . md5(json_encode($request->query()));
+        $payload = Cache::remember($cacheKey, 120, function () use ($request) {
+            $settings = Cache::remember('sf_settings_row_v1', 60, fn () => StorefrontSetting::query()->first());
+            $warehouseId = $settings?->online_warehouse_id;
 
-        $query = Part::query()
-            ->where('is_active', true)
-            ->where('is_sellable', true)
-            ->where('is_published', true)
-            ->with(['brand:id,name', 'category:id,name', 'primaryImage'])
-            ->withSum(['warehouses as stock' => fn ($q) => $q->where('warehouses.id', $warehouseId ?: 0)], 'part_warehouse.stock')
-            ->withCount(['serials as available_serials' => fn ($q) => $q->where('warehouse_id', $warehouseId ?: 0)->where('status', 'available')]);
+            $query = Part::query()
+                ->where('is_active', true)
+                ->where('is_sellable', true)
+                ->where('is_published', true)
+                ->with(['brand:id,name', 'category:id,name', 'primaryImage'])
+                ->withSum(['warehouses as stock' => fn ($q) => $q->where('warehouses.id', $warehouseId ?: 0)], 'part_warehouse.stock')
+                ->withCount(['serials as available_serials' => fn ($q) => $q->where('warehouse_id', $warehouseId ?: 0)->where('status', 'available')]);
 
-        if ($request->filled('search')) {
-            $search = $request->string('search')->toString();
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"));
-        }
-        if ($request->filled('category_id')) $query->where('category_id', $request->integer('category_id'));
-        if ($request->filled('brand_id')) $query->where('brand_id', $request->integer('brand_id'));
-        if ($request->filled('item_type')) $query->where('item_type', $request->string('item_type'));
-        if ($request->filled('min_price')) $query->where('price', '>=', $request->input('min_price'));
-        if ($request->filled('max_price')) $query->where('price', '<=', $request->input('max_price'));
-        if ($request->boolean('in_stock')) {
-            $query->whereHas('warehouses', fn ($q) => $q->where('warehouses.id', $warehouseId ?: 0)->wherePivot('stock', '>', 0));
-            $query->where(fn ($q) => $q->where('is_serialized', false)->orWhereHas('serials', fn ($serials) => $serials->where('warehouse_id', $warehouseId ?: 0)->where('status', 'available')));
-        }
+            if ($request->filled('search')) {
+                $search = $request->string('search')->toString();
+                $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"));
+            }
+            if ($request->filled('category_id')) $query->where('category_id', $request->integer('category_id'));
+            if ($request->filled('brand_id')) $query->where('brand_id', $request->integer('brand_id'));
+            if ($request->filled('item_type')) $query->where('item_type', $request->string('item_type'));
+            if ($request->filled('min_price')) $query->where('price', '>=', $request->input('min_price'));
+            if ($request->filled('max_price')) $query->where('price', '<=', $request->input('max_price'));
+            if ($request->boolean('in_stock')) {
+                $query->whereHas('warehouses', fn ($q) => $q->where('warehouses.id', $warehouseId ?: 0)->wherePivot('stock', '>', 0));
+                $query->where(fn ($q) => $q->where('is_serialized', false)->orWhereHas('serials', fn ($serials) => $serials->where('warehouse_id', $warehouseId ?: 0)->where('status', 'available')));
+            }
 
-        match ($request->input('sort')) {
-            'price_asc' => $query->orderBy('price'),
-            'price_desc' => $query->orderByDesc('price'),
-            'discount' => $query->orderByRaw('CASE WHEN original_price > price THEN (original_price - price) / original_price ELSE 0 END DESC'),
-            default => $query->latest(),
-        };
+            match ($request->input('sort')) {
+                'price_asc' => $query->orderBy('price'),
+                'price_desc' => $query->orderByDesc('price'),
+                'discount' => $query->orderByRaw('CASE WHEN original_price > price THEN (original_price - price) / original_price ELSE 0 END DESC'),
+                default => $query->latest(),
+            };
 
-        return response()->json(['data' => $query->paginate(min(max($request->integer('per_page', 12), 1), 48))->through(fn (Part $part) => $this->presentPart($part))]);
+            return $query->paginate(min(max($request->integer('per_page', 12), 1), 200))->through(fn (Part $part) => $this->presentPart($part, $warehouseId ?: 0));
+        });
+
+        return response()->json(['data' => $payload]);
     }
 
     public function product(string $sku): JsonResponse
     {
-        $part = $this->catalogQuery()
-            ->where(function ($q) use ($sku) {
-                $q->where('sku', $sku)
-                    ->orWhereHas('activeVariants', fn ($vq) => $vq->where('sku', $sku));
-            })
-            ->firstOrFail();
+        $product = Cache::remember('sf_product_v1_' . md5($sku), 60, function () use ($sku) {
+            $part = $this->catalogQuery()
+                ->where(function ($q) use ($sku) {
+                    $q->where('sku', $sku)
+                        ->orWhereHas('activeVariants', fn ($vq) => $vq->where('sku', $sku));
+                })
+                ->firstOrFail();
 
-        return response()->json(['data' => ['product' => $this->presentPart($part)]]);
+            return $this->presentPart($part);
+        });
+
+        return response()->json(['data' => ['product' => $product]]);
     }
 
     public function categories(): JsonResponse
     {
-        $categories = Category::query()
-            ->whereHas('parts', fn ($query) => $query->where('is_active', true)->where('is_sellable', true)->where('is_published', true))
-            ->withCount(['parts as parts_count' => fn ($query) => $query->where('is_active', true)->where('is_sellable', true)->where('is_published', true)])
-            ->orderBy('name')->get(['id', 'name']);
+        $categories = Cache::remember('sf_categories_v2', 120, function () {
+            $pairs = Part::query()
+                ->where('is_active', true)
+                ->where('is_sellable', true)
+                ->where('is_published', true)
+                ->whereNotNull('category_id')
+                ->whereNotNull('brand_id')
+                ->select('category_id', 'brand_id')
+                ->distinct()
+                ->get()
+                ->groupBy('category_id')
+                ->map(fn ($rows) => $rows->pluck('brand_id')->values()->all());
+
+            return Category::query()
+                ->whereHas('parts', fn ($query) => $query->where('is_active', true)->where('is_sellable', true)->where('is_published', true))
+                ->withCount(['parts as parts_count' => fn ($query) => $query->where('is_active', true)->where('is_sellable', true)->where('is_published', true)])
+                ->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'parts_count' => $c->parts_count,
+                    'brand_ids' => $pairs[$c->id] ?? [],
+                ]);
+        });
 
         return response()->json(['data' => $categories]);
     }
 
     public function brands(): JsonResponse
     {
-        $brands = Brand::query()
+        $brands = Cache::remember('sf_brands_v1', 120, fn () => Brand::query()
             ->whereHas('parts', fn ($query) => $query->where('is_active', true)->where('is_sellable', true)->where('is_published', true))
-            ->orderBy('name')->get(['id', 'name']);
+            ->orderBy('name')->get(['id', 'name']));
 
         return response()->json(['data' => $brands]);
     }
 
     public function settings(): JsonResponse
     {
-        $settings = StorefrontSetting::query()->first();
+        $settings = Cache::remember('sf_settings_row_v1', 60, fn () => StorefrontSetting::query()->first());
 
         return response()->json(['data' => [
             'shipping_fee' => (float) ($settings?->shipping_fee ?? 0),
@@ -134,6 +164,93 @@ class StorefrontController extends Controller
         }
 
         return response()->json($result);
+    }
+
+    public function checkEmail(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        $email = Str::lower(trim($data['email']));
+
+        if (CustomerAccount::query()->where('email', $email)->exists()) {
+            return response()->json(['data' => ['status' => 'has_account']]);
+        }
+
+        $customer = Customer::query()->where('email', $email)->first();
+        if (! $customer) {
+            $guestOrder = Order::query()
+                ->where('channel', 'website')
+                ->where('shipping_email', $email)
+                ->with('customer')
+                ->latest()
+                ->first();
+            $customer = $guestOrder?->customer;
+            $phone = $guestOrder?->shipping_phone ?: $customer?->phone;
+            $name = $guestOrder?->shipping_name ?: $customer?->name;
+        } else {
+            $phone = $customer->phone;
+            $name = $customer->name;
+        }
+
+        if ($customer || ! empty($phone)) {
+            $digits = preg_replace('/\D+/', '', (string) $phone);
+            $masked = strlen($digits) >= 6
+                ? substr($digits, 0, 3) . '***' . substr($digits, -3)
+                : '***';
+
+            return response()->json([
+                'data' => [
+                    'status' => 'guest_purchased',
+                    'masked_phone' => $masked,
+                    'name' => $name,
+                ],
+            ]);
+        }
+
+        return response()->json(['data' => ['status' => 'new_customer']]);
+    }
+
+    public function activateGuest(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+        $email = Str::lower(trim($data['email']));
+        $inputDigits = preg_replace('/\D+/', '', $data['phone']);
+
+        if (CustomerAccount::query()->where('email', $email)->exists()) {
+            throw ValidationException::withMessages(['email' => 'Email này đã có tài khoản. Vui lòng đăng nhập.']);
+        }
+
+        $customer = Customer::query()->where('email', $email)->first();
+        $orders = Order::query()->where('channel', 'website')->where('shipping_email', $email)->get();
+        if (! $customer && $orders->isNotEmpty()) {
+            $customer = Customer::query()->find($orders->first()->customer_id);
+        }
+
+        if (! $customer) {
+            throw ValidationException::withMessages(['email' => 'Không tìm thấy lịch sử mua hàng với email này.']);
+        }
+
+        $knownPhones = collect([$customer->phone])
+            ->merge($orders->pluck('shipping_phone'))
+            ->filter()
+            ->map(fn ($p) => preg_replace('/\D+/', '', (string) $p))
+            ->unique()
+            ->all();
+
+        if (! in_array($inputDigits, $knownPhones, true)) {
+            throw ValidationException::withMessages(['phone' => 'Số điện thoại chưa khớp với đơn hàng đã đặt của email này.']);
+        }
+
+        $account = CustomerAccount::query()->create([
+            'customer_id' => $customer->id,
+            'email' => $email,
+            'password' => $data['password'],
+        ]);
+
+        return response()->json(['data' => $this->issueToken($account)], 201);
     }
 
     public function register(Request $request): JsonResponse
@@ -222,6 +339,80 @@ class StorefrontController extends Controller
         return response()->json(['data' => ['order' => $this->presentOrder($order)]], 201);
     }
 
+    public function createGuestOrder(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'recipient_name' => ['required', 'string', 'max:255'],
+            'recipient_phone' => ['required', 'string', 'max:30'],
+            'recipient_email' => ['required', 'email', 'max:255'],
+            'address' => ['required', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'payment_method' => ['required', 'in:cod,bank_transfer'],
+            'items' => ['required', 'array', 'min:1', 'max:50'],
+            'items.*.sku' => ['required', 'string', 'max:255', 'distinct'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
+        ]);
+
+        $order = $this->orders->placeGuestOrder($data);
+
+        return response()->json([
+            'data' => [
+                'order' => $this->presentOrder($order),
+                'guest_token' => $order->guest_token,
+            ],
+        ], 201);
+    }
+
+    public function guestOrder(Request $request, string $orderCode): JsonResponse
+    {
+        $token = trim((string) $request->query('guest_token', $request->header('X-Guest-Token', '')));
+        if ($token === '') {
+            return response()->json(['message' => 'Thiếu mã xác thực đơn hàng.'], 403);
+        }
+
+        $order = Order::query()
+            ->where('channel', 'website')
+            ->where('order_code', $orderCode)
+            ->where('guest_token', $token)
+            ->with(['orderDetails.part.primaryImage', 'customer'])
+            ->firstOrFail();
+
+        return response()->json(['data' => ['order' => $this->presentOrder($order)]]);
+    }
+
+    public function claimGuestAccount(Request $request, string $orderCode): JsonResponse
+    {
+        $token = trim((string) $request->input('guest_token', ''));
+        $data = $request->validate([
+            'guest_token' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $order = Order::query()
+            ->where('channel', 'website')
+            ->where('order_code', $orderCode)
+            ->where('guest_token', $token)
+            ->with('customer')
+            ->firstOrFail();
+
+        $customer = $order->customer;
+        $email = Str::lower(trim((string) ($order->shipping_email ?: $customer?->email)));
+        if (! $customer || $email === '') {
+            throw ValidationException::withMessages(['password' => 'Không tìm thấy email khách hàng trên đơn này.']);
+        }
+        if ($customer->account()->exists() || CustomerAccount::query()->where('email', $email)->exists()) {
+            throw ValidationException::withMessages(['password' => 'Email này đã có tài khoản. Vui lòng đăng nhập để xem toàn bộ đơn hàng.']);
+        }
+
+        $account = CustomerAccount::query()->create([
+            'customer_id' => $customer->id,
+            'email' => $email,
+            'password' => $data['password'],
+        ]);
+
+        return response()->json(['data' => $this->issueToken($account)], 201);
+    }
+
     public function cancelOrder(Request $request, string $orderCode): JsonResponse
     {
         $order = Order::query()->where('channel', 'website')
@@ -229,6 +420,55 @@ class StorefrontController extends Controller
             ->where('order_code', $orderCode)->firstOrFail();
 
         return response()->json(['data' => ['order' => $this->presentOrder($this->orders->cancelOrder($order))]]);
+    }
+
+    public function cancelGuestOrder(Request $request, string $orderCode): JsonResponse
+    {
+        $token = (string) $request->input('guest_token', '');
+        $order = Order::query()->where('channel', 'website')
+            ->where('order_code', $orderCode)
+            ->where('guest_token', $token)
+            ->firstOrFail();
+
+        return response()->json(['data' => ['order' => $this->presentOrder($this->orders->cancelOrder($order))]]);
+    }
+
+    public function switchOrderToQr(Request $request, string $orderCode): JsonResponse
+    {
+        $order = Order::query()->where('channel', 'website')
+            ->where('customer_id', $request->user()->customer_id)
+            ->where('order_code', $orderCode)->firstOrFail();
+
+        if (! in_array($order->status, ['pending', 'processing', 'shipped'], true) || $order->payment_status === 'paid') {
+            throw ValidationException::withMessages(['payment_method' => 'Đơn hàng này không thể chuyển sang thanh toán QR.']);
+        }
+
+        $order->update([
+            'payment_method' => 'bank_transfer',
+            'qr_expires_at' => now()->addMinutes(15),
+        ]);
+
+        return response()->json(['data' => ['order' => $this->presentOrder($order->fresh(['orderDetails.part.primaryImage', 'customer']))]]);
+    }
+
+    public function switchGuestOrderToQr(Request $request, string $orderCode): JsonResponse
+    {
+        $token = (string) $request->input('guest_token', '');
+        $order = Order::query()->where('channel', 'website')
+            ->where('order_code', $orderCode)
+            ->where('guest_token', $token)
+            ->firstOrFail();
+
+        if (! in_array($order->status, ['pending', 'processing', 'shipped'], true) || $order->payment_status === 'paid') {
+            throw ValidationException::withMessages(['payment_method' => 'Đơn hàng này không thể chuyển sang thanh toán QR.']);
+        }
+
+        $order->update([
+            'payment_method' => 'bank_transfer',
+            'qr_expires_at' => now()->addMinutes(15),
+        ]);
+
+        return response()->json(['data' => ['order' => $this->presentOrder($order->fresh(['orderDetails.part.primaryImage', 'customer']))]]);
     }
 
     public function returns(Request $request): JsonResponse
@@ -264,7 +504,7 @@ class StorefrontController extends Controller
 
     private function catalogQuery(): \Illuminate\Database\Eloquent\Builder
     {
-        $warehouseId = StorefrontSetting::query()->value('online_warehouse_id') ?: 0;
+        $warehouseId = Cache::remember('sf_settings_row_v1', 60, fn () => StorefrontSetting::query()->first())?->online_warehouse_id ?: 0;
 
         return Part::query()->where('is_active', true)->where('is_sellable', true)->where('is_published', true)
             ->with(['brand:id,name', 'category:id,name', 'primaryImage', 'images', 'activeVariants.warehouses'])
@@ -272,8 +512,9 @@ class StorefrontController extends Controller
             ->withCount(['serials as available_serials' => fn ($q) => $q->where('warehouse_id', $warehouseId)->where('status', 'available')]);
     }
 
-    private function presentPart(Part $part): array
+    private function presentPart(Part $part, ?int $warehouseId = null): array
     {
+        $warehouseId ??= (int) (Cache::remember('sf_settings_row_v1', 60, fn () => StorefrontSetting::query()->first())?->online_warehouse_id ?: 0);
         $imageUrl = $this->publicImageUrl($part->primaryImage?->image_url);
         $gallery = $part->relationLoaded('images')
             ? $part->images->sortByDesc('is_primary')->map(fn ($img) => $this->publicImageUrl($img->image_url))->filter()->values()->all()
@@ -306,8 +547,7 @@ class StorefrontController extends Controller
             'category_name' => $part->category?->name,
             'image_url' => $imageUrl,
             'gallery' => $gallery,
-            'variants' => $part->relationLoaded('activeVariants') ? $part->activeVariants->map(function ($v) use ($part) {
-                $warehouseId = StorefrontSetting::query()->value('online_warehouse_id') ?: 0;
+            'variants' => $part->relationLoaded('activeVariants') ? $part->activeVariants->map(function ($v) use ($part, $warehouseId) {
                 $vStock = $v->warehouses->firstWhere('id', $warehouseId)?->pivot?->stock;
                 return [
                     'id' => $v->id,
@@ -345,11 +585,12 @@ class StorefrontController extends Controller
 
         $bankCode = $settings?->sepay_bank_code ?: 'MB';
         $accNumber = $settings?->bank_account_number;
-        $qrUrl = ($order->payment_method === 'bank_transfer' && $order->payment_status !== 'paid' && $accNumber)
+        $remainingAmount = $order->remainingAmount();
+        $qrUrl = ($order->payment_method === 'bank_transfer' && $order->payment_status !== 'paid' && $remainingAmount > 0 && $accNumber)
             ? 'https://qr.sepay.vn/img?' . http_build_query([
                 'acc' => $accNumber,
                 'bank' => $bankCode,
-                'amount' => (int) round((float) $order->total_amount),
+                'amount' => (int) round($remainingAmount),
                 'des' => $order->order_code,
             ])
             : null;
@@ -373,8 +614,15 @@ class StorefrontController extends Controller
             'payment_method_label' => $order->payment_method === 'cod' ? 'Thanh toán khi nhận hàng' : 'Chuyển khoản ngân hàng',
             'payment_status' => $order->payment_status,
             'payment_status_label' => match ($order->payment_status) {
-                'paid' => 'Đã thanh toán', 'refund_pending' => 'Chờ hoàn tiền', 'partially_refunded' => 'Đã hoàn một phần', 'refunded' => 'Đã hoàn tiền', default => 'Chưa thanh toán',
+                'paid' => 'Hoàn thành thanh toán',
+                'partial' => 'Thanh toán 1 phần (Đã đặt cọc)',
+                'refund_pending' => 'Chờ hoàn tiền',
+                'partially_refunded' => 'Đã hoàn một phần',
+                'refunded' => 'Đã hoàn tiền',
+                default => 'Chưa thanh toán',
             },
+            'paid_amount' => (float) ($order->paid_amount ?? 0),
+            'remaining_amount' => $remainingAmount,
             'shipping_name' => $order->shipping_name,
             'shipping_phone' => $order->shipping_phone,
             'shipping_email' => $order->shipping_email,

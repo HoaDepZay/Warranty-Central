@@ -166,8 +166,13 @@ class RetailOrderService
                 ]);
             }
 
-            // 3. Cập nhật tổng tiền đơn hàng
-            $order->update(['total_amount' => $totalAmount]);
+            // 3. Cập nhật tổng tiền đơn hàng & số tiền đã thanh toán
+            $paidAmount = $paymentMethod === 'bank_qr' ? 0 : $totalAmount;
+            $order->update([
+                'total_amount' => $totalAmount,
+                'paid_amount' => $paidAmount,
+                'payment_status' => $paymentMethod === 'bank_qr' ? 'pending' : 'paid',
+            ]);
 
             return $order;
         });

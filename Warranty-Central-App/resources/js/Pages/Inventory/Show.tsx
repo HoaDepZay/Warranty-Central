@@ -430,7 +430,7 @@ export default function Show({ part, warehouses }: ShowProps) {
                                                     <td className={`p-4 font-bold ${tx.quantity > 0 ? 'text-success-mint' : 'text-error-rose'}`}>
                                                         {tx.quantity > 0 ? '+' : ''}{tx.quantity}
                                                     </td>
-                                                    <td className="p-4 text-on-surface font-medium whitespace-nowrap">{tx.user.name}</td>
+                                                    <td className="p-4 text-on-surface font-medium whitespace-nowrap">{tx.user?.name || 'Hệ thống / Website'}</td>
                                                     <td className="p-4 text-secondary">
                                                         {tx.description || '-'}
                                                         {tx.ticket && (

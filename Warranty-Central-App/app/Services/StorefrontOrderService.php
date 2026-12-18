@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Models\CustomerAccount;
 use App\Models\Order;
 use App\Models\OrderDetail;
@@ -20,7 +21,42 @@ class StorefrontOrderService
 
     public function placeOrder(CustomerAccount $account, array $data): Order
     {
-        return DB::transaction(function () use ($account, $data): Order {
+        $customer = $account->customer ?? Customer::query()->findOrFail($account->customer_id);
+
+        return $this->createOrderForCustomer($customer, $data, null);
+    }
+
+    public function placeGuestOrder(array $data): Order
+    {
+        $phone = trim((string) $data['recipient_phone']);
+        $email = Str::lower(trim((string) $data['recipient_email']));
+
+        $customer = Customer::query()
+            ->where('phone', $phone)
+            ->orWhere('email', $email)
+            ->first();
+
+        if (! $customer) {
+            $customer = Customer::query()->create([
+                'name' => trim((string) $data['recipient_name']),
+                'phone' => $phone,
+                'email' => $email,
+                'address' => trim((string) $data['address']),
+            ]);
+        } else {
+            $customer->update([
+                'name' => $customer->name ?: trim((string) $data['recipient_name']),
+                'email' => $customer->email ?: $email,
+                'address' => $customer->address ?: trim((string) $data['address']),
+            ]);
+        }
+
+        return $this->createOrderForCustomer($customer, $data, Str::random(48));
+    }
+
+    private function createOrderForCustomer(Customer $customer, array $data, ?string $guestToken): Order
+    {
+        return DB::transaction(function () use ($customer, $data, $guestToken): Order {
             $settings = StorefrontSetting::query()->lockForUpdate()->first();
             $warehouseId = $settings?->online_warehouse_id;
 
@@ -59,7 +95,10 @@ class StorefrontOrderService
                     ->lockForUpdate()
                     ->first();
 
-                $availQty = $variantStock ? $variantStock->stock : ($stock?->stock ?? 0);
+                $hasMultipleVariants = $part->variants()->where('is_active', true)->count() > 1;
+                $availQty = ($hasMultipleVariants && $variantStock)
+                    ? $variantStock->stock
+                    : ($stock?->stock ?? 0);
                 if (! $stock || $availQty < $item['quantity']) {
                     throw ValidationException::withMessages(['items' => "Sản phẩm {$part->name} không đủ tồn kho. Vui lòng cập nhật giỏ hàng."]);
                 }
@@ -80,8 +119,9 @@ class StorefrontOrderService
             $shippingFee = (float) ($settings?->shipping_fee ?? 0);
             $order = Order::query()->create([
                 'order_code' => $this->newOrderCode(),
+                'guest_token' => $guestToken,
                 'channel' => 'website',
-                'customer_id' => $account->customer_id,
+                'customer_id' => $customer->id,
                 'user_id' => null,
                 'warehouse_id' => $warehouseId,
                 'total_amount' => $subtotal + $shippingFee,
@@ -90,6 +130,7 @@ class StorefrontOrderService
                 'completed_at' => null,
                 'qr_expires_at' => $data['payment_method'] === 'bank_transfer' ? now()->addMinutes(15) : null,
                 'payment_method' => $data['payment_method'],
+                'paid_amount' => 0,
                 'payment_status' => 'pending',
                 'shipping_name' => $data['recipient_name'],
                 'shipping_phone' => $data['recipient_phone'],
@@ -118,7 +159,6 @@ class StorefrontOrderService
                 ]);
 
                 if ($part->is_serialized && $line['serials']->isNotEmpty()) {
-                    $customer = $account->customer;
                     foreach ($line['serials'] as $serial) {
                         $detail->serials()->attach($serial->id);
                         if ($customer) {
@@ -130,7 +170,11 @@ class StorefrontOrderService
                 }
 
                 if (! empty($line['variantStock'])) {
-                    DB::table('part_variant_warehouse')->where('id', $line['variantStock']->id)->decrement('stock', $quantity, ['updated_at' => now()]);
+                    $newVariantStock = max(0, (int) $line['variantStock']->stock - $quantity);
+                    DB::table('part_variant_warehouse')->where('id', $line['variantStock']->id)->update([
+                        'stock' => $newVariantStock,
+                        'updated_at' => now(),
+                    ]);
                 }
                 DB::table('part_warehouse')->where('id', $line['stock']->id)->decrement('stock', $quantity, ['updated_at' => now()]);
 
@@ -146,7 +190,18 @@ class StorefrontOrderService
                 ]);
             }
 
-            return $order->load(['orderDetails.part.primaryImage', 'customer']);
+            $created = $order->load(['orderDetails.part.primaryImage', 'customer']);
+
+            $email = $created->shipping_email ?: $created->customer?->email;
+            if ($email) {
+                try {
+                    \Illuminate\Support\Facades\Mail::to($email)->queue(new \App\Mail\OrderStatusMail($created, 'placed'));
+                } catch (\Throwable) {
+                    // Do not fail order placement if mail transport is not configured
+                }
+            }
+
+            return $created;
         });
     }
 
@@ -196,7 +251,9 @@ class StorefrontOrderService
 
             $order->update([
                 'status' => 'cancelled',
-                'payment_status' => $order->payment_status === 'paid' ? 'refund_pending' : $order->payment_status,
+                'payment_status' => in_array($order->payment_status, ['paid', 'partial'], true) || (float) ($order->paid_amount ?? 0) > 0
+                    ? 'refund_pending'
+                    : $order->payment_status,
             ]);
 
             return $order->fresh(['orderDetails.part.primaryImage', 'customer']);
@@ -228,6 +285,7 @@ class StorefrontOrderService
             $completedAt = now();
             $order->update([
                 'status' => 'completed', 'completed_at' => $completedAt,
+                'paid_amount' => $order->payment_method === 'cod' ? $order->total_amount : $order->paid_amount,
                 'payment_status' => $order->payment_method === 'cod' ? 'paid' : $order->payment_status,
             ]);
             foreach ($order->orderDetails as $detail) {

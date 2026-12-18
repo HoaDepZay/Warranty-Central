@@ -4,8 +4,9 @@ import { PageProps } from '@/types';
 import dayjs from 'dayjs';
 import Swal from 'sweetalert2';
 import toast from 'react-hot-toast';
+import axios from 'axios';
 import { formatCurrency } from '@/utils/format';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Modal from '@/Components/Modal';
 import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
@@ -15,9 +16,13 @@ import VietnamAddressSelect from '@/Components/VietnamAddressSelect';
 
 interface OrderDetail {
     id: number;
-    part: { name: string; sku: string; unit: { name: string } | null } | null;
+    part_id?: number;
+    part_variant_id?: number | null;
+    part: { id?: number; name: string; sku: string; warranty_months?: number; unit: { name: string } | null } | null;
     part_name?: string;
+    variant_name?: string | null;
     sku?: string;
+    warranty_months?: number | null;
     quantity: number;
     unit_price: string;
     subtotal: string;
@@ -34,6 +39,7 @@ interface Order {
     id: number;
     order_code: string;
     total_amount: string;
+    paid_amount?: string;
     status: string;
     channel?: string;
     payment_method?: string | null;
@@ -52,8 +58,10 @@ interface Order {
     order_details: OrderDetail[];
 }
 
-export default function Show({ order, customers, sepayQr, flash, errors: pageErrors }: PageProps<{ order: Order, customers: Customer[], sepayQr?: { qr_url?: string | null; bank_name?: string | null; bank_code?: string; account_name?: string | null; account_number?: string | null; expires_at?: string | null; ttl_minutes?: number }, flash?: { success?: string }, errors?: { error?: string } }>) {
+export default function Show({ order, customers, warrantySerials = [], sepayQr, flash, errors: pageErrors }: PageProps<{ order: Order, customers: Customer[], warrantySerials?: { id: number; serial_number: string; part_id?: number | null; part_variant_id?: number | null; warranty_months?: number; warranty_expires_at?: string | null; status?: string }[], sepayQr?: { qr_url?: string | null; bank_name?: string | null; bank_code?: string; account_name?: string | null; account_number?: string | null; remaining_amount?: number; expires_at?: string | null; ttl_minutes?: number }, flash?: { success?: string }, errors?: { error?: string } }>) {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [serialInputs, setSerialInputs] = useState<Record<number, string>>({});
+    const [savingSerialId, setSavingDetailId] = useState<number | null>(null);
     const [secondsLeft, setSecondsLeft] = useState<number>(() => {
         if (!sepayQr?.expires_at) return 900;
         return Math.max(0, Math.floor((new Date(sepayQr.expires_at).getTime() - Date.now()) / 1000));
@@ -70,14 +78,29 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
         return () => clearInterval(t);
     }, [sepayQr?.expires_at]);
 
+    const secondsLeftRef = useRef(secondsLeft);
+    secondsLeftRef.current = secondsLeft;
+
     useEffect(() => {
-        if ((order.payment_method === 'bank_qr' || order.payment_method === 'bank_transfer') && order.payment_status !== 'paid' && secondsLeft > 0) {
-            const timer = setInterval(() => {
-                router.reload({ only: ['order', 'sepayQr'] });
-            }, 5000);
+        if ((order.payment_method === 'bank_qr' || order.payment_method === 'bank_transfer') && order.payment_status !== 'paid') {
+            const checkPayment = async () => {
+                if (secondsLeftRef.current <= 0) return;
+                try {
+                    const res = await axios.get(route('retail.payment-status', order.id));
+                    const nextStatus = res.data?.payment_status;
+                    const nextPaid = Number(res.data?.paid_amount ?? 0);
+                    if (nextStatus === 'paid' || nextStatus !== order.payment_status || nextPaid !== Number(order.paid_amount ?? 0)) {
+                        toast.success(nextStatus === 'paid' ? 'Đã nhận đủ thanh toán chuyển khoản!' : 'Đã ghi nhận tiền đặt cọc chuyển khoản!');
+                        router.reload({ only: ['order', 'sepayQr'] });
+                    }
+                } catch {
+                    // ignore transient network errors during polling
+                }
+            };
+            const timer = setInterval(checkPayment, 3000);
             return () => clearInterval(timer);
         }
-    }, [order.payment_method, order.payment_status, secondsLeft]);
+    }, [order.id, order.payment_method, order.payment_status, order.paid_amount]);
 
     const formatCountdown = (sec: number) => {
         const m = Math.floor(sec / 60).toString().padStart(2, '0');
@@ -95,7 +118,10 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
         note: order.notes || ''
     });
     const statusForm = useForm({ status: order.status });
-    const paymentForm = useForm({ payment_status: order.payment_status === 'refund_pending' ? 'refunded' : 'paid' });
+    const paymentForm = useForm({
+        payment_status: order.payment_status === 'refund_pending' ? 'refunded' : (order.payment_status || 'paid'),
+        paid_amount: order.paid_amount ?? '0',
+    });
 
     const handleCancel = () => {
         Swal.fire({
@@ -275,8 +301,17 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
 
                                         <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between gap-2">
                                             <div>
-                                                <div className="text-[11px] uppercase font-bold text-emerald-700">Số tiền cần chuyển</div>
-                                                <div className="font-mono font-bold text-lg text-emerald-800">{formatCurrency(order.total_amount)}</div>
+                                                <div className="text-[11px] uppercase font-bold text-emerald-700">
+                                                    {Number(order.paid_amount ?? 0) > 0 ? 'Số tiền còn lại cần chuyển' : 'Số tiền cần chuyển'}
+                                                </div>
+                                                <div className="font-mono font-bold text-lg text-emerald-800">
+                                                    {formatCurrency(sepayQr.remaining_amount ?? order.total_amount)}
+                                                </div>
+                                                {Number(order.paid_amount ?? 0) > 0 && (
+                                                    <div className="text-[11px] text-amber-800 font-semibold mt-0.5">
+                                                        Đã đặt cọc: {formatCurrency(order.paid_amount ?? 0)} / {formatCurrency(order.total_amount)}
+                                                    </div>
+                                                )}
                                             </div>
                                             <button
                                                 type="button"
@@ -287,6 +322,13 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
                                                 Kiểm tra ngay
                                             </button>
                                         </div>
+
+                                        {secondsLeft > 0 && (
+                                            <div className="px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 flex items-center gap-2 text-xs font-semibold text-blue-700">
+                                                <span className="w-3.5 h-3.5 border-2 border-blue-300 border-t-blue-700 rounded-full animate-spin shrink-0"></span>
+                                                <span>Đang chờ thanh toán — tự động cập nhật mỗi 3 giây...</span>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             ) : (
@@ -297,23 +339,100 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
                         </div>
                     )}
 
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5">
+                        <form onSubmit={submitWebsitePayment} className="bg-gradient-to-br from-emerald-50/90 via-white to-blue-50/80 border-2 border-emerald-400 shadow-sm rounded-2xl p-4 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-200/70">
+                                <div className="flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-emerald-700 text-[20px]">payments</span>
+                                    <h3 className="font-bold text-slate-900 text-sm">Thanh toán / Đặt cọc &amp; hoàn tiền</h3>
+                                </div>
+                                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                    Đã trả: {formatCurrency(order.paid_amount ?? 0)} / {formatCurrency(order.total_amount)}
+                                </span>
+                            </div>
+                            <div className="text-xs text-slate-600 flex flex-wrap gap-4">
+                                <span>Còn lại: <strong className="text-rose-600">{formatCurrency(Math.max(0, Number(order.total_amount) - Number(order.paid_amount ?? 0)))}</strong></span>
+                                <span>Phương thức: <strong className="text-slate-900">{order.payment_method === 'cod' ? 'COD / Tiền mặt' : 'Chuyển khoản QR'}</strong></span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                <SelectInput
+                                    value={paymentForm.data.payment_status}
+                                    onChange={(val) => {
+                                        const nextVal = String(val);
+                                        paymentForm.setData(prev => ({
+                                            ...prev,
+                                            payment_status: nextVal,
+                                            paid_amount: nextVal === 'paid' ? String(order.total_amount) : nextVal === 'pending' ? '0' : prev.paid_amount,
+                                        }));
+                                    }}
+                                    options={[
+                                        { value: 'pending', label: 'Chưa thanh toán' },
+                                        { value: 'partial', label: 'Thanh toán 1 phần (Đặt cọc)' },
+                                        { value: 'paid', label: 'Hoàn thành thanh toán' },
+                                        { value: 'refunded', label: 'Đã hoàn tiền' },
+                                    ]}
+                                    className="sm:col-span-5"
+                                />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1000"
+                                    value={paymentForm.data.paid_amount}
+                                    onChange={e => paymentForm.setData('paid_amount', e.target.value)}
+                                    disabled={paymentForm.data.payment_status !== 'partial'}
+                                    placeholder="Số tiền đã trả..."
+                                    className="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 disabled:bg-slate-100 text-sm font-semibold"
+                                />
+                                <button disabled={paymentForm.processing} className="sm:col-span-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm">Lưu</button>
+                            </div>
+                            {paymentForm.errors.payment_status && <p className="text-xs text-red-600">{paymentForm.errors.payment_status}</p>}
+                            {(paymentForm.errors as any).paid_amount && <p className="text-xs text-red-600">{(paymentForm.errors as any).paid_amount}</p>}
+                            {order.payment_status === 'refund_pending' && <p className="text-xs text-amber-700">Đơn đã hủy và đang chờ nhân viên hoàn tiền thủ công.</p>}
+                        </form>
+
+                        {order.channel === 'website' && (
+                            <form onSubmit={submitWebsiteStatus} className="bg-surface-container-lowest border border-surface-border rounded-2xl p-4 space-y-3">
+                                <h3 className="font-bold text-slate-900 text-sm">Xử lý đơn website</h3>
+                                <p className="text-xs text-secondary">
+                                    Thanh toán: {order.payment_method === 'cod' ? 'COD' : 'Chuyển khoản'} · Trạng thái: {{ pending: 'Chưa thanh toán', partial: 'Thanh toán 1 phần (Đã đặt cọc)', paid: 'Hoàn thành thanh toán', refund_pending: 'Chờ hoàn tiền', partially_refunded: 'Đã hoàn một phần', refunded: 'Đã hoàn tiền' }[order.payment_status || 'pending']}
+                                </p>
+                                <div className="flex gap-2 items-center">
+                                    <SelectInput
+                                        value={statusForm.data.status}
+                                        onChange={(val) => statusForm.setData('status', String(val))}
+                                        options={[
+                                            { value: 'pending', label: 'Chờ xác nhận' },
+                                            { value: 'processing', label: 'Đang chuẩn bị' },
+                                            { value: 'shipped', label: 'Đang giao' },
+                                            { value: 'completed', label: 'Hoàn tất' },
+                                            ...(['pending', 'processing'].includes(order.status) ? [{ value: 'cancelled', label: 'Hủy đơn' }] : []),
+                                        ]}
+                                        className="flex-1"
+                                    />
+                                    <button disabled={statusForm.processing} className="px-4 py-2 bg-blue-700 text-white rounded-xl text-sm font-semibold hover:bg-blue-800">Cập nhật</button>
+                                </div>
+                                {statusForm.errors.status && <p className="text-xs text-red-600">{statusForm.errors.status}</p>}
+                            </form>
+                        )}
+                    </div>
+
                     <div className="bg-surface-container-lowest border border-surface-border rounded-xl overflow-hidden mb-6">
-                        <div className="p-4 border-b border-surface-border bg-surface-container-low font-medium">Danh sách sản phẩm</div>
+                        <div className="px-4 py-3 border-b border-surface-border bg-surface-container-low font-medium text-sm">Danh sách sản phẩm</div>
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left">
-                                <thead className="bg-surface text-secondary text-sm">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-surface text-secondary text-xs">
                                     <tr>
-                                        <th className="p-4 font-medium border-b border-surface-border">Linh kiện</th>
-                                        <th className="p-4 font-medium border-b border-surface-border">ĐVT</th>
-                                        <th className="p-4 font-medium border-b border-surface-border">Số lượng</th>
-                                        <th className="p-4 font-medium border-b border-surface-border">Đơn giá</th>
-                                        <th className="p-4 font-medium border-b border-surface-border text-right">Thành tiền</th>
+                                        <th className="py-2.5 px-3 font-medium border-b border-surface-border">Linh kiện</th>
+                                        <th className="py-2.5 px-3 font-medium border-b border-surface-border">ĐVT</th>
+                                        <th className="py-2.5 px-3 font-medium border-b border-surface-border">SL</th>
+                                        <th className="py-2.5 px-3 font-medium border-b border-surface-border">Đơn giá</th>
+                                        <th className="py-2.5 px-3 font-medium border-b border-surface-border text-right">Thành tiền</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {order.order_details.map(detail => (
                                         <tr key={detail.id} className="border-b border-surface-border">
-                                            <td className="p-4">
+                                            <td className="py-2.5 px-3">
                                                 <div className="font-medium text-on-surface">{detail.part?.name || detail.part_name || 'Thiết bị / Sản phẩm đã xóa'}</div>
                                                 <div className="text-xs text-secondary">{detail.part?.sku || detail.sku || '-'}</div>
                                                 {detail.serials?.map(serial => (
@@ -351,18 +470,79 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
                                                         </Link>
                                                     </div>
                                                 )}
+                                                {warrantySerials
+                                                    .filter(ws => !ws.part_id || Number(ws.part_id) === Number(detail.part_id || detail.part?.id))
+                                                    .map(ws => (
+                                                        <div key={ws.id} className="mt-1 inline-flex items-center gap-1.5 mr-2 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
+                                                            <span>🛡 SN: <strong className="font-mono">{ws.serial_number}</strong></span>
+                                                            {ws.warranty_expires_at && <span>· BH đến {dayjs(ws.warranty_expires_at).format('DD/MM/YYYY')}</span>}
+                                                        </div>
+                                                    ))}
+                                                {order.channel === 'website' && order.status !== 'cancelled' && (
+                                                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                                        <input
+                                                            type="text"
+                                                            value={serialInputs[detail.id] || ''}
+                                                            onChange={e => setSerialInputs(prev => ({ ...prev, [detail.id]: e.target.value }))}
+                                                            placeholder="Nhập Serial/IMEI kích hoạt BH..."
+                                                            className="px-2.5 py-1 border border-slate-300 rounded-lg font-mono text-xs w-52 focus:border-blue-600 focus:ring-blue-600/20"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            disabled={savingSerialId === detail.id}
+                                                            onClick={() => {
+                                                                const sn = (serialInputs[detail.id] || '').trim();
+                                                                if (!sn) {
+                                                                    toast.error('Vui lòng nhập số Serial / IMEI.');
+                                                                    return;
+                                                                }
+                                                                setSavingDetailId(detail.id);
+                                                                router.post(
+                                                                    route('warranty-serials.store'),
+                                                                    {
+                                                                        serial_number: sn,
+                                                                        order_code: order.order_code,
+                                                                        part_id: detail.part_id || detail.part?.id || '',
+                                                                        part_variant_id: detail.part_variant_id || '',
+                                                                        device_name: detail.part?.name || detail.part_name || '',
+                                                                        variant_name: detail.variant_name || '',
+                                                                        warranty_months: Math.min(120, Math.max(1, Number(detail.warranty_months || detail.part?.warranty_months || 12))),
+                                                                        entry_date: dayjs().format('YYYY-MM-DD'),
+                                                                        redirect_back: true,
+                                                                    },
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                        onSuccess: () => {
+                                                                            toast.success('Đã đăng ký Serial bảo hành cho sản phẩm!');
+                                                                            setSerialInputs(prev => ({ ...prev, [detail.id]: '' }));
+                                                                            router.reload({ only: ['order', 'warrantySerials'] });
+                                                                        },
+                                                                        onError: (errs) => {
+                                                                            const firstErr = Object.values(errs || {})[0];
+                                                                            toast.error(typeof firstErr === 'string' ? firstErr : 'Không thể lưu Serial bảo hành.');
+                                                                        },
+                                                                        onFinish: () => setSavingDetailId(null),
+                                                                    }
+                                                                );
+                                                            }}
+                                                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                                                        >
+                                                            {savingSerialId === detail.id ? 'Đang lưu...' : 'Lưu Serial BH'}
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </td>
-                                            <td className="p-4 text-secondary">{detail.part?.unit?.name || '-'}</td>
-                                            <td className="p-4 font-medium">{detail.quantity}</td>
-                                            <td className="p-4">{formatCurrency(detail.unit_price)}</td>
-                                            <td className="p-4 text-right font-medium text-primary">{formatCurrency(detail.subtotal)}</td>
+                                            <td className="py-2.5 px-3 text-secondary">{detail.part?.unit?.name || '-'}</td>
+                                            <td className="py-2.5 px-3 font-medium">{detail.quantity}</td>
+                                            <td className="py-2.5 px-3">{formatCurrency(detail.unit_price)}</td>
+                                            <td className="py-2.5 px-3 text-right font-medium text-primary">{formatCurrency(detail.subtotal)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                                 <tfoot className="bg-surface-container-low">
                                     <tr>
-                                        <td colSpan={4} className="p-4 text-right font-medium text-on-surface">Tổng cộng:</td>
-                                        <td className="p-4 text-right font-bold text-lg text-primary">{formatCurrency(order.total_amount)}</td>
+                                        <td colSpan={4} className="py-2.5 px-3 text-right font-medium text-on-surface">Tổng cộng:</td>
+                                        <td className="py-2.5 px-3 text-right font-bold text-base text-primary">{formatCurrency(order.total_amount)}</td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -422,38 +602,6 @@ export default function Show({ order, customers, sepayQr, flash, errors: pageErr
                     </div>
                 </div>
             </div>
-
-            {order.channel === 'website' && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                    <form onSubmit={submitWebsiteStatus} className="bg-surface-container-lowest border border-surface-border rounded-xl p-6 space-y-4">
-                        <h3 className="font-medium">Xử lý đơn website</h3>
-                        <p className="text-sm text-secondary">Thanh toán: {order.payment_method === 'cod' ? 'COD' : 'Chuyển khoản'} · Trạng thái: {{ pending: 'Chưa thanh toán', paid: 'Đã thanh toán', refund_pending: 'Chờ hoàn tiền', partially_refunded: 'Đã hoàn một phần', refunded: 'Đã hoàn tiền' }[order.payment_status || 'pending']}</p>
-                        <div className="flex gap-3">
-                            <select value={statusForm.data.status} onChange={e => statusForm.setData('status', e.target.value)} className="flex-1 rounded border-slate-300">
-                                <option value="pending">Chờ xác nhận</option>
-                                <option value="processing">Đang chuẩn bị</option>
-                                <option value="shipped">Đang giao</option>
-                                <option value="completed">Hoàn tất</option>
-                                {['pending', 'processing'].includes(order.status) && <option value="cancelled">Hủy đơn</option>}
-                            </select>
-                            <button disabled={statusForm.processing} className="px-4 py-2 bg-blue-700 text-white rounded">Cập nhật</button>
-                        </div>
-                        {statusForm.errors.status && <p className="text-sm text-red-600">{statusForm.errors.status}</p>}
-                    </form>
-                    <form onSubmit={submitWebsitePayment} className="bg-surface-container-lowest border border-surface-border rounded-xl p-6 space-y-4">
-                        <h3 className="font-medium">Thanh toán & hoàn tiền</h3>
-                        <div className="flex gap-3">
-                            <select value={paymentForm.data.payment_status} onChange={e => paymentForm.setData('payment_status', e.target.value)} className="flex-1 rounded border-slate-300">
-                                <option value="paid">Đã thanh toán</option>
-                                <option value="refunded">Đã hoàn tiền</option>
-                            </select>
-                            <button disabled={paymentForm.processing} className="px-4 py-2 bg-blue-700 text-white rounded">Lưu</button>
-                        </div>
-                        {paymentForm.errors.payment_status && <p className="text-sm text-red-600">{paymentForm.errors.payment_status}</p>}
-                        {order.payment_status === 'refund_pending' && <p className="text-sm text-amber-700">Đơn đã hủy và đang chờ nhân viên hoàn tiền thủ công.</p>}
-                    </form>
-                </div>
-            )}
 
             <Modal show={isEditModalOpen} onClose={() => setIsEditModalOpen(false)}>
                 <div className="p-6 bg-surface">

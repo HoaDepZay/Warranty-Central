@@ -86,7 +86,32 @@ class InventoryService
             if ($changeQty < 0) {
                 throw new \Exception("Cannot deduct stock from a warehouse with 0 stock.");
             }
-            $part->warehouses()->attach($warehouseId, ['stock' => $changeQty]);
+            $newStock = $changeQty;
+            $part->warehouses()->attach($warehouseId, ['stock' => $newStock]);
+        }
+
+        // Keep default/single variant warehouse stock in sync when adjusting overall part stock
+        $activeVariants = $part->variants()->where('is_active', true)->get();
+        if ($activeVariants->count() === 1) {
+            $variant = $activeVariants->first();
+            $vw = \Illuminate\Support\Facades\DB::table('part_variant_warehouse')
+                ->where('part_variant_id', $variant->id)
+                ->where('warehouse_id', $warehouseId)
+                ->first();
+            if ($vw) {
+                \Illuminate\Support\Facades\DB::table('part_variant_warehouse')
+                    ->where('id', $vw->id)
+                    ->update(['stock' => $newStock, 'updated_at' => now()]);
+            } else {
+                \Illuminate\Support\Facades\DB::table('part_variant_warehouse')->insert([
+                    'part_variant_id' => $variant->id,
+                    'warehouse_id' => $warehouseId,
+                    'stock' => $newStock,
+                    'min_stock_level' => 2,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         }
     }
 

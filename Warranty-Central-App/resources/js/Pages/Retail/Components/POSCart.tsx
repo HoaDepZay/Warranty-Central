@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import SelectInput from '@/Components/SelectInput';
 import VietnamAddressSelect from '@/Components/VietnamAddressSelect';
 import { formatCurrency } from '@/utils/format';
@@ -49,10 +50,12 @@ export default function POSCart({
     onSubmit,
     onOpenAddCustomer
 }: POSCartProps) {
+    const [showAddress, setShowAddress] = useState(Boolean(data.address));
+
     return (
-        <div className="w-1/2 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col">
+        <div className="w-[58%] bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shadow-xs">
                         <span className="material-symbols-outlined text-[22px]">shopping_cart</span>
@@ -72,130 +75,144 @@ export default function POSCart({
             <form onSubmit={onSubmit} className="flex flex-col h-full overflow-hidden">
                 <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-4">
                     {/* Customer & Staff & Shipping Info */}
-                    <div className="flex flex-col gap-3.5 shrink-0 bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
-                        {/* Customer */}
-                        <div>
-                            <div className="flex justify-between items-center mb-1.5">
-                                <label className="block text-sm font-semibold text-slate-800">
-                                    Khách hàng <span className="text-rose-500">*</span>
+                    <div className="flex flex-col gap-3 shrink-0 bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {/* Customer */}
+                            <div>
+                                <div className="flex justify-between items-center mb-1">
+                                    <label className="block text-xs font-semibold text-slate-800">
+                                        Khách hàng <span className="text-rose-500">*</span>
+                                    </label>
+                                    <button 
+                                        type="button" 
+                                        onClick={onOpenAddCustomer}
+                                        className="text-blue-600 hover:text-blue-700 text-xs font-semibold hover:underline flex items-center gap-0.5 transition-colors"
+                                    >
+                                        <span className="material-symbols-outlined text-[14px]">add</span> Thêm mới
+                                    </button>
+                                </div>
+                                <SelectInput 
+                                    value={data.customer_id}
+                                    onChange={val => setData('customer_id', val.toString())}
+                                    options={[
+                                        { value: '', label: '-- Chọn Khách Hàng --' },
+                                        ...customers.map(c => ({ value: c.id.toString(), label: `${c.name} (${c.phone})` }))
+                                    ]}
+                                />
+                                {errors.customer_id && <div className="text-rose-600 font-medium text-xs mt-1">{errors.customer_id}</div>}
+                            </div>
+                            
+                            {/* Staff */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                                    Nhân viên phụ trách <span className="text-rose-500">*</span>
                                 </label>
-                                <button 
-                                    type="button" 
-                                    onClick={onOpenAddCustomer}
-                                    className="text-blue-600 hover:text-blue-700 text-xs font-semibold hover:underline flex items-center gap-0.5 transition-colors"
-                                >
-                                    <span className="material-symbols-outlined text-[14px]">add</span> Thêm mới
-                                </button>
-                            </div>
-                            <SelectInput 
-                                value={data.customer_id}
-                                onChange={val => setData('customer_id', val.toString())}
-                                options={[
-                                    { value: '', label: '-- Chọn Khách Hàng --' },
-                                    ...customers.map(c => ({ value: c.id.toString(), label: `${c.name} (${c.phone})` }))
-                                ]}
-                            />
-                            {errors.customer_id && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.customer_id}</div>}
-                        </div>
-                        
-                        {/* Staff */}
-                        <div>
-                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                                Nhân viên phụ trách <span className="text-rose-500">*</span>
-                            </label>
-                            <SelectInput 
-                                value={data.user_id}
-                                onChange={val => setData('user_id', val.toString())}
-                                options={[
-                                    { value: '', label: '-- Chọn Nhân Viên --' },
-                                    ...users.map(u => ({ value: u.id.toString(), label: u.name }))
-                                ]}
-                            />
-                            {errors.user_id && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.user_id}</div>}
-                        </div>
-
-                        {/* Address */}
-                        <div>
-                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                                Địa chỉ giao hàng <span className="text-xs font-normal text-slate-400">(Tùy chọn)</span>
-                            </label>
-                            <VietnamAddressSelect
-                                value={data.address}
-                                onChange={(addr) => setData('address', addr)}
-                                placeholder="Bỏ trống để dùng ĐC khách hàng"
-                            />
-                            {errors.address && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.address}</div>}
-                        </div>
-
-                        {/* Notes */}
-                        <div>
-                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                                Ghi chú <span className="text-xs font-normal text-slate-400">(Tùy chọn)</span>
-                            </label>
-                            <textarea 
-                                value={data.notes}
-                                onChange={e => setData('notes', e.target.value)}
-                                className="w-full px-3.5 py-2.5 border border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 rounded-xl bg-white text-slate-900 placeholder-slate-400 outline-none text-sm font-medium transition-all"
-                                rows={2}
-                                placeholder="Ghi chú thêm cho đơn hàng..."
-                            ></textarea>
-                            {errors.notes && <div className="text-rose-600 font-medium text-xs mt-1.5">{errors.notes}</div>}
-                        </div>
-
-                        {/* Phương thức thanh toán */}
-                        <div>
-                            <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                                Phương thức thanh toán
-                            </label>
-                            <div className="grid grid-cols-2 gap-2.5">
-                                <button
-                                    type="button"
-                                    onClick={() => setData('payment_method', 'cod')}
-                                    className={`px-3 py-2.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
-                                        (data.payment_method || 'cod') === 'cod'
-                                            ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold'
-                                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                                    }`}
-                                >
-                                    <span className="material-symbols-outlined text-[18px]">payments</span>
-                                    <div className="text-xs">
-                                        <div>COD / Tiền mặt</div>
-                                        <div className="font-normal opacity-75">Thu trực tiếp</div>
-                                    </div>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setData('payment_method', 'bank_qr')}
-                                    className={`px-3 py-2.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
-                                        data.payment_method === 'bank_qr'
-                                            ? 'bg-blue-50 border-blue-600 text-blue-900 font-bold'
-                                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                                    }`}
-                                >
-                                    <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
-                                    <div className="text-xs">
-                                        <div>QR Ngân hàng</div>
-                                        <div className="font-normal opacity-75">SePay tự động</div>
-                                    </div>
-                                </button>
+                                <SelectInput 
+                                    value={data.user_id}
+                                    onChange={val => setData('user_id', val.toString())}
+                                    options={[
+                                        { value: '', label: '-- Chọn Nhân Viên --' },
+                                        ...users.map(u => ({ value: u.id.toString(), label: u.name }))
+                                    ]}
+                                />
+                                {errors.user_id && <div className="text-rose-600 font-medium text-xs mt-1">{errors.user_id}</div>}
                             </div>
                         </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                            {/* Notes + optional address toggle */}
+                            <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                    <label className="block text-xs font-semibold text-slate-800">
+                                        Ghi chú <span className="text-xs font-normal text-slate-400">(Tùy chọn)</span>
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAddress(!showAddress)}
+                                        className="text-[11px] font-semibold text-blue-600 hover:underline"
+                                    >
+                                        {showAddress ? 'Ẩn địa chỉ giao' : '+ Nhập địa chỉ giao hàng'}
+                                    </button>
+                                </div>
+                                <input 
+                                    type="text"
+                                    value={data.notes}
+                                    onChange={e => setData('notes', e.target.value)}
+                                    className="w-full px-3 py-2 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 rounded-xl bg-white text-slate-900 placeholder-slate-400 outline-none text-xs font-medium transition-all"
+                                    placeholder="Ghi chú thêm cho đơn hàng..."
+                                />
+                                {errors.notes && <div className="text-rose-600 font-medium text-xs mt-1">{errors.notes}</div>}
+                            </div>
+
+                            {/* Phương thức thanh toán */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                                    Phương thức thanh toán
+                                </label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setData('payment_method', 'cod')}
+                                        className={`px-2.5 py-1.5 rounded-xl border text-left transition-all flex items-center gap-1.5 ${
+                                            (data.payment_method || 'cod') === 'cod'
+                                                ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold'
+                                                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-[16px]">payments</span>
+                                        <div className="text-[11px] leading-tight">
+                                            <div>COD</div>
+                                            <div className="font-normal opacity-75">Tiền mặt</div>
+                                        </div>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setData('payment_method', 'bank_qr')}
+                                        className={`px-2.5 py-1.5 rounded-xl border text-left transition-all flex items-center gap-1.5 ${
+                                            data.payment_method === 'bank_qr'
+                                                ? 'bg-blue-50 border-blue-600 text-blue-900 font-bold'
+                                                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
+                                        <div className="text-[11px] leading-tight">
+                                            <div>QR SePay</div>
+                                            <div className="font-normal opacity-75">Tự động</div>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {showAddress && (
+                            <div className="pt-2 border-t border-slate-200/70">
+                                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                                    Địa chỉ giao hàng <span className="text-xs font-normal text-slate-400">(Bỏ trống để dùng ĐC khách hàng)</span>
+                                </label>
+                                <VietnamAddressSelect
+                                    value={data.address}
+                                    onChange={(addr) => setData('address', addr)}
+                                    placeholder="Bỏ trống để dùng ĐC khách hàng"
+                                />
+                                {errors.address && <div className="text-rose-600 font-medium text-xs mt-1">{errors.address}</div>}
+                            </div>
+                        )}
                     </div>
 
                     {/* Cart Items Box */}
-                    <div className="flex-1 min-h-[180px] bg-slate-50/60 rounded-xl border border-slate-200/80 p-3 flex flex-col">
+                    <div className="flex-1 min-h-[260px] bg-slate-50/60 rounded-xl border border-slate-200/80 p-3.5 flex flex-col">
                         <div className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2.5 px-1 flex items-center justify-between">
                             <span>Linh kiện trong giỏ</span>
                             <span className="text-slate-400 font-normal lowercase">({cart.length} sản phẩm)</span>
                         </div>
 
                         {cart.length === 0 ? (
-                            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-sm py-6">
+                            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-sm py-8">
                                 <span className="material-symbols-outlined text-[36px] text-slate-300 mb-1">production_quantity_limits</span>
                                 Chưa có linh kiện nào trong đơn
                             </div>
                         ) : (
-                            <div className="flex flex-col gap-2.5 overflow-y-auto">
+                            <div className="flex flex-col gap-3">
                                 {cart.map(item => (
                                     <div key={item.id} className="flex flex-col gap-2.5 p-3 bg-white border border-slate-200/90 rounded-xl shadow-2xs hover:border-slate-300 transition-all">
                                         <div className="flex items-center justify-between gap-3">

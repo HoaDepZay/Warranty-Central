@@ -6,6 +6,7 @@ use App\Services\StorefrontApi;
 use App\Services\StorefrontApiException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class StorefrontController extends Controller
@@ -14,16 +15,56 @@ class StorefrontController extends Controller
 
     public function home(): View
     {
-        $products = $this->safe(fn () => $this->api->products(['per_page' => 8]));
-        $discounted = $this->safe(fn () => $this->api->products(['per_page' => 4, 'sort' => 'discount']));
-        $categories = $this->safe(fn () => $this->api->categories());
+        $homeData = Cache::get('web_home_data_v2');
+        if ($homeData === null) {
+            $products = $this->safe(fn () => $this->api->products(['per_page' => 150]));
+            $discounted = $this->safe(fn () => $this->api->products(['per_page' => 5, 'sort' => 'discount']));
+            $categories = $this->safe(fn () => $this->api->categories());
+            $brands = $this->safe(fn () => $this->api->brands());
 
-        return view('shop.home', [
-            'products' => $products['data'] ?? $products['items'] ?? [],
-            'discountedProducts' => $discounted['data'] ?? $discounted['items'] ?? [],
-            'categories' => $categories['data'] ?? $categories,
-            'apiUnavailable' => $products === null,
-        ]);
+            $allProducts = $products['data'] ?? $products['items'] ?? [];
+            $homeData = [
+                'products' => array_slice($allProducts, 0, 10),
+                'allProducts' => $allProducts,
+                'discountedProducts' => $discounted['data'] ?? $discounted['items'] ?? [],
+                'categories' => $categories['data'] ?? $categories ?? [],
+                'brands' => $brands['data'] ?? $brands ?? [],
+                'apiUnavailable' => $products === null,
+            ];
+
+            if ($products !== null) {
+                Cache::put('web_home_data_v2', $homeData, 120);
+            }
+        }
+
+        return view('shop.home', $homeData);
+    }
+
+    public function homeFilter(Request $request): \Illuminate\Http\Response
+    {
+        $categoryId = $request->query('category');
+        $brandId = $request->query('brand');
+        $cacheKey = 'web_home_filter_v1_' . md5(($categoryId ?? '') . '|' . ($brandId ?? ''));
+
+        $products = Cache::remember($cacheKey, 60, function () use ($categoryId, $brandId) {
+            $res = $this->safe(fn () => $this->api->products([
+                'category_id' => $categoryId ?: null,
+                'brand_id' => $brandId ?: null,
+                'per_page' => 10,
+            ]));
+
+            return $res['data'] ?? $res['items'] ?? [];
+        });
+
+        $html = '';
+        foreach ($products as $product) {
+            $html .= view('shop._product-card', ['product' => $product])->render();
+        }
+        if ($html === '') {
+            $html = '<p style="color:var(--tp-muted);grid-column:1/-1;padding:16px 0;">Không có sản phẩm phù hợp với bộ lọc đã chọn.</p>';
+        }
+
+        return response($html);
     }
 
     public function catalog(Request $request): View
@@ -35,23 +76,37 @@ class StorefrontController extends Controller
             'over-3m' => [3000001, null],
             default => [null, null],
         };
-        $products = $this->safe(fn () => $this->api->products([
-            'search' => $filters['q'] ?? null,
-            'category_id' => $filters['category'] ?? null,
-            'brand_id' => $filters['brand'] ?? null,
-            'item_type' => $filters['item_type'] ?? null,
-            'min_price' => $minPrice,
-            'max_price' => $maxPrice,
-            'in_stock' => $filters['in_stock'] ?? null,
-            'sort' => $filters['sort'] ?? null,
-            'page' => $filters['page'] ?? 1,
-        ]));
+        $prodCacheKey = 'web_catalog_p_v1_' . md5(json_encode($filters));
+        $products = Cache::get($prodCacheKey);
+        if ($products === null) {
+            $products = $this->safe(fn () => $this->api->products([
+                'search' => $filters['q'] ?? null,
+                'category_id' => $filters['category'] ?? null,
+                'brand_id' => $filters['brand'] ?? null,
+                'item_type' => $filters['item_type'] ?? null,
+                'min_price' => $minPrice,
+                'max_price' => $maxPrice,
+                'in_stock' => $filters['in_stock'] ?? null,
+                'sort' => $filters['sort'] ?? null,
+                'page' => $filters['page'] ?? 1,
+            ]));
+            if ($products !== null) {
+                Cache::put($prodCacheKey, $products, 60);
+            }
+        }
+
+        $meta = Cache::remember('web_catalog_meta_v1', 120, function () {
+            return [
+                'categories' => $this->safe(fn () => $this->api->categories()) ?? [],
+                'brands' => $this->safe(fn () => $this->api->brands()) ?? [],
+            ];
+        });
 
         return view('shop.catalog', [
             'products' => $products['data'] ?? $products['items'] ?? [],
             'pagination' => $products,
-            'categories' => $this->safe(fn () => $this->api->categories()) ?? [],
-            'brands' => $this->safe(fn () => $this->api->brands()) ?? [],
+            'categories' => $meta['categories'],
+            'brands' => $meta['brands'],
             'apiUnavailable' => $products === null,
             'filters' => $filters,
         ]);
@@ -76,26 +131,77 @@ class StorefrontController extends Controller
         return view('shop.cart', ['cart' => $cart]);
     }
 
-    public function addToCart(Request $request): RedirectResponse
+    public function addToCart(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $validated = $request->validate([
             'sku' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:99'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'price' => ['nullable', 'numeric', 'min:0'],
+            'image_url' => ['nullable', 'string', 'max:1000'],
+            'stock' => ['nullable', 'integer', 'min:0'],
+            'buy_now' => ['nullable'],
         ]);
-        $product = $this->api->product($validated['sku']);
-        $product = $product['product'] ?? $product;
+
+        if (isset($validated['name'], $validated['price'], $validated['stock'])) {
+            $product = [
+                'sku' => $validated['sku'],
+                'name' => $validated['name'],
+                'price' => (float) $validated['price'],
+                'image_url' => $validated['image_url'] ?? null,
+                'stock' => (int) $validated['stock'],
+            ];
+        } else {
+            try {
+                $product = $this->api->product($validated['sku']);
+                $product = $product['product'] ?? $product;
+            } catch (\Throwable $e) {
+                $msg = $e->getMessage() ?: 'Không thể kiểm tra tồn kho sản phẩm lúc này, vui lòng thử lại.';
+                return $request->expectsJson()
+                    ? response()->json(['ok' => false, 'message' => $msg], 422)
+                    : back()->withErrors(['cart' => $msg]);
+            }
+        }
 
         if ((int) ($product['stock'] ?? 0) < 1) {
-            return back()->withErrors(['cart' => 'Sản phẩm hiện đã hết hàng.']);
+            $msg = 'Sản phẩm hiện đã hết hàng.';
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 422)
+                : back()->withErrors(['cart' => $msg]);
         }
 
         $cart = session('cart', []);
         $newQuantity = ($cart[$validated['sku']] ?? 0) + $validated['quantity'];
         if ($newQuantity > (int) $product['stock']) {
-            return back()->withErrors(['cart' => 'Số lượng vượt quá tồn kho hiện có.']);
+            $msg = 'Số lượng vượt quá tồn kho hiện có.';
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 422)
+                : back()->withErrors(['cart' => $msg]);
         }
         $cart[$validated['sku']] = min(99, $newQuantity);
         session(['cart' => $cart]);
+
+        $meta = session('cart_meta', []);
+        $meta[$validated['sku']] = [
+            'sku' => $validated['sku'],
+            'name' => $product['name'] ?? $validated['sku'],
+            'price' => (float) ($product['price'] ?? 0),
+            'image_url' => $product['image_url'] ?? null,
+            'stock' => (int) ($product['stock'] ?? 0),
+        ];
+        session(['cart_meta' => $meta]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'cart_count' => array_sum($cart),
+                'message' => 'Đã thêm sản phẩm vào giỏ hàng.',
+            ]);
+        }
+
+        if ($request->boolean('buy_now')) {
+            return redirect()->route('checkout');
+        }
 
         return back()->with('success', 'Đã thêm sản phẩm vào giỏ hàng.');
     }
@@ -162,21 +268,90 @@ class StorefrontController extends Controller
         }
 
         try {
-            $order = $this->api->createOrder([...$validated, 'items' => $items]);
+            if (session()->has('store_token')) {
+                $payload = $this->api->createOrder([...$validated, 'items' => $items]);
+            } else {
+                $payload = $this->api->createGuestOrder([...$validated, 'items' => $items]);
+            }
         } catch (StorefrontApiException $exception) {
             return back()->withInput()->withErrors($exception->errors ?: ['order' => $exception->getMessage()]);
         }
 
         session()->forget('cart');
 
-        return redirect()->route('orders.show', $order['order']['order_code'] ?? $order['order_code'] ?? $order['id']);
+        $order = $payload['order'] ?? $payload;
+        $orderCode = $order['order_code'] ?? $order['id'];
+
+        if (! empty($payload['guest_token'])) {
+            $guestOrders = session('guest_orders', []);
+            $guestOrders[$orderCode] = $payload['guest_token'];
+            session()->put('guest_orders', $guestOrders);
+        }
+
+        return redirect()->route('orders.show', $orderCode);
     }
 
-    public function order(string $orderCode): View
+    public function order(string $orderCode): View|RedirectResponse
     {
-        $order = $this->api->order($orderCode);
+        $guestToken = session("guest_orders.{$orderCode}");
+        if (session()->has('store_token')) {
+            $order = $this->api->order($orderCode);
+        } elseif ($guestToken) {
+            $order = $this->api->guestOrder($orderCode, $guestToken);
+        } else {
+            return redirect()->route('account.login')->with('error', 'Vui lòng đăng nhập để xem đơn hàng này.');
+        }
 
-        return view('orders.show', ['order' => $order['order'] ?? $order]);
+        return view('orders.show', [
+            'order' => $order['order'] ?? $order,
+            'isGuestOrder' => ! session()->has('store_token') && (bool) $guestToken,
+        ]);
+    }
+
+    public function paymentStatus(string $orderCode): \Illuminate\Http\JsonResponse
+    {
+        try {
+            $guestToken = session("guest_orders.{$orderCode}");
+            if (session()->has('store_token')) {
+                $payload = $this->api->order($orderCode);
+            } elseif ($guestToken) {
+                $payload = $this->api->guestOrder($orderCode, $guestToken);
+            } else {
+                return response()->json(['payment_status' => 'pending'], 200);
+            }
+            $order = $payload['order'] ?? $payload;
+            return response()->json([
+                'payment_status' => $order['payment_status'] ?? 'pending',
+                'paid_amount' => (float) ($order['paid_amount'] ?? 0),
+                'status' => $order['status'] ?? 'pending',
+            ]);
+        } catch (StorefrontApiException) {
+            return response()->json(['payment_status' => 'pending'], 200);
+        }
+    }
+
+    public function claimAccount(Request $request, string $orderCode): RedirectResponse
+    {
+        $guestToken = session("guest_orders.{$orderCode}");
+        if (! $guestToken) {
+            return back()->withErrors(['password' => 'Phiên đặt hàng không hợp lệ.']);
+        }
+
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        try {
+            $result = $this->api->claimGuestAccount($orderCode, $guestToken, $validated['password'], $validated['password_confirmation']);
+        } catch (StorefrontApiException $exception) {
+            return back()->withErrors($exception->errors ?: ['password' => $exception->getMessage()]);
+        }
+
+        $request->session()->regenerate();
+        $request->session()->put('store_token', $result['token']);
+        $request->session()->put('store_customer', $result['customer']);
+
+        return redirect()->route('orders.show', $orderCode)->with('success', 'Đã tạo tài khoản thành công! Bạn có thể theo dõi tất cả đơn hàng và bảo hành bất cứ lúc nào.');
     }
 
     public function orders(): View
@@ -189,12 +364,37 @@ class StorefrontController extends Controller
     public function cancelOrder(string $orderCode): RedirectResponse
     {
         try {
-            $this->api->cancelOrder($orderCode);
+            $guestToken = session("guest_orders.{$orderCode}");
+            if (session()->has('store_token')) {
+                $this->api->cancelOrder($orderCode);
+            } elseif ($guestToken) {
+                $this->api->cancelGuestOrder($orderCode, $guestToken);
+            } else {
+                return redirect()->route('account.login')->with('error', 'Vui lòng đăng nhập để hủy đơn hàng.');
+            }
         } catch (StorefrontApiException $exception) {
             return back()->withErrors(['order' => $exception->getMessage()]);
         }
 
-        return back()->with('success', 'Đơn hàng đã được hủy.');
+        return redirect()->route('orders.show', $orderCode)->with('success', 'Đơn hàng đã được hủy.');
+    }
+
+    public function switchToQr(string $orderCode): RedirectResponse
+    {
+        try {
+            $guestToken = session("guest_orders.{$orderCode}");
+            if (session()->has('store_token')) {
+                $this->api->switchOrderToQr($orderCode);
+            } elseif ($guestToken) {
+                $this->api->switchGuestOrderToQr($orderCode, $guestToken);
+            } else {
+                return redirect()->route('account.login')->with('error', 'Vui lòng đăng nhập để chuyển phương thức thanh toán.');
+            }
+        } catch (StorefrontApiException $exception) {
+            return back()->withErrors(['order' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('orders.show', $orderCode)->with('success', 'Đã chuyển sang thanh toán QR Ngân hàng. Vui lòng quét mã để thanh toán ngay!');
     }
 
     public function requestReturn(Request $request, string $orderCode): RedirectResponse
@@ -238,19 +438,80 @@ class StorefrontController extends Controller
         ]);
     }
 
+    public function support(Request $request): View
+    {
+        $phone = trim((string) $request->query('phone', ''));
+        $ticketCode = trim((string) $request->query('ticket_code', ''));
+        $tickets = [];
+
+        if (session()->has('store_token') || $phone !== '' || $ticketCode !== '') {
+            $res = $this->safe(fn () => $this->api->supportTickets([
+                'phone' => $phone ?: null,
+                'ticket_code' => $ticketCode ?: null,
+            ]));
+            $tickets = $res['data'] ?? $res ?? [];
+        }
+
+        return view('shop.support', [
+            'customer' => session('store_customer', []),
+            'tickets' => $tickets,
+            'phone' => $phone,
+            'ticketCode' => $ticketCode,
+        ]);
+    }
+
+    public function submitSupport(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'customer_name' => ['required', 'string', 'max:255'],
+            'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'order_code' => ['nullable', 'string', 'max:60'],
+            'device_name' => ['required', 'string', 'max:255'],
+            'device_serial' => ['nullable', 'string', 'max:120'],
+            'case_type' => ['required', 'in:warranty_center,warranty_onsite,repair_center,repair_onsite'],
+            'issue_description' => ['required', 'string', 'max:2000'],
+            'onsite_address' => ['nullable', 'string', 'max:500'],
+            'customer_desired_datetime' => ['nullable', 'date'],
+        ]);
+
+        try {
+            $res = $this->api->createSupportTicket($validated);
+            $ticket = $res['ticket'] ?? $res;
+            $code = $ticket['ticket_code'] ?? '';
+            $notice = $ticket['warranty_notice'] ?? null;
+            $msg = "Đã gửi yêu cầu hỗ trợ thành công! Mã phiếu của bạn là {$code}.";
+            if ($notice) {
+                $msg .= " ({$notice})";
+            }
+
+            return redirect()->route('support.index', [
+                'phone' => $validated['customer_phone'],
+                'ticket_code' => $code,
+            ])->with('success', $msg);
+        } catch (StorefrontApiException $exception) {
+            return back()->withInput()->withErrors($exception->errors ?: ['support' => $exception->getMessage()]);
+        }
+    }
+
     private function cartWithProducts(): array
     {
         $items = [];
         $subtotal = 0;
+        $meta = session('cart_meta', []);
 
         foreach (session('cart', []) as $sku => $quantity) {
             try {
-                $payload = $this->api->product($sku);
-                $product = $payload['product'] ?? $payload;
+                if (isset($meta[$sku])) {
+                    $product = $meta[$sku];
+                } else {
+                    $payload = $this->api->product($sku);
+                    $product = $payload['product'] ?? $payload;
+                }
                 $lineTotal = (float) ($product['price'] ?? 0) * (int) $quantity;
                 $items[] = ['product' => $product, 'quantity' => (int) $quantity, 'line_total' => $lineTotal];
                 $subtotal += $lineTotal;
-            } catch (StorefrontApiException) {
+            } catch (\Throwable) {
                 // Keep the unavailable line out of the rendered cart; checkout revalidates it in the backend.
             }
         }
@@ -262,7 +523,7 @@ class StorefrontController extends Controller
     {
         try {
             return $callback();
-        } catch (StorefrontApiException) {
+        } catch (\Throwable) {
             return null;
         }
     }

@@ -26,9 +26,9 @@ export default function POSProductList({
     );
 
     return (
-        <div className="w-1/2 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col">
+        <div className="w-[42%] bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex flex-col">
             {/* Header */}
-            <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+            <div className="flex items-center gap-3 pb-3 mb-4 border-b border-slate-100">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold shadow-xs">
                     <span className="material-symbols-outlined text-[22px]">inventory_2</span>
                 </div>
@@ -52,7 +52,7 @@ export default function POSProductList({
                         onChange={e => setSearchQuery(e.target.value)}
                     />
                 </div>
-                <div className="w-64 shrink-0">
+                <div className="w-44 shrink-0">
                     <SelectInput 
                         value={selectedWarehouseId}
                         onChange={(val) => onWarehouseChange(val.toString())}

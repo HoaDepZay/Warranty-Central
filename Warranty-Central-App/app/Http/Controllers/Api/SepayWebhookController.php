@@ -67,27 +67,22 @@ class SepayWebhookController extends Controller
             return response()->json(['success' => true, 'message' => 'Order already paid', 'order_code' => $order->order_code]);
         }
 
-        if ($transferAmount < (float) $order->total_amount) {
-            Log::warning('SePay webhook: partial transfer amount', [
-                'order_code' => $order->order_code,
-                'expected' => (float) $order->total_amount,
-                'received' => $transferAmount,
-            ]);
-            return response()->json(['success' => false, 'message' => 'Insufficient transfer amount'], 422);
+        if ($transferAmount <= 0) {
+            return response()->json(['success' => false, 'message' => 'Invalid transfer amount'], 422);
         }
 
         $refCode = $payload['referenceCode'] ?? ($payload['id'] ?? null);
-        $noteAppend = $refCode ? "\n[SePay] Đã nhận " . number_format($transferAmount, 0, ',', '.') . "đ (Ref: {$refCode})" : '';
+        $noteAppend = '[SePay] Đã nhận ' . number_format($transferAmount, 0, ',', '.') . 'đ' . ($refCode ? " (Ref: {$refCode})" : '');
 
-        $order->update([
-            'payment_status' => 'paid',
-            'notes' => trim(($order->notes ?? '') . $noteAppend),
-        ]);
+        $order->applyPayment($transferAmount, $noteAppend);
+        $order->refresh();
 
         return response()->json([
             'success' => true,
-            'message' => 'Payment confirmed',
+            'message' => $order->payment_status === 'paid' ? 'Payment confirmed' : 'Partial payment recorded',
             'order_code' => $order->order_code,
+            'paid_amount' => (float) $order->paid_amount,
+            'payment_status' => $order->payment_status,
         ]);
     }
 }

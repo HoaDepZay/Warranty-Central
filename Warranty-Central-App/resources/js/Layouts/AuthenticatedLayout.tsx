@@ -150,6 +150,20 @@ export default function AuthenticatedLayout({
                             </Link>
                         </li>
 
+                        <li>
+                            <Link
+                                href={route('permissions.index')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                    url.startsWith('/permissions')
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">admin_panel_settings</span>
+                                Phân quyền &amp; Ủy quyền
+                            </Link>
+                        </li>
+
                         {user.role === 'admin' && (
                                             <>
                                                 <Link
@@ -249,6 +263,20 @@ export default function AuthenticatedLayout({
                             >
                                 <span className="material-symbols-outlined">payments</span>
                                 Lương & Hoa hồng
+                            </Link>
+                        </li>
+
+                        <li>
+                            <Link
+                                href={route('permissions.index')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-all duration-200 ease-in-out border-l-4 ${
+                                    url.startsWith('/permissions')
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-transparent'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">admin_panel_settings</span>
+                                Phân quyền &amp; Ủy quyền
                             </Link>
                         </li>
 

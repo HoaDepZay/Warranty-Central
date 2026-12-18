@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'is_admin' => \App\Http\Middleware\IsAdmin::class,
             'is_ticket_lead' => \App\Http\Middleware\IsTicketLead::class,
             'is_ticket_member' => \App\Http\Middleware\IsTicketMember::class,
+            'permission' => \App\Http\Middleware\CheckPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

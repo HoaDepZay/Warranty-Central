@@ -30,7 +30,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'role' => 'required|in:admin,receptionist,technician',
+            'role' => 'required|in:admin,staff',
             'base_salary' => 'nullable|numeric|min:0',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'warranty_bonus' => 'nullable|numeric|min:0',
@@ -69,7 +69,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class.',email,'.$user->id,
-            'role' => 'required|in:admin,receptionist,technician',
+            'role' => 'required|in:admin,staff',
             'base_salary' => 'nullable|numeric|min:0',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'warranty_bonus' => 'nullable|numeric|min:0',

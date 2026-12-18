@@ -36,6 +36,44 @@ class CustomerAuthController extends Controller
         return view('auth.register');
     }
 
+    public function checkEmail(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
+
+        try {
+            $result = $this->api->checkEmail($data['email']);
+
+            return response()->json(['ok' => true, 'data' => $result]);
+        } catch (StorefrontApiException $exception) {
+            return response()->json(['ok' => false, 'message' => $exception->getMessage()], 422);
+        }
+    }
+
+    public function activateGuest(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password_confirmation' => ['required', 'string'],
+        ]);
+
+        try {
+            $result = $this->api->activateGuest($validated);
+        } catch (StorefrontApiException $exception) {
+            return back()
+                ->withInput($request->only('email', 'phone'))
+                ->with('auth_step', 'guest_purchased')
+                ->withErrors($exception->errors ?: ['phone' => $exception->getMessage()]);
+        }
+
+        $request->session()->regenerate();
+        $request->session()->put('store_token', $result['token']);
+        $request->session()->put('store_customer', $result['customer']);
+
+        return redirect()->intended(route('account.index'))->with('success', 'Đã kích hoạt tài khoản và đồng bộ toàn bộ đơn hàng trước đó!');
+    }
+
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -55,6 +93,28 @@ class CustomerAuthController extends Controller
         $request->session()->put('store_customer', $result['customer']);
 
         return redirect()->intended(route('account.index'))->with('success', 'Đăng nhập thành công.');
+    }
+
+    public function quickLogin(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        try {
+            $result = $this->api->login($credentials);
+        } catch (StorefrontApiException $exception) {
+            return redirect()->route('checkout')
+                ->withInput($request->only('email'))
+                ->withErrors($exception->errors ?: ['quick_login' => $exception->getMessage()]);
+        }
+
+        $request->session()->regenerate();
+        $request->session()->put('store_token', $result['token']);
+        $request->session()->put('store_customer', $result['customer']);
+
+        return redirect()->route('checkout')->with('success', 'Đã đăng nhập và tự động điền thông tin khách hàng.');
     }
 
     public function register(Request $request): RedirectResponse

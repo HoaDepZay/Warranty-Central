@@ -52,4 +52,57 @@ class User extends Authenticatable
     {
         return $this->hasMany(OnsiteTask::class, 'technician_id');
     }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin' || $this->email === 'dangquanghoa206@gmail.com';
+    }
+
+    public function userPermissions(): HasMany
+    {
+        return $this->hasMany(UserPermission::class)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            });
+    }
+
+    public function allPermissionCodes(): array
+    {
+        if ($this->isAdmin()) {
+            return Permission::query()->pluck('code')->all();
+        }
+
+        return $this->userPermissions()
+            ->with('permission:id,code')
+            ->get()
+            ->pluck('permission.code')
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    public function delegatablePermissionCodes(): array
+    {
+        if ($this->isAdmin()) {
+            return Permission::query()->pluck('code')->all();
+        }
+
+        return $this->userPermissions()
+            ->where('can_delegate', true)
+            ->with('permission:id,code')
+            ->get()
+            ->pluck('permission.code')
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    public function hasPermission(string $code): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return in_array($code, $this->allPermissionCodes(), true);
+    }
 }

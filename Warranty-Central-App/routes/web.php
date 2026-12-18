@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::put('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'update'])->name('retail.update');
     Route::post('retail/{order}/cancel', [\App\Http\Controllers\Retail\RetailOrderController::class, 'cancel'])->name('retail.cancel');
     Route::post('retail/{order}/refresh-qr', [\App\Http\Controllers\Retail\RetailOrderController::class, 'refreshQr'])->name('retail.refresh-qr');
+    Route::get('retail/{order}/payment-status', [\App\Http\Controllers\Retail\RetailOrderController::class, 'paymentStatus'])->name('retail.payment-status');
     Route::patch('retail/{order}/website-status', [\App\Http\Controllers\Retail\RetailOrderController::class, 'updateWebsiteStatus'])->name('retail.website-status')->middleware('is_admin');
     Route::patch('retail/{order}/website-payment', [\App\Http\Controllers\Retail\RetailOrderController::class, 'updateWebsitePayment'])->name('retail.website-payment')->middleware('is_admin');
     Route::delete('retail/{order}', [\App\Http\Controllers\Retail\RetailOrderController::class, 'destroy'])->name('retail.destroy');
@@ -58,6 +59,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('users/{user}/toggle-status', [\App\Http\Controllers\System\UserController::class, 'toggleStatus'])
         ->name('users.toggle-status')->middleware('is_admin');
     Route::resource('users', \App\Http\Controllers\System\UserController::class)->middleware('is_admin');
+
+    // Granular RBAC & Delegation
+    Route::get('permissions', [\App\Http\Controllers\System\PermissionController::class, 'index'])->name('permissions.index');
+    Route::post('permissions/users/{user}', [\App\Http\Controllers\System\PermissionController::class, 'updateUserPermissions'])->name('permissions.users.update');
+    Route::post('permissions/delegate', [\App\Http\Controllers\System\PermissionController::class, 'delegate'])->name('permissions.delegate');
+    Route::delete('permissions/delegate/{userPermission}', [\App\Http\Controllers\System\PermissionController::class, 'revokeDelegation'])->name('permissions.delegate.revoke');
     Route::get('storefront/settings', [\App\Http\Controllers\System\StorefrontSettingsController::class, 'edit'])->name('storefront.settings.edit')->middleware('is_admin');
     Route::patch('storefront/settings', [\App\Http\Controllers\System\StorefrontSettingsController::class, 'update'])->name('storefront.settings.update')->middleware('is_admin');
     Route::get('storefront/returns', [\App\Http\Controllers\Retail\StorefrontReturnController::class, 'index'])->name('storefront.returns.index')->middleware('is_admin');

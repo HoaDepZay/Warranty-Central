@@ -142,7 +142,7 @@ export default function Show({ customer, ownedSerials = [] }: PageProps<{ custom
                                                 <td className="p-4 font-medium text-primary">{order.order_code}</td>
                                                 <td className="p-4 text-secondary">{dayjs(order.created_at).format('DD/MM/YYYY HH:mm')}</td>
                                                 <td className="p-4 font-bold text-on-surface">{formatCurrency(order.total_amount)}</td>
-                                                <td className="p-4 text-secondary">{order.user.name}</td>
+                                                <td className="p-4 text-secondary">{order.user?.name || 'Đơn Website'}</td>
                                                 <td className="p-4 text-center">
                                                     <Link href={route('retail.show', order.id)} className="text-primary hover:underline p-1">
                                                         <span className="material-symbols-outlined text-[18px]">visibility</span>

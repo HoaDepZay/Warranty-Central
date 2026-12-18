@@ -102,7 +102,7 @@ class RetailOrderController extends Controller
             );
 
             return redirect()->route('retail.show', $order->id)
-                ->with('success', 'Ã„ÂÃ†Â¡n hÃƒÂ ng bÃƒÂ¡n lÃ¡ÂºÂ» Ã„â€˜ÃƒÂ£ Ã„â€˜Ã†Â°Ã¡Â»Â£c tÃ¡ÂºÂ¡o thÃƒÂ nh cÃƒÂ´ng.');
+                ->with('success', 'Đơn hàng bán lẻ đã được tạo thành công.');
                 
         } catch (Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
@@ -117,11 +117,12 @@ class RetailOrderController extends Controller
         $settings = \App\Models\StorefrontSetting::query()->first();
         $bankCode = $settings?->sepay_bank_code ?: 'MB';
         $accNumber = $settings?->bank_account_number;
-        $qrUrl = ($accNumber && $order->payment_status !== 'paid')
+        $remainingAmount = $order->remainingAmount();
+        $qrUrl = ($accNumber && $order->payment_status !== 'paid' && $remainingAmount > 0)
             ? 'https://qr.sepay.vn/img?' . http_build_query([
                 'acc' => $accNumber,
                 'bank' => $bankCode,
-                'amount' => (int) round((float) $order->total_amount),
+                'amount' => (int) round($remainingAmount),
                 'des' => $order->order_code,
             ])
             : null;
@@ -131,12 +132,17 @@ class RetailOrderController extends Controller
         return Inertia::render('Retail/Show', [
             'order' => $order,
             'customers' => $customers,
+            'warrantySerials' => \App\Models\WarrantySerial::query()
+                ->where('order_id', $order->id)
+                ->latest()
+                ->get(['id', 'serial_number', 'part_id', 'part_variant_id', 'warranty_months', 'warranty_expires_at', 'status']),
             'sepayQr' => [
                 'qr_url' => $qrUrl,
                 'bank_name' => $settings?->bank_name,
                 'bank_code' => $bankCode,
                 'account_name' => $settings?->bank_account_name,
                 'account_number' => $accNumber,
+                'remaining_amount' => $remainingAmount,
                 'expires_at' => $expiresAt?->toIso8601String(),
                 'ttl_minutes' => 15,
             ],
@@ -152,6 +158,16 @@ class RetailOrderController extends Controller
         return back()->with('success', 'Đã gia hạn phiên thanh toán QR thêm 15 phút.');
     }
 
+    public function paymentStatus(Order $order)
+    {
+        return response()->json([
+            'payment_status' => $order->payment_status,
+            'paid_amount' => (float) ($order->paid_amount ?? 0),
+            'remaining_amount' => $order->remainingAmount(),
+            'status' => $order->status,
+        ]);
+    }
+
     public function update(Request $request, Order $order)
     {
         $validated = $request->validate([
@@ -162,7 +178,7 @@ class RetailOrderController extends Controller
 
         $order->update($validated);
 
-        return back()->with('success', 'Ã„Â ÃƒÂ£ cÃ¡ÂºÂ­p nhÃ¡ÂºÂ­t thÃƒÂ´ng tin Ã„â€˜Ã†Â¡n hÃƒÂ ng.');
+        return back()->with('success', 'Đã cập nhật thông tin đơn hàng.');
     }
 
     public function cancel(Order $order)
@@ -185,9 +201,9 @@ class RetailOrderController extends Controller
 
         $data = $request->validate(['status' => ['required', 'in:processing,shipped,completed,cancelled']]);
         $transitions = [
-            'pending' => ['processing', 'cancelled'],
-            'processing' => ['shipped', 'cancelled'],
-            'shipped' => ['completed'],
+            'pending' => ['processing', 'shipped', 'completed', 'cancelled'],
+            'processing' => ['shipped', 'completed', 'cancelled'],
+            'shipped' => ['completed', 'cancelled'],
         ];
 
         if (! in_array($data['status'], $transitions[$order->status] ?? [], true)) {
@@ -206,6 +222,17 @@ class RetailOrderController extends Controller
                     $order->update(['status' => $data['status']]);
                 }
             }
+
+            $order->refresh();
+            $email = $order->shipping_email ?: $order->customer?->email;
+            if ($email) {
+                try {
+                    $eventType = $data['status'] === 'completed' ? 'completed' : 'status_changed';
+                    \Illuminate\Support\Facades\Mail::to($email)->queue(new \App\Mail\OrderStatusMail($order, $eventType));
+                } catch (\Throwable) {
+                    // Ignore mail failure
+                }
+            }
         } catch (\Throwable $exception) {
             return back()->withErrors(['status' => $exception->getMessage()]);
         }
@@ -215,16 +242,35 @@ class RetailOrderController extends Controller
 
     public function updateWebsitePayment(Request $request, Order $order)
     {
-        abort_unless($order->channel === 'website', 404);
-
-        $data = $request->validate(['payment_status' => ['required', 'in:paid,refunded']]);
+        $data = $request->validate([
+            'payment_status' => ['required', 'in:pending,partial,paid,refunded'],
+            'paid_amount' => ['nullable', 'numeric', 'min:0'],
+        ]);
         if ($data['payment_status'] === 'refunded' && $order->payment_status !== 'refund_pending') {
             return back()->withErrors(['payment_status' => 'Đơn hàng chưa ở trạng thái chờ hoàn tiền.']);
         }
-        if ($data['payment_status'] === 'paid' && $order->status === 'cancelled') {
+        if (in_array($data['payment_status'], ['paid', 'partial'], true) && $order->status === 'cancelled') {
             return back()->withErrors(['payment_status' => 'Không thể xác nhận thanh toán cho đơn đã hủy.']);
         }
-        $order->update(['payment_status' => $data['payment_status']]);
+
+        $total = (float) $order->total_amount;
+        $paidAmount = (float) ($order->paid_amount ?? 0);
+        if ($data['payment_status'] === 'paid') {
+            $paidAmount = $total;
+        } elseif ($data['payment_status'] === 'pending') {
+            $paidAmount = 0;
+        } elseif ($data['payment_status'] === 'partial') {
+            $inputPaid = isset($data['paid_amount']) ? (float) $data['paid_amount'] : $paidAmount;
+            if ($inputPaid <= 0 || $inputPaid >= $total) {
+                return back()->withErrors(['paid_amount' => 'Số tiền đã thanh toán (đặt cọc) phải lớn hơn 0 và nhỏ hơn tổng đơn.']);
+            }
+            $paidAmount = $inputPaid;
+        }
+
+        $order->update([
+            'payment_status' => $data['payment_status'],
+            'paid_amount' => $paidAmount,
+        ]);
 
         return back()->with('success', 'Đã cập nhật trạng thái thanh toán.');
     }

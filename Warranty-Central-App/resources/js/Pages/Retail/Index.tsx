@@ -11,6 +11,8 @@ interface Order {
     id: number;
     order_code: string;
     total_amount: string;
+    paid_amount?: string;
+    payment_status?: string | null;
     status: string;
     created_at: string;
     customer: { name: string; phone: string };
@@ -19,6 +21,15 @@ interface Order {
     warehouse: { name: string };
     order_details_count: number;
 }
+
+const PAYMENT_STATUS_BADGES: Record<string, { label: string; className: string }> = {
+    pending: { label: 'Chưa thanh toán', className: 'bg-slate-100 text-slate-700' },
+    partial: { label: 'Thanh toán 1 phần', className: 'bg-amber-50 text-amber-800 border border-amber-200' },
+    paid: { label: 'Hoàn thành', className: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+    refund_pending: { label: 'Chờ hoàn tiền', className: 'bg-orange-50 text-orange-700' },
+    partially_refunded: { label: 'Hoàn 1 phần', className: 'bg-purple-50 text-purple-700' },
+    refunded: { label: 'Đã hoàn tiền', className: 'bg-rose-50 text-rose-700' },
+};
 
 interface RetailIndexProps extends PageProps {
     orders: { data: Order[], links: any[] };
@@ -154,6 +165,8 @@ export default function Index({ orders, warehouses, users, filters, flash, error
                                 <th className="p-4 font-medium text-sm">Khách Hàng</th>
                                 <th className="p-4 font-medium text-sm">Ngày Tạo</th>
                                 <th className="p-4 font-medium text-sm">Tổng Tiền</th>
+                                <th className="p-4 font-medium text-sm">Đã Thanh Toán</th>
+                                <th className="p-4 font-medium text-sm">TT Thanh Toán</th>
                                 <th className="p-4 font-medium text-sm">Người Bán</th>
                                 <th className="p-4 font-medium text-sm">Trạng Thái</th>
                                 <th className="p-4 font-medium text-sm">Kho Hàng</th>
@@ -162,12 +175,14 @@ export default function Index({ orders, warehouses, users, filters, flash, error
                         <tbody className="text-sm">
                             {orders.data.length === 0 && (
                                 <tr>
-                                    <td colSpan={7} className="p-8 text-center text-secondary">
+                                    <td colSpan={9} className="p-8 text-center text-secondary">
                                         Chưa có đơn bán lẻ nào.
                                     </td>
                                 </tr>
                             )}
-                            {orders.data.map(order => (
+                            {orders.data.map(order => {
+                                const payBadge = PAYMENT_STATUS_BADGES[order.payment_status || 'pending'] || PAYMENT_STATUS_BADGES.pending;
+                                return (
                                 <tr 
                                     key={order.id} 
                                     className="border-b border-surface-border hover:bg-row-hover cursor-pointer"
@@ -180,6 +195,12 @@ export default function Index({ orders, warehouses, users, filters, flash, error
                                     </td>
                                     <td className="p-4 text-secondary">{dayjs(order.created_at).format('DD/MM/YYYY HH:mm')}</td>
                                     <td className="p-4 font-bold text-on-surface">{formatCurrency(order.total_amount)}</td>
+                                    <td className="p-4 font-mono font-semibold text-emerald-700">{formatCurrency(order.paid_amount ?? 0)}</td>
+                                    <td className="p-4">
+                                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${payBadge.className}`}>
+                                            {payBadge.label}
+                                        </span>
+                                    </td>
                                     <td className="p-4 text-secondary">{order.user?.name || (order.channel === 'website' ? 'Website' : '—')}</td>
                                     <td className="p-4">
                                         <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${
@@ -194,7 +215,8 @@ export default function Index({ orders, warehouses, users, filters, flash, error
                                     </td>
                                     <td className="p-4 text-secondary">{order.warehouse.name}</td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

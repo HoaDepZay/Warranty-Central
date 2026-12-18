@@ -37,6 +37,26 @@ class StorefrontApi
         return $this->get('warranty-lookup', ['serial' => $serial]);
     }
 
+    public function supportTickets(array $params = []): array
+    {
+        return $this->get('support-tickets', $params);
+    }
+
+    public function createSupportTicket(array $data): array
+    {
+        return $this->post('support-tickets', $data);
+    }
+
+    public function checkEmail(string $email): array
+    {
+        return $this->post('auth/check-email', ['email' => $email]);
+    }
+
+    public function activateGuest(array $data): array
+    {
+        return $this->post('auth/activate-guest', $data);
+    }
+
     public function register(array $data): array
     {
         return $this->post('auth/register', $data);
@@ -67,9 +87,43 @@ class StorefrontApi
         return $this->post('orders', $data);
     }
 
+    public function createGuestOrder(array $data): array
+    {
+        return $this->post('guest/orders', $data);
+    }
+
+    public function guestOrder(string $orderCode, string $guestToken): array
+    {
+        return $this->get('guest/orders/'.rawurlencode($orderCode), ['guest_token' => $guestToken]);
+    }
+
+    public function claimGuestAccount(string $orderCode, string $guestToken, string $password, string $passwordConfirmation): array
+    {
+        return $this->post('guest/orders/'.rawurlencode($orderCode).'/claim-account', [
+            'guest_token' => $guestToken,
+            'password' => $password,
+            'password_confirmation' => $passwordConfirmation,
+        ]);
+    }
+
     public function cancelOrder(string $orderCode): array
     {
         return $this->post('orders/'.rawurlencode($orderCode).'/cancel');
+    }
+
+    public function cancelGuestOrder(string $orderCode, string $guestToken): array
+    {
+        return $this->post('guest/orders/'.rawurlencode($orderCode).'/cancel', ['guest_token' => $guestToken]);
+    }
+
+    public function switchOrderToQr(string $orderCode): array
+    {
+        return $this->post('orders/'.rawurlencode($orderCode).'/switch-to-qr');
+    }
+
+    public function switchGuestOrderToQr(string $orderCode, string $guestToken): array
+    {
+        return $this->post('guest/orders/'.rawurlencode($orderCode).'/switch-to-qr', ['guest_token' => $guestToken]);
     }
 
     public function createReturn(string $orderCode, array $data): array
@@ -84,12 +138,20 @@ class StorefrontApi
 
     private function get(string $path, array $query = []): array
     {
-        return $this->send($this->request()->get($this->url($path), $query));
+        try {
+            return $this->send($this->request()->get($this->url($path), $query));
+        } catch (\Illuminate\Http\Client\ConnectionException) {
+            throw new StorefrontApiException('Không thể kết nối dịch vụ Warranty Central (hết thời gian chờ). Vui lòng thử lại.', 503);
+        }
     }
 
     private function post(string $path, array $data = []): array
     {
-        return $this->send($this->request()->post($this->url($path), $data));
+        try {
+            return $this->send($this->request()->post($this->url($path), $data));
+        } catch (\Illuminate\Http\Client\ConnectionException) {
+            throw new StorefrontApiException('Không thể kết nối dịch vụ Warranty Central (hết thời gian chờ). Vui lòng thử lại.', 503);
+        }
     }
 
     private function request(): PendingRequest
