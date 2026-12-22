@@ -35,7 +35,8 @@ RUN composer install --no-scripts --no-autoloader --no-dev --prefer-dist
 
 COPY Website/ ./
 
-RUN composer dump-autoload --optimize --no-dev \
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && composer dump-autoload --optimize --no-dev \
     && cp -a /var/www/html/public /var/www/html/public-dist \
     && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
