@@ -59,7 +59,61 @@ class SepayWebhookController extends Controller
         }
 
         if (! $order) {
-            Log::info('SePay webhook: no matching order found', ['content' => $content, 'amount' => $transferAmount]);
+            // Kiểm tra khớp mã Phiếu sửa chữa / bảo hành (TCK-...)
+            $ticket = \App\Models\Ticket::query()
+                ->whereRaw('UPPER(ticket_code) = ?', [$normalizedContent])
+                ->first();
+
+            if (! $ticket) {
+                $ticketCandidates = \App\Models\Ticket::query()
+                    ->where(fn ($q) => $q->whereNull('payment_status')->orWhere('payment_status', '!=', 'paid'))
+                    ->where('status', 'completed')
+                    ->latest()
+                    ->limit(100)
+                    ->get();
+
+                foreach ($ticketCandidates as $candidate) {
+                    $normalizedTicketCode = strtoupper(preg_replace('/[^A-Z0-9]/i', '', $candidate->ticket_code));
+                    if ($normalizedTicketCode !== '' && str_contains($normalizedContent, $normalizedTicketCode)) {
+                        $ticket = $candidate;
+                        break;
+                    }
+                }
+            }
+
+            if ($ticket) {
+                if ($ticket->payment_status === 'paid') {
+                    return response()->json(['success' => true, 'message' => 'Ticket already paid', 'ticket_code' => $ticket->ticket_code]);
+                }
+                if ($transferAmount <= 0) {
+                    return response()->json(['success' => false, 'message' => 'Invalid transfer amount'], 422);
+                }
+
+                $ticket->update([
+                    'payment_status' => 'paid',
+                    'payment_method' => 'bank_transfer',
+                    'paid_at' => now(),
+                ]);
+                $ticket->refresh();
+
+                try {
+                    event(new \App\Events\TicketPaymentUpdated($ticket));
+                } catch (\Throwable $e) {
+                    Log::warning('TicketPaymentUpdated broadcast failed', [
+                        'ticket_code' => $ticket->ticket_code,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Ticket payment confirmed',
+                    'ticket_code' => $ticket->ticket_code,
+                    'payment_status' => $ticket->payment_status,
+                ]);
+            }
+
+            Log::info('SePay webhook: no matching order or ticket found', ['content' => $content, 'amount' => $transferAmount]);
             return response()->json(['success' => true, 'message' => 'Order not matched']);
         }
 
@@ -76,6 +130,15 @@ class SepayWebhookController extends Controller
 
         $order->applyPayment($transferAmount, $noteAppend);
         $order->refresh();
+
+        try {
+            event(new \App\Events\OrderPaymentUpdated($order));
+        } catch (\Throwable $e) {
+            Log::warning('OrderPaymentUpdated broadcast failed', [
+                'order_code' => $order->order_code,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return response()->json([
             'success' => true,

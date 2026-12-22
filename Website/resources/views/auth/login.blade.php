@@ -41,7 +41,10 @@
     <form id="tpFormHasAccount" action="{{ route('account.login.store') }}" method="post" style="display:{{ $initialStep === 'has_account' ? 'block' : 'none' }};">
         @csrf
         <input type="hidden" name="email" class="tp-bound-email" value="{{ $initialEmail }}">
-        <label for="tpLoginPassword">Mật khẩu *</label>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <label for="tpLoginPassword" style="margin:0;">Mật khẩu *</label>
+            <a id="tpForgotPassLink" href="{{ route('account.password.request', $initialEmail ? ['email' => $initialEmail] : []) }}" style="font-size:12.5px;font-weight:600;color:var(--tp-primary);text-decoration:none;">Quên mật khẩu?</a>
+        </div>
         <input id="tpLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu tài khoản..." required>
         <button class="btn block" type="submit" style="margin-top:18px;height:44px;font-size:14.5px;">Đăng nhập</button>
     </form>
@@ -125,6 +128,10 @@ async function tpCheckEmailStep(e) {
         document.getElementById('tpSelectedEmailBar').style.display = 'flex';
         document.getElementById('tpSelectedEmailText').textContent = email;
         document.querySelectorAll('.tp-bound-email').forEach(el => el.value = email);
+        const forgotLink = document.getElementById('tpForgotPassLink');
+        if (forgotLink) {
+            forgotLink.href = @json(route('account.password.request')) + '?email=' + encodeURIComponent(email);
+        }
 
         document.getElementById('tpFormHasAccount').style.display = status === 'has_account' ? 'block' : 'none';
         document.getElementById('tpFormGuestActivate').style.display = status === 'guest_purchased' ? 'block' : 'none';

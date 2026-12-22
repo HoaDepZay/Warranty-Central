@@ -153,4 +153,80 @@ class CustomerAuthController extends Controller
 
         return redirect()->route('home')->with('success', 'Bạn đã đăng xuất.');
     }
+
+    public function forgotPasswordForm(Request $request): View|RedirectResponse
+    {
+        if (session()->has('store_token')) {
+            return redirect()->route('account.index');
+        }
+
+        return view('auth.forgot-password', [
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ]);
+
+        try {
+            $result = $this->api->forgotPassword(
+                $validated['email'],
+                route('account.password.reset')
+            );
+        } catch (StorefrontApiException $exception) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors($exception->errors ?: ['email' => $exception->getMessage()]);
+        }
+
+        return back()
+            ->withInput($request->only('email'))
+            ->with('status', $result['message'] ?? 'Đã gửi liên kết đặt lại mật khẩu tới email của bạn.');
+    }
+
+    public function resetPasswordForm(Request $request): View|RedirectResponse
+    {
+        if (session()->has('store_token')) {
+            return redirect()->route('account.index');
+        }
+
+        $token = (string) $request->query('token', '');
+        $email = (string) $request->query('email', '');
+
+        if ($token === '' || $email === '') {
+            return redirect()->route('account.password.request')
+                ->withErrors(['email' => 'Liên kết đặt lại mật khẩu không hợp lệ hoặc bị thiếu thông tin.']);
+        }
+
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $email,
+        ]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'token' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password_confirmation' => ['required', 'string'],
+        ]);
+
+        try {
+            $result = $this->api->resetPassword($validated);
+        } catch (StorefrontApiException $exception) {
+            return back()
+                ->withInput($request->only('email', 'token'))
+                ->withErrors($exception->errors ?: ['password' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('account.login')
+            ->withInput(['email' => $validated['email']])
+            ->with('auth_step', 'has_account')
+            ->with('success', $result['message'] ?? 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay.');
+    }
 }

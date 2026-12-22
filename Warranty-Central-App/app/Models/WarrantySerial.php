@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Scout\Searchable;
 
 #[Fillable([
     'serial_number',
@@ -29,6 +30,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class WarrantySerial extends Model
 {
+    use Searchable;
+
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => (int) $this->id,
+            'serial_number' => (string) $this->serial_number,
+            'order_code' => (string) ($this->order_code ?? ''),
+            'customer_code' => (string) ($this->customer_code ?? ''),
+            'customer_name' => (string) ($this->customer_name ?? ''),
+            'customer_phone' => (string) ($this->customer_phone ?? ''),
+            'device_name' => (string) ($this->device_name ?? ''),
+            'status' => (string) ($this->status ?? 'active'),
+            'warranty_expires_at_ts' => $this->warranty_expires_at?->timestamp ?? 0,
+            'created_at_ts' => $this->created_at?->timestamp ?? 0,
+        ];
+    }
     protected function casts(): array
     {
         return [

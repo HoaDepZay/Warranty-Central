@@ -19,6 +19,10 @@ class Permission extends Model
             ['code' => 'tickets.complete', 'module' => 'tickets', 'name' => 'Hoàn thành / Trả máy', 'description' => 'Xác nhận hoàn tất và xuất linh kiện'],
             ['code' => 'tickets.delete', 'module' => 'tickets', 'name' => 'Xóa phiếu', 'description' => 'Xóa phiếu bảo hành khỏi hệ thống'],
 
+            // Yêu cầu hỗ trợ khách hàng (Support Requests)
+            ['code' => 'support_requests.view', 'module' => 'tickets', 'name' => 'Xem yêu cầu hỗ trợ khách hàng', 'description' => 'Xem danh sách yêu cầu hỗ trợ từ Website'],
+            ['code' => 'support_requests.process', 'module' => 'tickets', 'name' => 'Xử lý & Phản hồi yêu cầu hỗ trợ', 'description' => 'Nhận xử lý, trả lời khách và chuyển sang phiếu sửa chữa'],
+
             // Lịch & Sửa chữa tại nhà
             ['code' => 'schedule.view_all', 'module' => 'schedule', 'name' => 'Xem lịch tất cả KTV', 'description' => 'Theo dõi lịch sửa chữa tại nhà toàn hệ thống'],
             ['code' => 'schedule.view_own', 'module' => 'schedule', 'name' => 'Xem lịch cá nhân', 'description' => 'Xem lịch hẹn được phân công của bản thân'],

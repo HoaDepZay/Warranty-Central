@@ -1,0 +1,123 @@
+name: CI/CD Warranty-Central (Docker)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Warranty-Central-App/**'
+      - 'Website/**'
+      - 'docker/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/ci-cd.yml'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-warranty-central-docker
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI - Syntax, Typecheck & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, pdo_mysql, bcmath, gd, zip, intl
+
+      - name: Check PHP syntax (Admin App)
+        working-directory: Warranty-Central-App
+        run: find app bootstrap config routes -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Check PHP syntax (Website Storefront)
+        working-directory: Website
+        run: find app bootstrap config routes -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: Warranty-Central-App/package-lock.json
+
+      - name: TypeScript & Vite build (Admin App)
+        working-directory: Warranty-Central-App
+        run: |
+          npm ci --legacy-peer-deps
+          npx tsc --noEmit
+          npm run build
+
+  deploy:
+    name: CD - Deploy Docker Stack to Server
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: ci
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Connect to Tailscale network
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync project files to server (preserve server .env)
+        run: |
+          rsync -az --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='deploy/*.env' \
+            --exclude='.env' \
+            --exclude='**/node_modules' \
+            --exclude='**/vendor' \
+            --exclude='**/storage/logs/*' \
+            --exclude='**/storage/framework/cache/*' \
+            --exclude='**/storage/framework/sessions/*' \
+            --exclude='**/storage/framework/views/*' \
+            -e "ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no" \
+            ./ "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/home/danghoa/warranty-central-docker/"
+
+      - name: Build, migrate, and restart Docker stack
+        run: |
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" << 'EOF'
+            set -e
+            cd /home/danghoa/warranty-central-docker
+
+            docker compose up -d --build
+            sleep 5
+            docker compose restart app_nginx website_nginx
+
+            docker exec warranty_app php artisan migrate --force
+            docker exec warranty_app php artisan optimize:clear
+            docker exec warranty_app php artisan optimize
+
+            docker exec warranty_website php artisan optimize:clear
+            docker exec warranty_website php artisan optimize
+
+            for i in $(seq 1 15); do
+              if curl -fsS http://127.0.0.1:8085/up >/dev/null && curl -fsS http://127.0.0.1:8010/up >/dev/null; then
+                echo "Healthcheck passed for both Admin & Website!"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Healthcheck failed!"
+            exit 1
+          EOF

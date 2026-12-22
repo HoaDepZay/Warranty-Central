@@ -9,6 +9,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -16,9 +17,65 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        $currentUser = Auth::user();
+
+        $globalStats = Cache::remember('admin_dashboard_global_v1', 60, fn () => $this->buildGlobalStats());
+
+        $myCaseStats = Cache::remember("admin_dashboard_user_{$currentUser->id}_v1", 30, function () use ($currentUser) {
+            $myTicketQuery = Ticket::whereHas('users', function ($q) use ($currentUser) {
+                $q->where('users.id', $currentUser->id);
+            });
+
+            $myTotalTickets = (clone $myTicketQuery)->count();
+            $myActiveTickets = (clone $myTicketQuery)->whereNotIn('status', ['completed', 'returned', 'cancelled'])->count();
+            $myCompletedTickets = (clone $myTicketQuery)->whereIn('status', ['completed', 'returned'])->count();
+
+            $myAsLead = Ticket::whereHas('users', function ($q) use ($currentUser) {
+                $q->where('users.id', $currentUser->id)->where('ticket_user.role', 'lead');
+            })->count();
+
+            $myAsTech = Ticket::whereHas('users', function ($q) use ($currentUser) {
+                $q->where('users.id', $currentUser->id)->where('ticket_user.role', 'technician');
+            })->count();
+
+            $myRecentTickets = (clone $myTicketQuery)
+                ->with('customer:id,name,phone')
+                ->orderBy('updated_at', 'desc')
+                ->limit(5)
+                ->get()
+                ->map(function ($ticket) {
+                    return [
+                        'id' => $ticket->id,
+                        'ticket_code' => $ticket->ticket_code,
+                        'device_name' => $ticket->device_name,
+                        'customer_name' => $ticket->customer?->name ?? '---',
+                        'customer_phone' => $ticket->customer?->phone ?? '---',
+                        'status' => $ticket->status,
+                        'priority' => $ticket->priority ?? 'medium',
+                        'updated_at' => $ticket->updated_at?->diffForHumans() ?? '',
+                        'type' => $ticket->type ?? 'repair',
+                    ];
+                });
+
+            return [
+                'total' => $myTotalTickets,
+                'active' => $myActiveTickets,
+                'completed' => $myCompletedTickets,
+                'as_lead' => $myAsLead,
+                'as_technician' => $myAsTech,
+                'recent_tickets' => $myRecentTickets,
+            ];
+        });
+
+        return Inertia::render('Dashboard', array_merge($globalStats, [
+            'myCaseStats' => $myCaseStats,
+        ]));
+    }
+
+    private function buildGlobalStats(): array
+    {
         $today = Carbon::today();
         $now = Carbon::now();
-        $currentUser = Auth::user();
 
         // ==========================================
         // 1. THỐNG KÊ CASE (TICKETS STATISTICS)
@@ -127,53 +184,6 @@ class DashboardController extends Controller
                 'low' => $overdueByPriority['low'] ?? 0,
             ],
             'top_list' => $topOverdueList,
-        ];
-
-        // ==========================================
-        // 3. THỐNG KÊ CASE CỦA TÔI (MY CASES)
-        // ==========================================
-        $myTicketQuery = Ticket::whereHas('users', function ($q) use ($currentUser) {
-            $q->where('users.id', $currentUser->id);
-        });
-
-        $myTotalTickets = (clone $myTicketQuery)->count();
-        $myActiveTickets = (clone $myTicketQuery)->whereNotIn('status', ['completed', 'returned', 'cancelled'])->count();
-        $myCompletedTickets = (clone $myTicketQuery)->whereIn('status', ['completed', 'returned'])->count();
-
-        $myAsLead = Ticket::whereHas('users', function ($q) use ($currentUser) {
-            $q->where('users.id', $currentUser->id)->where('ticket_user.role', 'lead');
-        })->count();
-
-        $myAsTech = Ticket::whereHas('users', function ($q) use ($currentUser) {
-            $q->where('users.id', $currentUser->id)->where('ticket_user.role', 'technician');
-        })->count();
-
-        $myRecentTickets = (clone $myTicketQuery)
-            ->with('customer:id,name,phone')
-            ->orderBy('updated_at', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($ticket) {
-                return [
-                    'id' => $ticket->id,
-                    'ticket_code' => $ticket->ticket_code,
-                    'device_name' => $ticket->device_name,
-                    'customer_name' => $ticket->customer?->name ?? '---',
-                    'customer_phone' => $ticket->customer?->phone ?? '---',
-                    'status' => $ticket->status,
-                    'priority' => $ticket->priority ?? 'medium',
-                    'updated_at' => $ticket->updated_at?->diffForHumans() ?? '',
-                    'type' => $ticket->type ?? 'repair',
-                ];
-            });
-
-        $myCaseStats = [
-            'total' => $myTotalTickets,
-            'active' => $myActiveTickets,
-            'completed' => $myCompletedTickets,
-            'as_lead' => $myAsLead,
-            'as_technician' => $myAsTech,
-            'recent_tickets' => $myRecentTickets,
         ];
 
         // ==========================================
@@ -388,14 +398,12 @@ class DashboardController extends Controller
             'top_technicians' => $topTechnicians,
         ];
 
-        // Render ra giao diện Dashboard
-        return Inertia::render('Dashboard', [
+        return [
             'ticketStats' => $ticketStats,
             'overdueStats' => $overdueStats,
-            'myCaseStats' => $myCaseStats,
             'revenueStats' => $revenueStats,
             'inventoryStats' => $inventoryStats,
             'staffStats' => $staffStats,
-        ]);
+        ];
     }
 }

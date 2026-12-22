@@ -113,6 +113,13 @@ class InventoryService
                 ]);
             }
         }
+
+        Part::bumpCatalogCache();
+        try {
+            $part->searchable();
+        } catch (\Throwable) {
+            // Keep stock adjustment resilient if Meilisearch is offline
+        }
     }
 
     /**

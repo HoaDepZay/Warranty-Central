@@ -28,30 +28,33 @@ class StorefrontOrderService
 
     public function placeGuestOrder(array $data): Order
     {
-        $phone = trim((string) $data['recipient_phone']);
-        $email = Str::lower(trim((string) $data['recipient_email']));
+        return DB::transaction(function () use ($data): Order {
+            $phone = trim((string) $data['recipient_phone']);
+            $email = Str::lower(trim((string) $data['recipient_email']));
 
-        $customer = Customer::query()
-            ->where('phone', $phone)
-            ->orWhere('email', $email)
-            ->first();
+            $customer = Customer::query()
+                ->where('phone', $phone)
+                ->orWhere('email', $email)
+                ->lockForUpdate()
+                ->first();
 
-        if (! $customer) {
-            $customer = Customer::query()->create([
-                'name' => trim((string) $data['recipient_name']),
-                'phone' => $phone,
-                'email' => $email,
-                'address' => trim((string) $data['address']),
-            ]);
-        } else {
-            $customer->update([
-                'name' => $customer->name ?: trim((string) $data['recipient_name']),
-                'email' => $customer->email ?: $email,
-                'address' => $customer->address ?: trim((string) $data['address']),
-            ]);
-        }
+            if (! $customer) {
+                $customer = Customer::query()->create([
+                    'name' => trim((string) $data['recipient_name']),
+                    'phone' => $phone,
+                    'email' => $email,
+                    'address' => trim((string) $data['address']),
+                ]);
+            } else {
+                $customer->update([
+                    'name' => $customer->name ?: trim((string) $data['recipient_name']),
+                    'email' => $customer->email ?: $email,
+                    'address' => $customer->address ?: trim((string) $data['address']),
+                ]);
+            }
 
-        return $this->createOrderForCustomer($customer, $data, Str::random(48));
+            return $this->createOrderForCustomer($customer, $data, Str::random(48));
+        }, 3);
     }
 
     private function createOrderForCustomer(Customer $customer, array $data, ?string $guestToken): Order
@@ -64,26 +67,34 @@ class StorefrontOrderService
                 throw ValidationException::withMessages(['order' => 'Cửa hàng chưa cấu hình kho bán online.']);
             }
 
+            // Gộp các dòng trùng SKU để kiểm tra tồn kho chính xác, tránh lách tồn kho khi gửi 2 dòng cùng SKU
+            $mergedItems = [];
+            foreach ($data['items'] as $item) {
+                $sku = trim((string) $item['sku']);
+                $qty = max(1, (int) $item['quantity']);
+                $mergedItems[$sku] = ($mergedItems[$sku] ?? 0) + $qty;
+            }
+
             $lines = [];
             $subtotal = 0;
 
-            foreach ($data['items'] as $item) {
+            foreach ($mergedItems as $sku => $quantity) {
                 $variant = PartVariant::query()
-                    ->where('sku', $item['sku'])
+                    ->where('sku', $sku)
                     ->where('is_active', true)
                     ->lockForUpdate()
                     ->first();
 
                 $part = $variant
                     ? Part::query()->where('id', $variant->part_id)->where('is_active', true)->where('is_sellable', true)->where('is_published', true)->lockForUpdate()->first()
-                    : Part::query()->where('sku', $item['sku'])->where('is_active', true)->where('is_sellable', true)->where('is_published', true)->lockForUpdate()->first();
+                    : Part::query()->where('sku', $sku)->where('is_active', true)->where('is_sellable', true)->where('is_published', true)->lockForUpdate()->first();
 
                 if ($part && ! $variant) {
                     $variant = $part->variants()->where('is_default', true)->first() ?? $part->variants()->first();
                 }
 
                 if (! $part) {
-                    throw ValidationException::withMessages(['items' => "Sản phẩm {$item['sku']} hiện không được mở bán."]);
+                    throw ValidationException::withMessages(['items' => "Sản phẩm {$sku} hiện không được mở bán."]);
                 }
 
                 $variantStock = $variant
@@ -99,7 +110,7 @@ class StorefrontOrderService
                 $availQty = ($hasMultipleVariants && $variantStock)
                     ? $variantStock->stock
                     : ($stock?->stock ?? 0);
-                if (! $stock || $availQty < $item['quantity']) {
+                if (! $stock || $availQty < $quantity) {
                     throw ValidationException::withMessages(['items' => "Sản phẩm {$part->name} không đủ tồn kho. Vui lòng cập nhật giỏ hàng."]);
                 }
 
@@ -107,13 +118,13 @@ class StorefrontOrderService
                 if ($part->is_serialized) {
                     $serials = PartSerial::query()->where('part_id', $part->id)
                         ->where('warehouse_id', $warehouseId)->where('status', 'available')
-                        ->orderBy('id')->lockForUpdate()->limit($item['quantity'])->get();
+                        ->orderBy('id')->lockForUpdate()->limit($quantity)->get();
                 }
 
                 $unitPrice = $variant ? (float) $variant->price : (float) $part->price;
-                $lineTotal = $unitPrice * $item['quantity'];
+                $lineTotal = $unitPrice * $quantity;
                 $subtotal += $lineTotal;
-                $lines[] = compact('part', 'variant', 'variantStock', 'stock', 'unitPrice', 'lineTotal', 'serials') + ['quantity' => $item['quantity']];
+                $lines[] = compact('part', 'variant', 'variantStock', 'stock', 'unitPrice', 'lineTotal', 'serials', 'quantity');
             }
 
             $shippingFee = (float) ($settings?->shipping_fee ?? 0);
@@ -194,15 +205,17 @@ class StorefrontOrderService
 
             $email = $created->shipping_email ?: $created->customer?->email;
             if ($email) {
-                try {
-                    \Illuminate\Support\Facades\Mail::to($email)->queue(new \App\Mail\OrderStatusMail($created, 'placed'));
-                } catch (\Throwable) {
-                    // Do not fail order placement if mail transport is not configured
-                }
+                DB::afterCommit(function () use ($created, $email): void {
+                    try {
+                        \Illuminate\Support\Facades\Mail::to($email)->queue(new \App\Mail\OrderStatusMail($created, 'placed'));
+                    } catch (\Throwable) {
+                        // Do not fail order placement if mail transport is not configured
+                    }
+                });
             }
 
             return $created;
-        });
+        }, 3);
     }
 
     public function cancelOrder(Order $order): Order
@@ -238,8 +251,20 @@ class StorefrontOrderService
                     ]);
                 }
 
+                if ($detail->part_variant_id) {
+                    $vStock = DB::table('part_variant_warehouse')
+                        ->where('part_variant_id', $detail->part_variant_id)
+                        ->where('warehouse_id', $order->warehouse_id)
+                        ->lockForUpdate()
+                        ->first();
+                    if ($vStock) {
+                        DB::table('part_variant_warehouse')->where('id', $vStock->id)->increment('stock', $detail->quantity, ['updated_at' => now()]);
+                    }
+                }
+
                 PartTransaction::query()->create([
                     'part_id' => $detail->part_id,
+                    'part_variant_id' => $detail->part_variant_id,
                     'user_id' => null,
                     'order_id' => $order->id,
                     'warehouse_id' => $order->warehouse_id,
@@ -257,7 +282,7 @@ class StorefrontOrderService
             ]);
 
             return $order->fresh(['orderDetails.part.primaryImage', 'customer']);
-        });
+        }, 3);
     }
 
     public function markShipped(Order $order): Order

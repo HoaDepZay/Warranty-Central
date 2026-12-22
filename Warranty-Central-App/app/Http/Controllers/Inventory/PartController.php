@@ -21,7 +21,9 @@ class PartController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('is_admin', only: ['create', 'store', 'edit', 'update', 'destroy']),
+            new Middleware('permission:inventory.create', only: ['create', 'store']),
+            new Middleware('permission:inventory.update', only: ['edit', 'update']),
+            new Middleware('permission:inventory.delete', only: ['destroy']),
         ];
     }
 
@@ -48,11 +50,11 @@ class PartController extends Controller implements HasMiddleware
                 'price_range' => $priceRange,
                 'item_type' => $itemType,
             ],
-            'brands' => \App\Models\Brand::all(),
-            'categories' => \App\Models\Category::all(),
-            'warehouses' => \App\Models\Warehouse::all(),
-            'units' => \App\Models\Unit::all(),
-            'suppliers' => \App\Models\Supplier::all(),
+            'brands' => \App\Support\AdminLookupCache::brands(),
+            'categories' => \App\Support\AdminLookupCache::categories(),
+            'warehouses' => \App\Support\AdminLookupCache::warehouses(),
+            'units' => \App\Support\AdminLookupCache::units(),
+            'suppliers' => \App\Support\AdminLookupCache::suppliers(),
         ]);
     }
 
@@ -60,7 +62,7 @@ class PartController extends Controller implements HasMiddleware
     {
         $part = $this->inventoryService->getPartDetails($inventory);
         $part->load(['serials.warehouse', 'serials.customer:id,name,phone', 'serials.soldOrder:id,order_code', 'variants.warehouses']);
-        $warehouses = \App\Models\Warehouse::all();
+        $warehouses = \App\Support\AdminLookupCache::warehouses();
 
         return Inertia::render('Inventory/Show', [
             'part' => $part,
@@ -71,10 +73,10 @@ class PartController extends Controller implements HasMiddleware
     public function create()
     {
         return Inertia::render('Inventory/Create', [
-            'brands' => \App\Models\Brand::all(),
-            'categories' => \App\Models\Category::all(),
-            'units' => \App\Models\Unit::all(),
-            'suppliers' => \App\Models\Supplier::all(),
+            'brands' => \App\Support\AdminLookupCache::brands(),
+            'categories' => \App\Support\AdminLookupCache::categories(),
+            'units' => \App\Support\AdminLookupCache::units(),
+            'suppliers' => \App\Support\AdminLookupCache::suppliers(),
         ]);
     }
 
@@ -171,10 +173,10 @@ class PartController extends Controller implements HasMiddleware
     {
         return Inertia::render('Inventory/Edit', [
             'part' => $inventory->load(['images', 'variants.warehouses']),
-            'brands' => \App\Models\Brand::all(),
-            'categories' => \App\Models\Category::all(),
-            'units' => \App\Models\Unit::all(),
-            'suppliers' => \App\Models\Supplier::all(),
+            'brands' => \App\Support\AdminLookupCache::brands(),
+            'categories' => \App\Support\AdminLookupCache::categories(),
+            'units' => \App\Support\AdminLookupCache::units(),
+            'suppliers' => \App\Support\AdminLookupCache::suppliers(),
         ]);
     }
 

@@ -15,8 +15,11 @@ class CheckPermission
             abort(401);
         }
 
-        if ($user->isAdmin() || $user->hasPermission($permission)) {
-            return $next($request);
+        $allowed = array_filter(array_map('trim', explode('|', $permission)));
+        foreach ($allowed as $code) {
+            if ($user->isAdmin() || $user->hasPermission($code)) {
+                return $next($request);
+            }
         }
 
         abort(403, 'Bạn chưa được cấp quyền thực hiện chức năng này.');

@@ -109,20 +109,23 @@
 
             <hr style="border:0;border-top:1px solid var(--tp-border);margin:14px 0;">
             <h3 style="font-size:15px;margin:0 0 10px;">3. Phương thức thanh toán</h3>
+            @php($bankTransferEnabled = !empty($settings['sepay_enabled']))
             <label class="radio-card">
-                <input type="radio" name="payment_method" value="cod" @checked(old('payment_method', 'cod') === 'cod')>
+                <input type="radio" name="payment_method" value="cod" @checked(!$bankTransferEnabled || old('payment_method', 'cod') === 'cod')>
                 <span><b>Thanh toán khi nhận hàng (COD)</b><small>Thanh toán tiền mặt trực tiếp khi nhận hàng.</small></span>
             </label>
-            <label class="radio-card">
-                <input type="radio" name="payment_method" value="bank_transfer" @checked(old('payment_method') === 'bank_transfer')>
-                <span><b>QR Ngân hàng (VietQR - SePay tự động)</b><small>Quét mã VietQR ngay sau khi đặt, xác nhận tức thì.</small></span>
-            </label>
+            @if($bankTransferEnabled)
+                <label class="radio-card">
+                    <input type="radio" name="payment_method" value="bank_transfer" @checked(old('payment_method') === 'bank_transfer')>
+                    <span><b>QR Ngân hàng (VietQR - SePay tự động)</b><small>Quét mã VietQR ngay sau khi đặt, xác nhận tức thì.</small></span>
+                </label>
 
-            @if(!empty($settings['bank_account_number']))
-                <div class="notice" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;font-size:12.5px;padding:10px 12px;margin:10px 0;">
-                    <b>{{ $settings['bank_name'] }}</b> · STK: <b style="font-family:monospace;">{{ $settings['bank_account_number'] }}</b><br>
-                    Chủ TK: {{ $settings['bank_account_name'] }}
-                </div>
+                @if(!empty($settings['bank_account_number']))
+                    <div class="notice" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;font-size:12.5px;padding:10px 12px;margin:10px 0;">
+                        <b>{{ $settings['bank_name'] }}</b> · STK: <b style="font-family:monospace;">{{ $settings['bank_account_number'] }}</b><br>
+                        Chủ TK: {{ $settings['bank_account_name'] }}
+                    </div>
+                @endif
             @endif
 
             <button class="btn block" type="submit" style="height:46px;font-size:15px;margin-top:8px;">

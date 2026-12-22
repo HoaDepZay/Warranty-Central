@@ -7,6 +7,7 @@ use App\Services\StorefrontApiException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class StorefrontController extends Controller
@@ -67,8 +68,9 @@ class StorefrontController extends Controller
         return response($html);
     }
 
-    public function catalog(Request $request): View
+    public function catalog(Request $request): \Illuminate\Http\Response
     {
+        $startedAt = microtime(true);
         $filters = $request->only(['q', 'category', 'brand', 'price', 'in_stock', 'sort', 'page', 'item_type']);
         [$minPrice, $maxPrice] = match ($filters['price'] ?? '') {
             'under-1m' => [null, 999999],
@@ -76,9 +78,26 @@ class StorefrontController extends Controller
             'over-3m' => [3000001, null],
             default => [null, null],
         };
-        $prodCacheKey = 'web_catalog_p_v1_' . md5(json_encode($filters));
+        $normalized = array_filter($filters, fn ($v) => $v !== null && $v !== '');
+        if (isset($normalized['q'])) {
+            $normalized['q'] = mb_strtolower(preg_replace('/\s+/', ' ', trim((string) $normalized['q'])));
+            if ($normalized['q'] === '') {
+                unset($normalized['q']);
+            }
+        }
+        if (($normalized['page'] ?? null) == 1) {
+            unset($normalized['page']);
+        }
+        if (($normalized['sort'] ?? null) === 'relevance') {
+            unset($normalized['sort']);
+        }
+        ksort($normalized);
+
+        $prodCacheKey = 'web_catalog_p_v1_' . md5(json_encode($normalized));
         $products = Cache::get($prodCacheKey);
+        $webSource = 'website_' . config('cache.default') . '_cache_hit';
         if ($products === null) {
+            $webSource = 'website_cache_miss_called_api';
             $products = $this->safe(fn () => $this->api->products([
                 'search' => $filters['q'] ?? null,
                 'category_id' => $filters['category'] ?? null,
@@ -102,14 +121,25 @@ class StorefrontController extends Controller
             ];
         });
 
-        return view('shop.catalog', [
-            'products' => $products['data'] ?? $products['items'] ?? [],
-            'pagination' => $products,
-            'categories' => $meta['categories'],
-            'brands' => $meta['brands'],
-            'apiUnavailable' => $products === null,
-            'filters' => $filters,
+        $elapsedMs = round((microtime(true) - $startedAt) * 1000, 1);
+        Log::info('[Web CatalogTrace]', [
+            'source' => $webSource,
+            'cache_key' => $prodCacheKey,
+            'filters' => $normalized,
+            'time_ms' => $elapsedMs,
         ]);
+
+        return response()
+            ->view('shop.catalog', [
+                'products' => $products['data'] ?? $products['items'] ?? [],
+                'pagination' => $products,
+                'categories' => $meta['categories'],
+                'brands' => $meta['brands'],
+                'apiUnavailable' => $products === null,
+                'filters' => $filters,
+            ])
+            ->header('X-Web-Cache', $webSource)
+            ->header('X-Web-Time-Ms', (string) $elapsedMs);
     }
 
     public function product(string $sku): View
@@ -302,9 +332,12 @@ class StorefrontController extends Controller
             return redirect()->route('account.login')->with('error', 'Vui lòng đăng nhập để xem đơn hàng này.');
         }
 
+        $settings = $this->safe(fn () => $this->api->settings()) ?? [];
+
         return view('orders.show', [
             'order' => $order['order'] ?? $order,
             'isGuestOrder' => ! session()->has('store_token') && (bool) $guestToken,
+            'bankTransferEnabled' => (bool) ($settings['sepay_enabled'] ?? false),
         ]);
     }
 
@@ -354,11 +387,56 @@ class StorefrontController extends Controller
         return redirect()->route('orders.show', $orderCode)->with('success', 'Đã tạo tài khoản thành công! Bạn có thể theo dõi tất cả đơn hàng và bảo hành bất cứ lúc nào.');
     }
 
-    public function orders(): View
+    public function orders(Request $request): View
     {
         $orders = $this->api->orders();
+        $supportRes = $this->safe(fn () => $this->api->supportTickets([]));
+        $supportRequests = $supportRes['data'] ?? $supportRes ?? [];
+        $ticketsRes = $this->safe(fn () => $this->api->customerTickets());
+        $tickets = $ticketsRes['data'] ?? $ticketsRes ?? [];
+        $settings = $this->safe(fn () => $this->api->settings()) ?? [];
 
-        return view('orders.index', ['orders' => $orders['data'] ?? $orders]);
+        return view('orders.index', [
+            'orders' => $orders['data'] ?? $orders,
+            'supportRequests' => is_array($supportRequests) ? $supportRequests : [],
+            'tickets' => is_array($tickets) ? $tickets : [],
+            'customer' => session('store_customer', []),
+            'activeTab' => $request->query('tab', session('account_tab', 'orders')),
+            'bankTransferEnabled' => (bool) ($settings['sepay_enabled'] ?? false),
+        ]);
+    }
+
+    public function cancelSupportTicket(string $ticketCode): RedirectResponse
+    {
+        try {
+            $this->api->cancelSupportTicket($ticketCode);
+        } catch (StorefrontApiException $exception) {
+            return redirect()->route('account.index', ['tab' => 'support'])
+                ->withErrors(['ticket' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('account.index', ['tab' => 'support'])
+            ->with('success', "Đã hủy yêu cầu hỗ trợ #{$ticketCode}.");
+    }
+
+    public function scheduleTicketReturn(Request $request, string $ticketCode): RedirectResponse
+    {
+        $validated = $request->validate([
+            'return_method' => ['required', 'in:center_pickup,shipping'],
+            'return_scheduled_at' => ['required', 'date'],
+            'return_address' => ['nullable', 'required_if:return_method,shipping', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->api->scheduleTicketReturn($ticketCode, $validated);
+        } catch (StorefrontApiException $exception) {
+            return redirect()->route('account.index', ['tab' => 'cases'])
+                ->withInput()
+                ->withErrors($exception->errors ?: ['return_schedule' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('account.index', ['tab' => 'cases'])
+            ->with('success', "Đã lưu lịch hẹn trả máy cho phiếu #{$ticketCode}.");
     }
 
     public function cancelOrder(string $orderCode): RedirectResponse
@@ -466,10 +544,12 @@ class StorefrontController extends Controller
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:30'],
             'customer_email' => ['nullable', 'email', 'max:255'],
+            'category' => ['required', 'in:order_support,warranty_check,usage_guide,tech_consultation,repair_warranty,complaint_feedback,other'],
+            'subject' => ['nullable', 'string', 'max:255'],
             'order_code' => ['nullable', 'string', 'max:60'],
-            'device_name' => ['required', 'string', 'max:255'],
+            'device_name' => ['nullable', 'string', 'max:255'],
             'device_serial' => ['nullable', 'string', 'max:120'],
-            'case_type' => ['required', 'in:warranty_center,warranty_onsite,repair_center,repair_onsite'],
+            'case_type' => ['nullable', 'in:warranty_center,warranty_onsite,repair_center,repair_onsite'],
             'issue_description' => ['required', 'string', 'max:2000'],
             'onsite_address' => ['nullable', 'string', 'max:500'],
             'customer_desired_datetime' => ['nullable', 'date'],
@@ -478,11 +558,12 @@ class StorefrontController extends Controller
         try {
             $res = $this->api->createSupportTicket($validated);
             $ticket = $res['ticket'] ?? $res;
-            $code = $ticket['ticket_code'] ?? '';
-            $notice = $ticket['warranty_notice'] ?? null;
-            $msg = "Đã gửi yêu cầu hỗ trợ thành công! Mã phiếu của bạn là {$code}.";
-            if ($notice) {
-                $msg .= " ({$notice})";
+            $code = $ticket['request_code'] ?? $ticket['ticket_code'] ?? '';
+            $msg = "Đã gửi yêu cầu hỗ trợ thành công! Mã yêu cầu của bạn là {$code}.";
+
+            if ($request->input('redirect_to') === 'account') {
+                return redirect()->route('account.index', ['tab' => 'support'])
+                    ->with('success', $msg);
             }
 
             return redirect()->route('support.index', [
@@ -490,6 +571,12 @@ class StorefrontController extends Controller
                 'ticket_code' => $code,
             ])->with('success', $msg);
         } catch (StorefrontApiException $exception) {
+            if ($request->input('redirect_to') === 'account') {
+                return redirect()->route('account.index', ['tab' => 'new-ticket'])
+                    ->withInput()
+                    ->withErrors($exception->errors ?: ['support' => $exception->getMessage()]);
+            }
+
             return back()->withInput()->withErrors($exception->errors ?: ['support' => $exception->getMessage()]);
         }
     }

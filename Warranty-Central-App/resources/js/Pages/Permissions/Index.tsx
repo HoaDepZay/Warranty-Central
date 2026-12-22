@@ -1,6 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import SelectInput from '@/Components/SelectInput';
@@ -60,7 +60,8 @@ export default function Index({
         allUserPermissions
             .filter((up) => Number(up.user_id) === Number(uid))
             .forEach((up) => {
-                map[up.permission_id] = {
+                const pid = Number(up.permission_id);
+                map[pid] = {
                     checked: true,
                     can_delegate: Boolean(up.can_delegate),
                     expires_at: up.expires_at ? dayjs(up.expires_at).format('YYYY-MM-DD') : '',
@@ -72,6 +73,12 @@ export default function Index({
     const [permState, setPermState] = useState<Record<number, { checked: boolean; can_delegate: boolean; expires_at: string }>>(
         () => buildUserState(nonAdminStaff[0]?.id || 0)
     );
+
+    useEffect(() => {
+        if (selectedUserId) {
+            setPermState(buildUserState(selectedUserId));
+        }
+    }, [selectedUserId, allUserPermissions]);
     const [saving, setSaving] = useState(false);
 
     // Delegation state for staff
@@ -171,11 +178,40 @@ export default function Index({
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {Object.entries(groupedPermissions).map(([mod, list]) => (
+                            {Object.entries(groupedPermissions).map(([mod, list]) => {
+                                const checkedCount = list.filter((p) => Boolean(permState[p.id]?.checked)).length;
+                                const allChecked = list.length > 0 && checkedCount === list.length;
+
+                                const toggleModuleAll = () => {
+                                    setPermState((prev) => {
+                                        const next = { ...prev };
+                                        list.forEach((p) => {
+                                            const cur = next[p.id] || { checked: false, can_delegate: false, expires_at: '' };
+                                            next[p.id] = { ...cur, checked: !allChecked };
+                                        });
+                                        return next;
+                                    });
+                                };
+
+                                return (
                                 <div key={mod} className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
-                                    <h3 className="font-bold text-slate-900 text-sm border-b border-slate-200 pb-2">
-                                        {MODULE_LABELS[mod] || mod}
-                                    </h3>
+                                    <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                                        <h3 className="font-bold text-slate-900 text-sm">
+                                            {MODULE_LABELS[mod] || mod}{' '}
+                                            <span className="text-xs font-semibold text-slate-500">({checkedCount}/{list.length})</span>
+                                        </h3>
+                                        <button
+                                            type="button"
+                                            onClick={toggleModuleAll}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                                                allChecked
+                                                    ? 'bg-slate-200/80 text-slate-700 border-slate-300 hover:bg-slate-300/80'
+                                                    : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                                            }`}
+                                        >
+                                            {allChecked ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                                        </button>
+                                    </div>
                                     <div className="space-y-2.5">
                                         {list.map((perm) => {
                                             const st = permState[perm.id] || { checked: false, can_delegate: false, expires_at: '' };
@@ -222,7 +258,8 @@ export default function Index({
                                         })}
                                     </div>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 )}

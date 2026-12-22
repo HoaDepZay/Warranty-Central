@@ -79,20 +79,27 @@ export default function Storefront({ settings, warehouses, flash, sepayWebhookUr
                         {errors.return_window_days && <p className="text-sm text-red-600 mt-1">{errors.return_window_days}</p>}
                     </div>
                     <div className="border-t border-slate-200 pt-5 space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
                             <div>
-                                <h2 className="font-semibold">Thông tin ngân hàng nhận tiền & SePay QR Webhook</h2>
-                                <p className="text-xs text-slate-500 mt-0.5">Dùng chung cho cả thanh toán QR tại quầy POS và Website.</p>
+                                <div className="flex items-center gap-2">
+                                    <h2 className="font-semibold text-slate-900">Thanh toán chuyển khoản (VietQR / SePay)</h2>
+                                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${data.sepay_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
+                                        {data.sepay_enabled ? 'Đang bật' : 'Đang tắt'}
+                                    </span>
+                                </div>
+                                <p className="text-xs text-slate-500 mt-1">Khi tắt, khách hàng trên Website sẽ chỉ thấy phương thức COD và không thể tạo/chuyển sang thanh toán QR.</p>
                             </div>
-                            <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={data.sepay_enabled}
-                                    onChange={(e) => setData('sepay_enabled', e.target.checked)}
-                                    className="rounded border-slate-300 text-blue-600"
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={data.sepay_enabled}
+                                onClick={() => setData('sepay_enabled', !data.sepay_enabled)}
+                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${data.sepay_enabled ? 'bg-blue-600' : 'bg-slate-300'}`}
+                            >
+                                <span
+                                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${data.sepay_enabled ? 'translate-x-5' : 'translate-x-0'}`}
                                 />
-                                Bật SePay QR
-                            </label>
+                            </button>
                         </div>
 
                         <div className="p-3.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">

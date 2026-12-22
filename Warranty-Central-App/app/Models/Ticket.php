@@ -31,6 +31,7 @@ class Ticket extends Model
         'actual_cost' => 'decimal:2',
         'completed_at' => 'datetime',
         'returned_at' => 'datetime',
+        'return_scheduled_at' => 'datetime',
         'paid_at' => 'datetime',
         'customer_desired_date' => 'date:Y-m-d',
         'warranty_verified' => 'boolean',

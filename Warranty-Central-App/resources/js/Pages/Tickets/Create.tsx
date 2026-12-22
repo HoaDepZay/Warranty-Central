@@ -105,9 +105,10 @@ export default function Create({ customers, users, parts = [] }: PageProps<{ cus
     const validType: string = (['warranty', 'warranty_onsite', 'repair', 'repair_onsite'] as const).includes(prefillType as any) ? (prefillType as string) : 'repair';
 
     const { data, setData, post, processing, errors } = useForm({
+        support_request_id: searchParams?.get('support_request_id') || '',
         type: validType,
         priority: 'medium',
-        onsite_address: '',
+        onsite_address: searchParams?.get('onsite_address') || '',
         scheduled_date: dayjs().add(1, 'day').format('YYYY-MM-DD'),
         time_slot_start: '08:00',
         time_slot_end: '09:00',
@@ -115,7 +116,7 @@ export default function Create({ customers, users, parts = [] }: PageProps<{ cus
         device_name: searchParams?.get('device_name') || '',
         device_serial: searchParams?.get('device_serial') || '',
         condition_received: '',
-        issue_description: '',
+        issue_description: searchParams?.get('issue_description') || '',
         estimated_cost: '',
         lead_id: '' as number | string,
         technician_ids: [] as number[],

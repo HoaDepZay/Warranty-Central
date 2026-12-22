@@ -39,7 +39,7 @@ class TicketController extends Controller implements HasMiddleware
             $perPage = 15;
         }
         $tickets = $this->ticketRepository->getTicketsWithFilters($filters, $perPage);
-        $users = $this->userRepository->getStaffUsersOrderedByName(['id', 'name', 'role']);
+        $users = \App\Support\AdminLookupCache::staffUsers()->map->only(['id', 'name', 'role'])->values();
 
         return Inertia::render('Tickets/Index', [
             'tickets' => $tickets->appends($request->query()),
@@ -51,7 +51,7 @@ class TicketController extends Controller implements HasMiddleware
     public function create(\App\Repositories\Contracts\CustomerRepositoryInterface $customerRepo, \App\Repositories\Contracts\UserRepositoryInterface $userRepo)
     {
         $customers = $customerRepo->getAllOrderedByName(['id', 'name', 'phone', 'address']);
-        $users = $userRepo->getStaffUsersOrderedByName(['id', 'name', 'role']);
+        $users = \App\Support\AdminLookupCache::staffUsers()->map->only(['id', 'name', 'role'])->values();
         $parts = \App\Models\Part::where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name', 'sku']);
@@ -147,6 +147,15 @@ class TicketController extends Controller implements HasMiddleware
 
         $ticket = $this->ticketService->createTicket($validated, $request->user()->id);
 
+        if ($request->filled('support_request_id')) {
+            \App\Models\SupportRequest::query()
+                ->where('id', $request->integer('support_request_id'))
+                ->update([
+                    'converted_ticket_id' => $ticket->id,
+                    'status' => 'in_progress',
+                ]);
+        }
+
         if ($autoConvertedMsg) {
             $this->ticketService->logAction($ticket->id, $request->user()->id, 'warranty_expired_converted', $autoConvertedMsg);
         }
@@ -241,9 +250,30 @@ class TicketController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'status' => 'required|in:pending,diagnosing,waiting_for_parts,repairing,testing,completed,returned,cancelled',
             'note'   => 'nullable|string',
+            'completion_media_url' => 'nullable|string|max:1000',
+            'completion_media_file' => 'nullable|file|mimes:jpg,jpeg,png,webp,mp4,mov|max:20480',
         ]);
 
+        if ($request->hasFile('completion_media_file')) {
+            $path = $request->file('completion_media_file')->store('tickets/completed', 'public');
+            $ticket->update(['completion_media_url' => '/storage/' . $path]);
+        } elseif (! empty($validated['completion_media_url'])) {
+            $ticket->update(['completion_media_url' => trim($validated['completion_media_url'])]);
+        }
+
         $this->ticketService->changeStatus($ticket, $validated['status'], $validated['note'] ?? null, $user->id);
+
+        if ($validated['status'] === 'completed') {
+            $ticket->refresh()->loadMissing('customer');
+            if ($ticket->customer?->email) {
+                try {
+                    $portalUrl = rtrim((string) env('STOREFRONT_URL', 'http://127.0.0.1:8010'), '/') . '/account?tab=cases';
+                    \Illuminate\Support\Facades\Mail::to($ticket->customer->email)->send(new \App\Mail\TicketCompletedMail($ticket, $portalUrl));
+                } catch (\Throwable) {
+                    // Do not fail status update if mail transport fails
+                }
+            }
+        }
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Đã cập nhật trạng thái.']);
@@ -286,6 +316,44 @@ class TicketController extends Controller implements HasMiddleware
         }
 
         return redirect()->back()->with('success', 'Đã cập nhật chi phí.');
+    }
+
+    public function updateCompletion(Request $request, Ticket $ticket)
+    {
+        $user = $request->user();
+        $isAdmin = $user->isAdmin();
+        $isMember = $ticket->users()->where('users.id', $user->id)->exists();
+
+        if (! $isAdmin && ! $isMember) {
+            return redirect()->back()->withErrors([
+                'error' => 'Bạn không thuộc danh sách nhân sự xử lý case này.',
+            ]);
+        }
+
+        if ($ticket->status !== 'completed') {
+            return redirect()->back()->withErrors([
+                'completion' => 'Chỉ được phép cập nhật thông tin hoàn thành khi phiếu đang ở trạng thái Hoàn thành.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'completion_media_url' => 'nullable|string|max:1000',
+            'completion_media_file' => 'nullable|file|mimes:jpg,jpeg,png,webp,mp4,mov|max:20480',
+            'note' => 'nullable|string|max:2000',
+        ]);
+
+        if ($request->hasFile('completion_media_file')) {
+            $path = $request->file('completion_media_file')->store('tickets/completed', 'public');
+            $ticket->update(['completion_media_url' => '/storage/' . $path]);
+        } else {
+            $ticket->update(['completion_media_url' => ! empty($validated['completion_media_url']) ? trim($validated['completion_media_url']) : null]);
+        }
+
+        if (! empty($validated['note'])) {
+            $this->ticketService->logAction($ticket->id, $user->id, 'completion_updated', trim($validated['note']));
+        }
+
+        return redirect()->back()->with('success', 'Đã lưu thông tin trạng thái hoàn thành thiết bị.');
     }
 }
 

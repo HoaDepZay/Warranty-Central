@@ -40,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if ($this->app->environment('production') || str_starts_with((string) config('app.url'), 'https://')) {
+        if (request()->header('X-Forwarded-Proto') === 'https' || filter_var(env('FORCE_HTTPS', false), FILTER_VALIDATE_BOOLEAN)) {
             URL::forceScheme('https');
         }
 
@@ -51,5 +51,21 @@ class AppServiceProvider extends ServiceProvider
                 ->mixedCase()
                 ->symbols();
         });
+
+        $invalidationMap = [
+            \App\Models\Brand::class => 'admin_lookup_brands_v1',
+            \App\Models\Category::class => 'admin_lookup_categories_v1',
+            \App\Models\Warehouse::class => 'admin_lookup_warehouses_v1',
+            \App\Models\Unit::class => 'admin_lookup_units_v1',
+            \App\Models\Supplier::class => 'admin_lookup_suppliers_v1',
+            \App\Models\User::class => 'admin_lookup_staff_users_v1',
+            \App\Models\Part::class => 'admin_pos_parts_static_v1',
+            \App\Models\PartVariant::class => 'admin_pos_parts_static_v1',
+        ];
+
+        foreach ($invalidationMap as $modelClass => $cacheKey) {
+            $modelClass::saved(fn () => \App\Support\AdminLookupCache::forget($cacheKey));
+            $modelClass::deleted(fn () => \App\Support\AdminLookupCache::forget($cacheKey));
+        }
     }
 }

@@ -72,6 +72,19 @@ class StorefrontApi
         $this->post('auth/logout');
     }
 
+    public function forgotPassword(string $email, string $resetUrl): array
+    {
+        return $this->post('auth/forgot-password', [
+            'email' => $email,
+            'reset_url' => $resetUrl,
+        ]);
+    }
+
+    public function resetPassword(array $data): array
+    {
+        return $this->post('auth/reset-password', $data);
+    }
+
     public function orders(): array
     {
         return $this->get('orders');
@@ -134,6 +147,21 @@ class StorefrontApi
     public function cancelReturn(string $returnCode): array
     {
         return $this->post('returns/'.rawurlencode($returnCode).'/cancel');
+    }
+
+    public function cancelSupportTicket(string $ticketCode): array
+    {
+        return $this->post('support-tickets/'.rawurlencode($ticketCode).'/cancel');
+    }
+
+    public function customerTickets(): array
+    {
+        return $this->get('customer-tickets');
+    }
+
+    public function scheduleTicketReturn(string $ticketCode, array $data): array
+    {
+        return $this->post('customer-tickets/'.rawurlencode($ticketCode).'/return-schedule', $data);
     }
 
     private function get(string $path, array $query = []): array

@@ -9,11 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 
 #[Fillable(['sku', 'name', 'brand_id', 'category_id', 'unit_id', 'supplier_id', 'description', 'price', 'original_price', 'cost_price', 'min_stock_level', 'is_active', 'is_published', 'is_serialized', 'has_variants', 'item_type', 'is_sellable', 'is_repairable', 'warranty_months', 'condition_label', 'specifications', 'highlights'])]
 class Part extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, Searchable;
 
     protected $casts = [
         'is_active' => 'boolean',
@@ -27,6 +28,40 @@ class Part extends Model
     ];
 
     protected $appends = ['image_url'];
+
+    public static function bumpCatalogCache(): void
+    {
+        $next = ((int) \Illuminate\Support\Facades\Cache::get('sf_catalog_version', 1)) + 1;
+        \Illuminate\Support\Facades\Cache::forever('sf_catalog_version', $next);
+    }
+
+    public function shouldBeSearchable(): bool
+    {
+        return (bool) ($this->is_active && $this->is_sellable && $this->is_published);
+    }
+
+    public function toSearchableArray(): array
+    {
+        $warehouseId = StorefrontSetting::query()->value('online_warehouse_id') ?: 0;
+        $stock = (int) ($this->warehouses()->where('warehouses.id', $warehouseId)->first()?->pivot?->stock ?? 0);
+        $price = (float) $this->price;
+        $orig = $this->original_price ? (float) $this->original_price : 0.0;
+        $discountRatio = ($orig > $price && $price > 0) ? round(($orig - $price) / $orig, 4) : 0.0;
+
+        return [
+            'id' => (int) $this->id,
+            'sku' => (string) $this->sku,
+            'name' => (string) $this->name,
+            'brand_id' => $this->brand_id ? (int) $this->brand_id : null,
+            'category_id' => $this->category_id ? (int) $this->category_id : null,
+            'item_type' => (string) $this->item_type,
+            'price' => $price,
+            'discount_ratio' => $discountRatio,
+            'in_stock' => $stock > 0,
+            'online_stock' => $stock,
+            'created_at_ts' => $this->created_at?->timestamp ?? 0,
+        ];
+    }
 
     public function variants(): HasMany
     {
@@ -111,5 +146,8 @@ class Part extends Model
                 $part->sku = "{$brandPrefix}-{$dateString}-{$randomString}";
             }
         });
+
+        static::saved(fn () => static::bumpCatalogCache());
+        static::deleted(fn () => static::bumpCatalogCache());
     }
 }

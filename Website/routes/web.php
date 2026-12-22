@@ -35,6 +35,10 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [CustomerAuthController::class, 'login'])->name('account.login.store');
     Route::get('/register', [CustomerAuthController::class, 'registerForm'])->name('account.register');
     Route::post('/register', [CustomerAuthController::class, 'register'])->name('account.register.store');
+    Route::get('/forgot-password', [CustomerAuthController::class, 'forgotPasswordForm'])->name('account.password.request');
+    Route::post('/forgot-password', [CustomerAuthController::class, 'sendResetLink'])->name('account.password.email');
+    Route::get('/reset-password', [CustomerAuthController::class, 'resetPasswordForm'])->name('account.password.reset');
+    Route::post('/reset-password', [CustomerAuthController::class, 'resetPassword'])->name('account.password.update');
 });
 
 Route::middleware('store.customer')->group(function (): void {
@@ -42,4 +46,6 @@ Route::middleware('store.customer')->group(function (): void {
     Route::get('/account', [StorefrontController::class, 'orders'])->name('account.index');
     Route::get('/orders', [StorefrontController::class, 'orders'])->name('orders.index');
     Route::post('/orders/{orderCode}/returns', [StorefrontController::class, 'requestReturn'])->name('orders.returns.store');
+    Route::post('/account/tickets/{ticketCode}/cancel', [StorefrontController::class, 'cancelSupportTicket'])->name('account.tickets.cancel');
+    Route::post('/account/cases/{ticketCode}/return-schedule', [StorefrontController::class, 'scheduleTicketReturn'])->name('account.cases.return-schedule');
 });

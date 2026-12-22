@@ -33,8 +33,8 @@ class RetailOrderController extends Controller
         $filters = $request->only(['search', 'status', 'warehouse_id', 'user_id']);
         $orders = $this->retailOrderRepository->getOrdersWithFilters($filters, 10);
 
-        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
-        $users = \App\Models\User::select('id', 'name')->get();
+        $warehouses = \App\Support\AdminLookupCache::warehouses()->map->only(['id', 'name'])->values();
+        $users = \App\Support\AdminLookupCache::staffUsers()->map->only(['id', 'name'])->values();
 
         return Inertia::render('Retail/Index', [
             'orders' => $orders,
@@ -46,45 +46,41 @@ class RetailOrderController extends Controller
 
     public function create()
     {
-        // PhÃ¡Â»Â¥c vÃ¡Â»Â¥ mÃƒÂ n hÃƒÂ¬nh POS
-        $warehouses = Warehouse::all();
-        $customers = Customer::all();
-        // Load parts với thông tin tồn kho & biến thể
-        $parts = Part::with(['warehouses', 'primaryImage', 'category', 'brand', 'activeVariants.warehouses'])
-            ->where('is_active', true)->where('is_sellable', true)
-            ->get()
-            ->map(function ($part) {
-                return [
-                    'id' => $part->id,
-                    'sku' => $part->sku,
-                    'name' => $part->name,
-                    'price' => $part->price,
-                    'is_serialized' => $part->is_serialized,
-                    'warranty_months' => $part->warranty_months,
-                    'image_url' => $part->image_url,
-                    'brand' => $part->brand ? $part->brand->name : null,
-                    'category' => $part->category ? $part->category->name : null,
-                    'warehouses' => $part->warehouses->map(function ($w) {
-                        return [
-                            'id' => $w->id,
-                            'stock' => $w->pivot->stock,
-                        ];
-                    }),
-                    'variants' => $part->activeVariants->map(fn ($v) => [
-                        'id' => $v->id,
-                        'sku' => $v->sku,
-                        'variant_name' => $v->variant_name,
-                        'price' => $v->price,
-                        'is_default' => (bool) $v->is_default,
-                        'warehouses' => $v->warehouses->map(fn ($w) => [
-                            'id' => $w->id,
-                            'stock' => $w->pivot->stock,
-                        ])->values(),
-                    ])->values(),
-                ];
-            });
+        // Phục vụ màn hình POS: lấy metadata từ File Cache và hydrate tồn kho live từ MySQL
+        $warehouses = \App\Support\AdminLookupCache::warehouses();
+        $customers = Customer::select('id', 'name', 'phone', 'email', 'address')->orderBy('name')->get();
+        $users = \App\Support\AdminLookupCache::staffUsers();
 
-        $users = \App\Models\User::all();
+        $partStocks = \Illuminate\Support\Facades\DB::table('part_warehouse')
+            ->select('part_id', 'warehouse_id', 'stock')
+            ->get()
+            ->groupBy('part_id');
+
+        $variantStocks = \Illuminate\Support\Facades\DB::table('part_variant_warehouse')
+            ->select('part_variant_id', 'warehouse_id', 'stock')
+            ->get()
+            ->groupBy('part_variant_id');
+
+        $parts = collect(\App\Support\AdminLookupCache::posPartsStatic())
+            ->map(function (array $part) use ($partStocks, $variantStocks) {
+                $pStocks = $partStocks->get($part['id'], collect());
+                $part['warehouses'] = $pStocks->map(fn ($row) => [
+                    'id' => (int) $row->warehouse_id,
+                    'stock' => (int) $row->stock,
+                ])->values()->all();
+
+                $part['variants'] = collect($part['variants'])->map(function (array $variant) use ($variantStocks) {
+                    $vStocks = $variantStocks->get($variant['id'], collect());
+                    $variant['warehouses'] = $vStocks->map(fn ($row) => [
+                        'id' => (int) $row->warehouse_id,
+                        'stock' => (int) $row->stock,
+                    ])->values()->all();
+                    return $variant;
+                })->values()->all();
+
+                return $part;
+            })
+            ->values();
 
         return Inertia::render('Retail/Create', [
             'warehouses' => $warehouses,

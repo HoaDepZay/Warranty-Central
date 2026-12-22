@@ -66,6 +66,19 @@ export default function AuthenticatedLayout({
                         </li>
                         <li>
                             <Link
+                                href={route('support-requests.index')}
+                                className={`relative flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
+                                    url.startsWith('/support-requests')
+                                        ? 'bg-brand-blue/10 text-brand-blue font-bold border-l-4 border-brand-blue'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-brand-blue border-l-4 border-transparent'
+                                }`}
+                            >
+                                <span className={`material-symbols-outlined ${url.startsWith('/support-requests') ? 'filled' : ''}`}>support_agent</span>
+                                <span>Yêu cầu hỗ trợ</span>
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
                                 href={route('schedule.mine')}
                                 className={`relative flex items-center gap-3 px-4 py-3 transition-colors duration-200 ease-in-out ${
                                     url === '/schedule'

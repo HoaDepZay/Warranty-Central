@@ -20,40 +20,72 @@ class WarrantySerialController extends Controller
         $search = trim($request->string('search')->toString());
         $status = $request->string('status')->toString();
 
-        $query = WarrantySerial::query()
-            ->with([
-                'order:id,order_code,channel,status,created_at',
-                'customer:id,name,phone,address',
-                'part:id,name,sku',
-                'creator:id,name',
-            ])
-            ->latest();
+        $warrantySerials = null;
 
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('serial_number', 'like', "%{$search}%")
-                    ->orWhere('order_code', 'like', "%{$search}%")
-                    ->orWhere('customer_code', 'like', "%{$search}%")
-                    ->orWhere('customer_name', 'like', "%{$search}%")
-                    ->orWhere('customer_phone', 'like', "%{$search}%")
-                    ->orWhere('device_name', 'like', "%{$search}%");
-            });
-        }
+        if ($search !== '' && config('scout.driver') === 'meilisearch') {
+            try {
+                $nowTs = now()->timestamp;
+                $meiliFilter = match ($status) {
+                    'active' => "status = \"active\" AND warranty_expires_at_ts >= {$nowTs}",
+                    'expired' => "(status = \"expired\" OR (status = \"active\" AND warranty_expires_at_ts < {$nowTs}))",
+                    'void' => 'status = "void"',
+                    default => null,
+                };
 
-        if ($status && in_array($status, ['active', 'expired', 'void'], true)) {
-            if ($status === 'expired') {
-                $query->where(function ($q) {
-                    $q->where('status', 'expired')
-                        ->orWhere(fn ($sub) => $sub->where('status', 'active')->where('warranty_expires_at', '<', now()));
-                });
-            } elseif ($status === 'active') {
-                $query->where('status', 'active')->where('warranty_expires_at', '>=', now());
-            } else {
-                $query->where('status', $status);
+                $warrantySerials = WarrantySerial::search($search, function ($meiliIndex, string $queryText, array $options) use ($meiliFilter) {
+                    if ($meiliFilter !== null) {
+                        $options['filter'] = $meiliFilter;
+                    }
+                    $options['sort'] = ['created_at_ts:desc'];
+
+                    return $meiliIndex->search($queryText, $options);
+                })->query(fn ($q) => $q->with([
+                    'order:id,order_code,channel,status,created_at',
+                    'customer:id,name,phone,address',
+                    'part:id,name,sku',
+                    'creator:id,name',
+                ]))->paginate(20)->withQueryString();
+            } catch (\Throwable) {
+                $warrantySerials = null;
             }
         }
 
-        $warrantySerials = $query->paginate(20)->withQueryString();
+        if ($warrantySerials === null) {
+            $query = WarrantySerial::query()
+                ->with([
+                    'order:id,order_code,channel,status,created_at',
+                    'customer:id,name,phone,address',
+                    'part:id,name,sku',
+                    'creator:id,name',
+                ])
+                ->latest();
+
+            if ($search !== '') {
+                $query->where(function ($q) use ($search) {
+                    $q->where('serial_number', 'like', "%{$search}%")
+                        ->orWhere('order_code', 'like', "%{$search}%")
+                        ->orWhere('customer_code', 'like', "%{$search}%")
+                        ->orWhere('customer_name', 'like', "%{$search}%")
+                        ->orWhere('customer_phone', 'like', "%{$search}%")
+                        ->orWhere('device_name', 'like', "%{$search}%");
+                });
+            }
+
+            if ($status && in_array($status, ['active', 'expired', 'void'], true)) {
+                if ($status === 'expired') {
+                    $query->where(function ($q) {
+                        $q->where('status', 'expired')
+                            ->orWhere(fn ($sub) => $sub->where('status', 'active')->where('warranty_expires_at', '<', now()));
+                    });
+                } elseif ($status === 'active') {
+                    $query->where('status', 'active')->where('warranty_expires_at', '>=', now());
+                } else {
+                    $query->where('status', $status);
+                }
+            }
+
+            $warrantySerials = $query->paginate(20)->withQueryString();
+        }
 
         $recentOrders = Order::query()
             ->with('customer:id,name,phone')

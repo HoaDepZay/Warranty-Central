@@ -48,6 +48,7 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
     const [lookupLoading, setLookupLoading] = useState(false);
     const [orderInfo, setOrderInfo] = useState<any>(null);
     const [rowSerials, setRowSerials] = useState<Record<number, string>>({});
+    const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
     const [savingRowId, setSavingRowId] = useState<number | null>(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -119,6 +120,10 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
                     handleLookupOrder(data.order_code);
                 }
             },
+            onError: (errs) => {
+                const firstErr = Object.values(errs || {})[0];
+                toast.error(typeof firstErr === 'string' ? firstErr : 'Không thể lưu Serial bảo hành.');
+            },
         });
     };
 
@@ -159,31 +164,15 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
                         </div>
                         <div>
                             <h2 className="font-bold text-slate-900 text-lg">Xuất kho & Lưu Serial Bảo hành</h2>
-                            <p className="text-xs text-slate-500">Nhập Serial + Mã đơn hàng → Hệ thống tự tra cứu Đơn hàng & Khách hàng → Bấm xác nhận để lưu.</p>
+                            <p className="text-xs text-slate-500">Bước 1: Chọn hoặc tra cứu Mã đơn hàng → Bước 2: Nhập Serial cho từng sản phẩm trong đơn để kích hoạt bảo hành.</p>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        {/* Serial */}
-                        <div>
+                    {/* Bước 1: Mã đơn hàng & Ngày nhập/xuất kho */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                        <div className="md:col-span-8">
                             <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
-                                Số Serial / IMEI <span className="text-red-500">*</span>
-                            </InputLabel>
-                            <TextInput
-                                type="text"
-                                required
-                                value={data.serial_number}
-                                onChange={(e) => setData('serial_number', e.target.value)}
-                                placeholder="Quét hoặc nhập Serial / IMEI..."
-                                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-sm"
-                            />
-                            <InputError message={errors.serial_number} className="mt-1" />
-                        </div>
-
-                        {/* Mã đơn hàng + Tra cứu */}
-                        <div>
-                            <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
-                                Mã đơn hàng <span className="text-red-500">*</span>
+                                1. Mã đơn hàng <span className="text-red-500">*</span>
                             </InputLabel>
                             <div className="flex gap-2">
                                 <input
@@ -199,7 +188,7 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
                                             handleLookupOrder(val.trim());
                                         }
                                     }}
-                                    placeholder="VD: ORD-... hoặc WEB-..."
+                                    placeholder="Chọn hoặc nhập mã đơn (VD: WEB-... hoặc RET-...)"
                                     className="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium focus:border-brand-blue focus:ring-brand-blue/20"
                                 />
                                 <datalist id="recent-orders-list">
@@ -213,7 +202,7 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
                                     type="button"
                                     onClick={() => handleLookupOrder()}
                                     disabled={lookupLoading}
-                                    className="px-4 py-2.5 rounded-xl bg-brand-navy text-white text-xs font-bold hover:bg-brand-blue transition-colors whitespace-nowrap disabled:opacity-50"
+                                    className="px-5 py-2.5 rounded-xl bg-brand-navy text-white text-xs font-bold hover:bg-brand-blue transition-colors whitespace-nowrap disabled:opacity-50"
                                 >
                                     {lookupLoading ? 'Đang tra...' : 'Tra cứu đơn'}
                                 </button>
@@ -221,8 +210,7 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
                             <InputError message={errors.order_code} className="mt-1" />
                         </div>
 
-                        {/* Ngày nhập / xuất kho */}
-                        <div>
+                        <div className="md:col-span-4">
                             <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
                                 Ngày nhập / xuất kho <span className="text-red-500">*</span>
                             </InputLabel>
@@ -234,84 +222,124 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
                         </div>
                     </div>
 
-                    {/* Panel kết quả tra cứu Đơn hàng & Khách hàng */}
+                    {/* Bước 2 (Khi đã tra cứu ra đơn hàng): Bố cục 2 cột Thông tin đơn/Khách (trái) + Danh sách sản phẩm nhập Serial (phải) */}
                     {orderInfo?.found && (
-                        <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                                <div>
-                                    <div className="text-xs font-bold uppercase text-emerald-800">Thông tin đơn hàng</div>
-                                    <div className="font-bold text-slate-900 mt-1">{orderInfo.order.order_code}</div>
-                                    <div className="text-xs text-slate-600">
-                                        Kênh: <span className="uppercase font-semibold">{orderInfo.order.channel || 'pos'}</span> · Tổng: <span className="font-semibold">{formatCurrency(orderInfo.order.total_amount)}</span>
+                        <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                            {/* Cột trái: Thông tin đơn & Khách hàng + Ghi chú */}
+                            <div className="lg:col-span-5 space-y-4">
+                                <div className="p-3.5 rounded-xl bg-white border border-emerald-200/80 space-y-3 text-sm">
+                                    <div>
+                                        <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">Thông tin đơn hàng</div>
+                                        <div className="font-bold text-slate-900 mt-0.5 text-base">{orderInfo.order.order_code}</div>
+                                        <div className="text-xs text-slate-600 mt-0.5">
+                                            Kênh: <span className="uppercase font-semibold">{orderInfo.order.channel || 'pos'}</span> · Tổng: <span className="font-semibold text-slate-900">{formatCurrency(orderInfo.order.total_amount)}</span>
+                                        </div>
+                                        <div className="text-xs text-slate-500">Ngày tạo: {orderInfo.order.created_at}</div>
                                     </div>
-                                    <div className="text-xs text-slate-500">Ngày tạo: {orderInfo.order.created_at}</div>
-                                </div>
-                                <div>
-                                    <div className="text-xs font-bold uppercase text-emerald-800">Thông tin khách hàng</div>
-                                    <div className="font-bold text-slate-900 mt-1">
-                                        {orderInfo.customer?.customer_code && (
-                                            <span className="font-mono text-xs bg-white border border-emerald-300 px-1.5 py-0.5 rounded mr-1.5">
-                                                {orderInfo.customer.customer_code}
-                                            </span>
-                                        )}
-                                        {orderInfo.customer?.name || 'Khách lẻ'}
+                                    <div className="border-t border-emerald-100 pt-2.5">
+                                        <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">Khách hàng</div>
+                                        <div className="font-bold text-slate-900 mt-0.5">
+                                            {orderInfo.customer?.customer_code && (
+                                                <span className="font-mono text-xs bg-emerald-50 border border-emerald-300 px-1.5 py-0.5 rounded mr-1.5">
+                                                    {orderInfo.customer.customer_code}
+                                                </span>
+                                            )}
+                                            {orderInfo.customer?.name || 'Khách lẻ'}
+                                        </div>
+                                        <div className="text-xs text-slate-700 mt-0.5">SĐT: {orderInfo.customer?.phone || '—'}</div>
+                                        <div className="text-xs text-slate-500">{orderInfo.customer?.address || '—'}</div>
                                     </div>
-                                    <div className="text-xs text-slate-700">SĐT: {orderInfo.customer?.phone || '—'}</div>
-                                    <div className="text-xs text-slate-500 truncate">{orderInfo.customer?.address || '—'}</div>
                                 </div>
+
                                 <div>
-                                    <div className="text-xs font-bold uppercase text-emerald-800 mb-1.5">Danh sách sản phẩm trong đơn — Nhập Serial trực tiếp</div>
-                                    {orderInfo.items?.length > 0 ? (
-                                        <div className="space-y-2">
-                                            {orderInfo.items.map((item: any) => {
-                                                const active = String(data.part_id) === String(item.part_id) && String(data.part_variant_id) === String(item.part_variant_id || '');
-                                                const doneAll = (item.registered_count || 0) >= (item.quantity || 1);
-                                                const rowSerial = rowSerials[item.order_detail_id] || '';
-                                                return (
-                                                    <div
-                                                        key={item.order_detail_id}
-                                                        className={`p-2.5 rounded-xl border transition-colors bg-white ${
-                                                            active ? 'border-emerald-600 ring-1 ring-emerald-500/30' : 'border-emerald-200'
-                                                        }`}
-                                                    >
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    setData((prev) => ({
-                                                                        ...prev,
-                                                                        part_id: item.part_id || '',
-                                                                        part_variant_id: item.part_variant_id || '',
-                                                                        device_name: item.part_name || '',
-                                                                        variant_name: item.variant_name || '',
-                                                                        warranty_months: Math.min(120, Math.max(1, Number(item.warranty_months || 12))),
-                                                                    }));
-                                                                }}
-                                                                className="text-left flex-1"
-                                                            >
-                                                                <div className="text-xs font-bold text-slate-900">{item.part_name} {item.variant_name ? `(${item.variant_name})` : ''}</div>
-                                                                <div className={`text-[11px] ${doneAll ? 'text-emerald-700 font-semibold' : 'text-amber-700'}`}>
-                                                                    Đã nhập: {item.registered_count || 0}/{item.quantity} · SKU: {item.sku || '—'} · BH {item.warranty_months || 12}T
-                                                                </div>
-                                                            </button>
-                                                        </div>
-                                                        {!doneAll && (
-                                                            <div className="flex gap-1.5 mt-2">
+                                    <InputLabel className="text-xs font-bold uppercase text-emerald-900 mb-1.5">
+                                        Ghi chú xuất kho (áp dụng khi lưu)
+                                    </InputLabel>
+                                    <TextInput
+                                        type="text"
+                                        value={data.notes}
+                                        onChange={(e) => setData('notes', e.target.value)}
+                                        placeholder="Ghi chú thêm (tùy chọn)..."
+                                        className="w-full px-3.5 py-2 border border-emerald-200 bg-white rounded-xl text-sm"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Cột phải: Danh sách sản phẩm trong đơn để nhập Serial trực tiếp */}
+                            <div className="lg:col-span-7 space-y-2.5">
+                                <div className="text-xs font-bold uppercase tracking-wide text-emerald-900">
+                                    2. Danh sách sản phẩm trong đơn — Nhập Serial trực tiếp
+                                </div>
+                                {orderInfo.items?.length > 0 ? (
+                                    <div className="space-y-2.5">
+                                        {orderInfo.items.map((item: any) => {
+                                            const active = String(data.part_id) === String(item.part_id) && String(data.part_variant_id) === String(item.part_variant_id || '');
+                                            const doneAll = (item.registered_count || 0) >= (item.quantity || 1);
+                                            const rowSerial = rowSerials[item.order_detail_id] || '';
+                                            return (
+                                                <div
+                                                    key={item.order_detail_id}
+                                                    className={`p-3.5 rounded-xl border transition-colors bg-white ${
+                                                        active ? 'border-emerald-600 ring-1 ring-emerald-500/30' : 'border-emerald-200'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setData((prev) => ({
+                                                                    ...prev,
+                                                                    part_id: item.part_id || '',
+                                                                    part_variant_id: item.part_variant_id || '',
+                                                                    device_name: item.part_name || '',
+                                                                    variant_name: item.variant_name || '',
+                                                                    warranty_months: Math.min(120, Math.max(1, Number(item.warranty_months || 12))),
+                                                                }));
+                                                            }}
+                                                            className="text-left flex-1"
+                                                        >
+                                                            <div className="text-sm font-bold text-slate-900">
+                                                                {item.part_name} {item.variant_name ? `(${item.variant_name})` : ''}
+                                                            </div>
+                                                            <div className="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                                                                <span className={`px-2 py-0.5 rounded-full font-semibold ${doneAll ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                                                                    Đã nhập: {item.registered_count || 0}/{item.quantity}
+                                                                </span>
+                                                                <span className="text-slate-500 font-mono">SKU: {item.sku || '—'}</span>
+                                                                <span className="text-slate-500">· Bảo hành: <b>{item.warranty_months || 12} tháng</b></span>
+                                                            </div>
+                                                        </button>
+                                                    </div>
+                                                    {!doneAll && (
+                                                        <div className="mt-3 space-y-1.5">
+                                                            <div className="flex gap-2">
                                                                 <input
                                                                     type="text"
                                                                     value={rowSerial}
-                                                                    onChange={(e) => setRowSerials((prev) => ({ ...prev, [item.order_detail_id]: e.target.value }))}
-                                                                    placeholder="Nhập Serial / IMEI cho sản phẩm này..."
-                                                                    className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-xs"
+                                                                    onChange={(e) => {
+                                                                        setRowSerials((prev) => ({ ...prev, [item.order_detail_id]: e.target.value }));
+                                                                        if (rowErrors[item.order_detail_id]) {
+                                                                            setRowErrors((prev) => ({ ...prev, [item.order_detail_id]: '' }));
+                                                                        }
+                                                                    }}
+                                                                    placeholder="Quét hoặc nhập Serial / IMEI cho sản phẩm này..."
+                                                                    className={`flex-1 px-3 py-2 border rounded-xl font-mono text-sm focus:ring-emerald-500/20 ${
+                                                                        rowErrors[item.order_detail_id]
+                                                                            ? 'border-red-400 focus:border-red-500 bg-red-50/40'
+                                                                            : 'border-slate-300 focus:border-emerald-600'
+                                                                    }`}
                                                                 />
                                                                 <button
                                                                     type="button"
                                                                     disabled={savingRowId === item.order_detail_id}
                                                                     onClick={() => {
                                                                         if (!rowSerial.trim()) {
-                                                                            toast.error('Vui lòng nhập Serial / IMEI.');
+                                                                            const msg = 'Vui lòng nhập Serial / IMEI.';
+                                                                            setRowErrors((prev) => ({ ...prev, [item.order_detail_id]: msg }));
+                                                                            toast.error(msg);
                                                                             return;
                                                                         }
+                                                                        setRowErrors((prev) => ({ ...prev, [item.order_detail_id]: '' }));
                                                                         setSavingRowId(item.order_detail_id);
                                                                         router.post(
                                                                             route('warranty-serials.store'),
@@ -331,107 +359,136 @@ export default function Index({ warrantySerials, recentOrders = [], filters }: P
                                                                                 onSuccess: () => {
                                                                                     toast.success(`Đã lưu Serial cho ${item.part_name}!`);
                                                                                     setRowSerials((prev) => ({ ...prev, [item.order_detail_id]: '' }));
+                                                                                    setRowErrors((prev) => ({ ...prev, [item.order_detail_id]: '' }));
                                                                                     handleLookupOrder(orderInfo.order.order_code);
+                                                                                },
+                                                                                onError: (errs) => {
+                                                                                    const firstErr = Object.values(errs || {})[0];
+                                                                                    const msg = typeof firstErr === 'string' ? firstErr : 'Serial/IMEI không hợp lệ hoặc đã tồn tại.';
+                                                                                    setRowErrors((prev) => ({ ...prev, [item.order_detail_id]: msg }));
+                                                                                    toast.error(msg);
                                                                                 },
                                                                                 onFinish: () => setSavingRowId(null),
                                                                             }
                                                                         );
                                                                     }}
-                                                                    className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 whitespace-nowrap disabled:opacity-50"
+                                                                    className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 whitespace-nowrap disabled:opacity-50"
                                                                 >
                                                                     {savingRowId === item.order_detail_id ? 'Đang lưu...' : 'Lưu Serial'}
                                                                 </button>
                                                             </div>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : (
-                                        <span className="text-xs text-slate-500">Không có dòng sản phẩm chi tiết</span>
-                                    )}
-                                </div>
+                                                            {rowErrors[item.order_detail_id] && (
+                                                                <p className="text-xs font-medium text-red-600">{rowErrors[item.order_detail_id]}</p>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <span className="text-xs text-slate-500">Không có dòng sản phẩm chi tiết</span>
+                                )}
                             </div>
                         </div>
                     )}
 
-                    {/* Tên thiết bị & Ghi chú xuất kho */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div>
-                            <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
-                                Tên thiết bị
-                            </InputLabel>
-                            <TextInput
-                                type="text"
-                                value={data.device_name}
-                                onChange={(e) => setData('device_name', e.target.value)}
-                                placeholder="Tự động điền từ đơn hàng (hoặc nhập thủ công)..."
-                                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-                            />
-                        </div>
+                    {/* Form nhập thủ công chỉ hiển thị khi chưa tra cứu đơn (hoặc đơn không có chi tiết sản phẩm) */}
+                    {(!orderInfo?.found || !orderInfo?.items?.length) && (
+                        <>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div>
+                                    <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
+                                        Số Serial / IMEI <span className="text-red-500">*</span>
+                                    </InputLabel>
+                                    <TextInput
+                                        type="text"
+                                        required
+                                        value={data.serial_number}
+                                        onChange={(e) => setData('serial_number', e.target.value)}
+                                        placeholder="Quét hoặc nhập Serial / IMEI..."
+                                        className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-sm"
+                                    />
+                                    <InputError message={errors.serial_number} className="mt-1" />
+                                </div>
 
-                        <div>
-                            <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
-                                Ghi chú xuất kho
-                            </InputLabel>
-                            <TextInput
-                                type="text"
-                                value={data.notes}
-                                onChange={(e) => setData('notes', e.target.value)}
-                                placeholder="Ghi chú thêm (tùy chọn)..."
-                                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-                            />
-                        </div>
-                    </div>
+                                <div>
+                                    <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
+                                        Tên thiết bị
+                                    </InputLabel>
+                                    <TextInput
+                                        type="text"
+                                        value={data.device_name}
+                                        onChange={(e) => setData('device_name', e.target.value)}
+                                        placeholder="Tự động điền từ đơn hàng (hoặc nhập thủ công)..."
+                                        className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+                                    />
+                                </div>
 
-                    {/* Thời gian bảo hành (1 tháng - 10 năm) */}
-                    <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3">
-                        <InputLabel className="text-xs font-bold uppercase text-slate-700">
-                            Thời gian bảo hành (1 tháng – 10 năm / 120 tháng) <span className="text-red-500">*</span>
-                        </InputLabel>
-                        <div className="flex flex-wrap gap-2">
-                            {WARRANTY_PRESETS.map((p) => (
+                                <div>
+                                    <InputLabel className="text-xs font-bold uppercase text-slate-700 mb-1.5">
+                                        Ghi chú xuất kho
+                                    </InputLabel>
+                                    <TextInput
+                                        type="text"
+                                        value={data.notes}
+                                        onChange={(e) => setData('notes', e.target.value)}
+                                        placeholder="Ghi chú thêm (tùy chọn)..."
+                                        className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Thời gian bảo hành (1 tháng - 10 năm) */}
+                            <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3">
+                                <InputLabel className="text-xs font-bold uppercase text-slate-700">
+                                    Thời gian bảo hành (1 tháng – 10 năm / 120 tháng) <span className="text-red-500">*</span>
+                                </InputLabel>
+                                <div className="flex flex-wrap gap-2">
+                                    {WARRANTY_PRESETS.map((p) => (
+                                        <button
+                                            key={p.months}
+                                            type="button"
+                                            onClick={() => setData('warranty_months', p.months)}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                                                Number(data.warranty_months) === p.months
+                                                    ? 'bg-brand-blue text-white border-brand-blue'
+                                                    : 'bg-white text-slate-700 border-slate-200 hover:border-brand-blue'
+                                            }`}
+                                        >
+                                            {p.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3 pt-1">
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={120}
+                                        required
+                                        value={data.warranty_months}
+                                        onChange={(e) => setData('warranty_months', Math.min(120, Math.max(1, parseInt(e.target.value || '1', 10))))}
+                                        className="w-28 px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold text-center bg-white"
+                                    />
+                                    <span className="text-sm text-slate-600">
+                                        tháng · Hết hạn dự kiến: <strong className="text-emerald-700">{previewExpiresAt}</strong>
+                                    </span>
+                                </div>
+                                <InputError message={errors.warranty_months} className="mt-1" />
+                            </div>
+
+                            <div className="flex justify-end pt-2 border-t border-slate-100">
                                 <button
-                                    key={p.months}
-                                    type="button"
-                                    onClick={() => setData('warranty_months', p.months)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                                        Number(data.warranty_months) === p.months
-                                            ? 'bg-brand-blue text-white border-brand-blue'
-                                            : 'bg-white text-slate-700 border-slate-200 hover:border-brand-blue'
-                                    }`}
+                                    type="submit"
+                                    disabled={processing}
+                                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 disabled:opacity-50"
                                 >
-                                    {p.label}
+                                    <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                                    {processing ? 'Đang lưu...' : 'Xác nhận xuất kho & Lưu Serial bảo hành'}
                                 </button>
-                            ))}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <input
-                                type="number"
-                                min={1}
-                                max={120}
-                                required
-                                value={data.warranty_months}
-                                onChange={(e) => setData('warranty_months', Math.min(120, Math.max(1, parseInt(e.target.value || '1', 10))))}
-                                className="w-28 px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold text-center bg-white"
-                            />
-                            <span className="text-sm text-slate-600">
-                                tháng · Hết hạn dự kiến: <strong className="text-emerald-700">{previewExpiresAt}</strong>
-                            </span>
-                        </div>
-                        <InputError message={errors.warranty_months} className="mt-1" />
-                    </div>
-
-                    <div className="flex justify-end pt-2 border-t border-slate-100">
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 disabled:opacity-50"
-                        >
-                            <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                            {processing ? 'Đang lưu...' : 'Xác nhận xuất kho & Lưu Serial bảo hành'}
-                        </button>
-                    </div>
+                            </div>
+                        </>
+                    )}
                 </form>
 
                 {/* Danh sách Serial bảo hành */}

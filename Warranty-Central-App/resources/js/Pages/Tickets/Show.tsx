@@ -16,7 +16,7 @@ import Swal from 'sweetalert2';
 import { isOnsiteTicketType } from '@/utils/ticketTypes';
 import { formatCurrency } from '@/utils/format';
 
-type TabKey = 'device' | 'customer' | 'management' | 'parts' | 'images' | 'onsite' | 'log';
+type TabKey = 'device' | 'customer' | 'management' | 'parts' | 'images' | 'completion' | 'payment' | 'onsite' | 'log';
 
 const ONSITE_STATUS_CONFIG: Record<string, { label: string; icon: string; className: string }> = {
     scheduled: { label: 'Chờ chốt đơn', icon: 'pending_actions', className: 'bg-amber-50 border-amber-300 text-amber-800' },
@@ -44,6 +44,26 @@ const TICKET_STATUS_OPTIONS = [
     { value: 'returned', label: 'Đã trả' },
     { value: 'cancelled', label: 'Hủy đơn' },
 ];
+
+const STATUS_LABELS: Record<string, string> = {
+    pending: 'Tiếp nhận',
+    diagnosing: 'Kiểm tra',
+    waiting_for_parts: 'Chờ linh kiện',
+    repairing: 'Sửa chữa',
+    testing: 'Kiểm thử',
+    completed: 'Hoàn thành',
+    returned: 'Đã trả',
+    cancelled: 'Đã hủy',
+};
+
+const NEXT_STATUS_MAP: Record<string, string> = {
+    pending: 'diagnosing',
+    diagnosing: 'repairing',
+    waiting_for_parts: 'repairing',
+    repairing: 'completed',
+    testing: 'completed',
+    completed: 'returned',
+};
 
 const STATUS_CONFIRM_TEXTS: Record<string, string> = {
     pending: 'Chuyển đơn về trạng thái "Tiếp nhận"?',
@@ -82,6 +102,12 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
 
     // Add part modal state
     const [isAddPartModalOpen, setIsAddPartModalOpen] = useState(false);
+
+    // Complete tab state (media URL/file)
+    const [completionMediaUrl, setCompletionMediaUrl] = useState<string>(ticket.completion_media_url || '');
+    const [completionMediaFile, setCompletionMediaFile] = useState<File | null>(null);
+    const [completionNote, setCompletionNote] = useState('');
+    const [completingSubmit, setCompletingSubmit] = useState(false);
 
     const [messages, setMessages] = useState<any[]>(ticket.messages || []);
     const [chatInput, setChatInput] = useState('');
@@ -270,6 +296,38 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
         });
     };
 
+    const submitCompletion = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (ticket.status !== 'completed') {
+            toast.error('Chỉ được phép chỉnh sửa khi phiếu đang ở trạng thái Hoàn thành.');
+            return;
+        }
+        setCompletingSubmit(true);
+        router.post(
+            route('tickets.updateCompletion', ticket.id),
+            {
+                _method: 'put',
+                completion_media_url: completionMediaUrl || '',
+                completion_media_file: completionMediaFile || undefined,
+                note: completionNote || undefined,
+            },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Đã lưu thông tin hoàn thành thiết bị!');
+                    setCompletionMediaFile(null);
+                    setCompletionNote('');
+                },
+                onError: (errs) => {
+                    const first = Object.values(errs || {})[0];
+                    toast.error(typeof first === 'string' ? first : 'Không thể lưu thông tin hoàn thành.');
+                },
+                onFinish: () => setCompletingSubmit(false),
+            }
+        );
+    };
+
     const handleRemovePart = (partId: number) => {
         Swal.fire({
             title: 'Xác nhận xóa',
@@ -308,6 +366,8 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
             icon: 'photo_library',
             badge: ticket.received_images?.length > 0 ? ticket.received_images.length : undefined
         },
+        { key: 'completion', label: 'Hoàn thành & Bàn giao', icon: 'task_alt' },
+        { key: 'payment', label: 'Thanh toán & Hẹn trả', icon: 'payments' },
         ...(isOnsiteTicketType(ticket.type) ? [{
             key: 'onsite' as TabKey,
             label: 'Lịch hẹn tại nhà',
@@ -351,13 +411,40 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                             In phiếu
                         </button>
                         {canUpdateStatus && ticket.status !== 'returned' && ticket.status !== 'cancelled' && (
-                            <div className="w-full sm:w-60">
-                                <SelectInput 
-                                    options={TICKET_STATUS_OPTIONS}
-                                    value={ticket.status}
-                                    onChange={(val) => updateStatus(String(val))}
-                                    placeholder="Cập nhật trạng thái..."
-                                />
+                            <div className="flex flex-wrap items-center gap-2">
+                                {NEXT_STATUS_MAP[ticket.status] && (
+                                    <button
+                                        type="button"
+                                        onClick={() => updateStatus(NEXT_STATUS_MAP[ticket.status])}
+                                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-blue text-white hover:opacity-90 transition-all shadow-sm font-bold text-sm"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                                        <span>Chuyển sang: {STATUS_LABELS[NEXT_STATUS_MAP[ticket.status]] || NEXT_STATUS_MAP[ticket.status]}</span>
+                                    </button>
+                                )}
+                                {ticket.status === 'diagnosing' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => updateStatus('waiting_for_parts')}
+                                        className="px-3.5 py-2 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 font-semibold text-xs"
+                                    >
+                                        Chờ linh kiện
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => updateStatus('cancelled')}
+                                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-semibold text-sm"
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">cancel</span>
+                                    <span>Hủy ticket (Trả khách)</span>
+                                </button>
+                            </div>
+                        )}
+                        {ticket.status === 'cancelled' && (
+                            <div className="text-xs text-rose-700 font-bold flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 rounded-lg border border-rose-200 shadow-2xs">
+                                <span className="material-symbols-outlined text-[16px] text-rose-600">cancel</span>
+                                <span>Đã hủy — Trả khách</span>
                             </div>
                         )}
                         {!canUpdateStatus && ticket.status !== 'returned' && ticket.status !== 'cancelled' && (
@@ -455,6 +542,188 @@ export default function Show({ ticket, availableParts, availableUsers, auth }: P
                                             </span>
                                             <p className="text-neutral-800 leading-relaxed text-sm whitespace-pre-wrap">{ticket.condition_received || 'Không có ghi chú đặc biệt'}</p>
                                         </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB HOÀN THÀNH & BÀN GIAO */}
+                        {activeTab === 'completion' && (
+                            <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
+                                <div className="border-b border-neutral-200 p-5 bg-neutral-50/60 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-lg bg-white border border-neutral-200 flex items-center justify-center text-neutral-800 shadow-sm">
+                                            <span className="material-symbols-outlined text-[22px]">task_alt</span>
+                                        </div>
+                                        <div>
+                                            <h3 className="font-bold text-neutral-900 text-lg">Hoàn thành &amp; Bàn giao trả máy</h3>
+                                            <p className="text-xs text-neutral-500">Cập nhật ảnh/video trạng thái hoàn thành cho khách xem, theo dõi thanh toán và lịch hẹn nhận máy.</p>
+                                        </div>
+                                    </div>
+                                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${ticket.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                                        {ticket.payment_status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                                        {ticket.payment_method ? ` (${ticket.payment_method === 'bank_transfer' ? 'Chuyển khoản QR' : ticket.payment_method})` : ''}
+                                    </span>
+                                </div>
+
+                                <div className="p-6 space-y-6">
+                                    {ticket.status !== 'completed' && (
+                                        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
+                                            <span className="material-symbols-outlined text-[18px]">lock</span>
+                                            <span>Chỉ được phép thêm / chỉnh sửa dữ liệu hoàn thành khi phiếu đang ở trạng thái <b>Hoàn thành</b>.</span>
+                                        </div>
+                                    )}
+
+                                    <form onSubmit={submitCompletion} className="space-y-4">
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+                                                URL ảnh / video trạng thái hoàn thành (src)
+                                            </label>
+                                            <input
+                                                type="text"
+                                                disabled={ticket.status !== 'completed' || !canUpdateStatus}
+                                                value={completionMediaUrl}
+                                                onChange={(e) => setCompletionMediaUrl(e.target.value)}
+                                                placeholder="https://... (hoặc tải file bên dưới)"
+                                                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm disabled:bg-slate-100 disabled:text-slate-500"
+                                            />
+                                            {ticket.completion_media_url && (
+                                                <div className="mt-2">
+                                                    <a href={ticket.completion_media_url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-700 hover:underline break-all">
+                                                        Xem liên kết hiện tại: {ticket.completion_media_url}
+                                                    </a>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+                                                Hoặc tải lên ảnh / video từ máy (tối đa 20MB)
+                                            </label>
+                                            <input
+                                                type="file"
+                                                disabled={ticket.status !== 'completed' || !canUpdateStatus}
+                                                accept="image/*,video/mp4,video/quicktime"
+                                                onChange={(e) => setCompletionMediaFile(e.target.files?.[0] || null)}
+                                                className="w-full text-sm text-slate-600 disabled:opacity-50"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">Ghi chú hoàn thành</label>
+                                            <textarea
+                                                rows={2}
+                                                disabled={ticket.status !== 'completed' || !canUpdateStatus}
+                                                value={completionNote}
+                                                onChange={(e) => setCompletionNote(e.target.value)}
+                                                placeholder="VD: Đã test full chức năng, pin ổn định..."
+                                                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm disabled:bg-slate-100 disabled:text-slate-500"
+                                            />
+                                        </div>
+
+                                        {ticket.status === 'completed' && canUpdateStatus && (
+                                            <div className="flex justify-end">
+                                                <button type="submit" disabled={completingSubmit} className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50">
+                                                    {completingSubmit ? 'Đang lưu...' : 'Lưu thông tin hoàn thành'}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </form>
+
+                                    <div className="bg-blue-50/60 rounded-xl p-4 border border-blue-200">
+                                        <div className="text-xs font-bold uppercase text-blue-900 mb-1.5">Hình thức &amp; Lịch nhận lại máy của khách</div>
+                                        {ticket.return_method ? (
+                                            <div className="text-sm space-y-1">
+                                                <div className="font-bold text-slate-900">
+                                                    {ticket.return_method === 'shipping' ? 'Đặt ship giao tận nơi' : 'Nhận tại trung tâm bảo hành'}
+                                                </div>
+                                                {ticket.return_scheduled_at && (
+                                                    <div className="text-xs text-blue-700 font-semibold">
+                                                        Thời gian hẹn: {dayjs(ticket.return_scheduled_at).format('HH:mm - DD/MM/YYYY')}
+                                                    </div>
+                                                )}
+                                                {ticket.return_address && (
+                                                    <div className="text-xs text-slate-600">Địa chỉ giao: {ticket.return_address}</div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-slate-500">Khách hàng chưa chọn lịch nhận lại máy trên Website.</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB THANH TOÁN & HẸN TRẢ */}
+                        {activeTab === 'payment' && (
+                            <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
+                                <div className="border-b border-neutral-200 p-5 bg-neutral-50/60 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-lg bg-white border border-neutral-200 flex items-center justify-center text-neutral-800 shadow-sm">
+                                            <span className="material-symbols-outlined text-[22px]">payments</span>
+                                        </div>
+                                        <div>
+                                            <h3 className="font-bold text-neutral-900 text-lg">Thông tin Thanh toán &amp; Thời gian hẹn trả</h3>
+                                            <p className="text-xs text-neutral-500">Theo dõi trạng thái thanh toán, phương thức thanh toán và lịch hẹn trả máy cho khách.</p>
+                                        </div>
+                                    </div>
+                                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${ticket.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                                        {ticket.payment_status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                                    </span>
+                                </div>
+
+                                <div className="p-6 space-y-5">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200">
+                                            <div className="text-[11px] font-bold uppercase text-neutral-500 mb-1">Trạng thái thanh toán</div>
+                                            <div className={`text-base font-bold ${ticket.payment_status === 'paid' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                                                {ticket.payment_status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                                            </div>
+                                            <div className="text-xs text-neutral-500 mt-1">
+                                                Chi phí thực tế: <strong className="text-neutral-900">{formatCurrency(Number(ticket.actual_cost || ticket.estimated_cost || 0))}</strong>
+                                            </div>
+                                        </div>
+
+                                        {ticket.payment_status === 'paid' && (
+                                            <>
+                                                <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                                                    <div className="text-[11px] font-bold uppercase text-emerald-800 mb-1">Phương thức thanh toán</div>
+                                                    <div className="text-base font-bold text-slate-900">
+                                                        {ticket.payment_method === 'bank_transfer'
+                                                            ? 'Chuyển khoản QR (SePay)'
+                                                            : ticket.payment_method === 'cash'
+                                                            ? 'Tiền mặt tại quầy'
+                                                            : ticket.payment_method === 'card'
+                                                            ? 'Quẹt thẻ'
+                                                            : ticket.payment_method || 'Đã thu tiền'}
+                                                    </div>
+                                                    {ticket.paid_at && (
+                                                        <div className="text-xs text-emerald-700 mt-1">
+                                                            Lúc: {dayjs(ticket.paid_at).format('HH:mm - DD/MM/YYYY')}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-200">
+                                                    <div className="text-[11px] font-bold uppercase text-blue-800 mb-1">Thời gian hẹn trả máy</div>
+                                                    {ticket.return_scheduled_at ? (
+                                                        <>
+                                                            <div className="text-base font-bold text-blue-900">
+                                                                {dayjs(ticket.return_scheduled_at).format('HH:mm - DD/MM/YYYY')}
+                                                            </div>
+                                                            <div className="text-xs text-blue-700 font-medium mt-1">
+                                                                {ticket.return_method === 'shipping' ? 'Đặt ship giao tận nơi' : 'Nhận tại trung tâm bảo hành'}
+                                                            </div>
+                                                            {ticket.return_address && (
+                                                                <div className="text-xs text-slate-600 mt-0.5">Đ/C: {ticket.return_address}</div>
+                                                            )}
+                                                        </>
+                                                    ) : (
+                                                        <div className="text-xs text-slate-500 mt-1">Khách chưa chọn lịch hẹn trả máy</div>
+                                                    )}
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
                             </div>

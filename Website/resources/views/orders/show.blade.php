@@ -80,7 +80,7 @@
             {{-- Order Action Buttons (Switch COD -> QR & Cancel Order) --}}
             @if($status !== 'cancelled')
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
-                    @if($paymentMethod === 'cod' && $paymentStatus !== 'paid')
+                    @if($paymentMethod === 'cod' && $paymentStatus !== 'paid' && !empty($bankTransferEnabled))
                         <form action="{{ route('orders.switch-to-qr', $order['order_code']) }}" method="post" style="margin:0;">
                             @csrf
                             <button type="submit" class="btn" style="padding:10px 18px;font-size:13.5px;">
@@ -117,35 +117,78 @@
                         <div>Nội dung chuyển khoản: <b style="font-family:monospace;color:#2563eb;font-size:15px;">{{ $order['order_code'] }}</b></div>
                         <div style="margin-top:6px;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:13px;font-weight:600;width:fit-content;">
                             <span style="width:14px;height:14px;border:2px solid #93c5fd;border-top-color:#1d4ed8;border-radius:50%;display:inline-block;animation:wcSpin 0.8s linear infinite;"></span>
-                            <span>Đang chờ thanh toán — tự động cập nhật mỗi 3 giây...</span>
+                            <span>Đang chờ thanh toán — tự động cập nhật tức thì qua WebSocket...</span>
                         </div>
                     </div>
                 </div>
                 <style>@keyframes wcSpin{to{transform:rotate(360deg);}}</style>
+                <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
                 <script>
                     (function(){
                         var rawExpires = {!! !empty($order['qr_expires_at']) ? json_encode($order['qr_expires_at']) : 'null' !!};
                         var expiresAt = rawExpires ? new Date(rawExpires).getTime() : (Date.now() + 15 * 60 * 1000);
                         var el = document.getElementById('qrCountdown');
+                        var expired = false;
                         function tick() {
                             var diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
                             var m = String(Math.floor(diff / 60)).padStart(2, '0');
                             var s = String(diff % 60).padStart(2, '0');
                             if (el) el.textContent = m + ':' + s;
-                            if (diff === 0 && document.getElementById('qrCountdownWrap')) {
-                                document.getElementById('qrCountdownWrap').innerHTML = '<span style="color:#dc2626;">Phiên QR đã hết hạn (15 phút) — Vui lòng tải lại trang.</span>';
+                            if (diff === 0 && !expired) {
+                                expired = true;
+                                if (document.getElementById('qrCountdownWrap')) {
+                                    document.getElementById('qrCountdownWrap').innerHTML = '<span style="color:#dc2626;">Phiên QR đã hết hạn (15 phút) — Vui lòng tải lại trang.</span>';
+                                }
                             }
                         }
                         tick();
                         setInterval(tick, 1000);
+
                         var currentStatus = {!! json_encode($paymentStatus) !!};
                         var currentPaid = {{ (float) ($order['paid_amount'] ?? 0) }};
+                        var orderCode = {!! json_encode($order['order_code']) !!};
+                        var wsConnected = false;
+
+                        function handleStatusUpdate(d) {
+                            if (d && (d.payment_status === 'paid' || d.payment_status !== currentStatus || Number(d.paid_amount || 0) !== currentPaid)) {
+                                window.location.reload();
+                            }
+                        }
+
+                        // 1. Kết nối Laravel Reverb WebSocket (0 request polling khi WS đang hoạt động)
+                        if (typeof Pusher !== 'undefined') {
+                            try {
+                                var reverbCfg = @json(config('storefront.reverb'));
+                                var useTls = (reverbCfg.scheme || 'http') === 'https';
+                                var wsHost = window.location.hostname || reverbCfg.host || '127.0.0.1';
+                                var pusher = new Pusher(reverbCfg.key || 'secret', {
+                                    wsHost: wsHost,
+                                    wsPort: reverbCfg.port || 8080,
+                                    wssPort: reverbCfg.port || 8080,
+                                    forceTLS: useTls,
+                                    enabledTransports: ['ws', 'wss'],
+                                    disableStats: true,
+                                    cluster: 'mt1'
+                                });
+                                pusher.connection.bind('connected', function() { wsConnected = true; });
+                                pusher.connection.bind('disconnected', function() { wsConnected = false; });
+                                pusher.connection.bind('error', function() { wsConnected = false; });
+
+                                var channel = pusher.subscribe('order.' + orderCode);
+                                channel.bind('payment.updated', handleStatusUpdate);
+                            } catch (e) {
+                                wsConnected = false;
+                            }
+                        }
+
+                        // 2. Fallback nhẹ (15s/lần) chỉ chạy khi WS mất kết nối, tab đang mở và chưa hết 15 phút
                         setInterval(function(){
+                            if (wsConnected || expired || document.hidden) return;
                             fetch({!! json_encode(route('orders.payment-status', $order['order_code'])) !!}, { headers: { 'Accept': 'application/json' } })
                                 .then(function(r){ return r.json(); })
-                                .then(function(d){ if (d && (d.payment_status === 'paid' || d.payment_status !== currentStatus || Number(d.paid_amount || 0) !== currentPaid)) { window.location.reload(); } })
+                                .then(handleStatusUpdate)
                                 .catch(function(){});
-                        }, 3000);
+                        }, 15000);
                     })();
                 </script>
             @endif

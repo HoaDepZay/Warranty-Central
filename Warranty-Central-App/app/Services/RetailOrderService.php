@@ -134,6 +134,9 @@ class RetailOrderService
                         ->where('status', 'available')
                         ->whereIn('id', $requestedSerialIds)
                         ->lockForUpdate()->get();
+                    if ($serials->count() !== count(array_unique($requestedSerialIds))) {
+                        throw new Exception("Một hoặc nhiều Serial đã được bán hoặc không còn khả dụng tại kho.");
+                    }
                     foreach ($serials as $serial) {
                         $detail->serials()->attach($serial->id, [
                             'warranty_started_at' => $warrantyMonths ? now() : null,
@@ -175,7 +178,7 @@ class RetailOrderService
             ]);
 
             return $order;
-        });
+        }, 3);
     }
 
     public function cancelOrder(Order $order): void

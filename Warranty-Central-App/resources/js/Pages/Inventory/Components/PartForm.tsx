@@ -29,7 +29,7 @@ export default function PartForm({
     const [showSupplierModal, setShowSupplierModal] = useState(false);
 
     return (
-        <div className="max-w-7xl mx-auto flex flex-col gap-section-gap">
+        <div className="w-full max-w-[1680px] mx-auto flex flex-col gap-section-gap">
             <QuickAddModal 
                 show={showBrandModal} 
                 onClose={() => setShowBrandModal(false)} 
@@ -98,8 +98,8 @@ export default function PartForm({
                 </div>
             </div>
 
-            <form onSubmit={onSubmit} className="flex flex-col lg:flex-row gap-6 items-start">
-                <div className="flex-1 w-full flex flex-col gap-6">
+            <form onSubmit={onSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div className="xl:col-span-8 flex flex-col gap-6">
                     <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-5">
                         <h3 className="font-headline-md text-[18px] text-on-surface border-b border-surface-border pb-3">Thông tin chung</h3>
                         
@@ -131,105 +131,58 @@ export default function PartForm({
                             </div>
                         </div>
 
-                        <div>
-                            <label className="block font-label-md text-label-md text-secondary mb-1">Mô tả</label>
-                            <textarea 
-                                value={data.description}
-                                onChange={e => setData('description', e.target.value)}
-                                className="w-full px-3 py-2 border border-surface-border rounded bg-surface focus:border-primary outline-none"
-                                rows={4}
-                            ></textarea>
-                            {errors.description && <div className="text-error-rose text-sm mt-1">{errors.description}</div>}
-                        </div>
-
-                        <div>
-                            <label htmlFor="item_type" className="block font-label-md text-label-md text-secondary mb-1">Nhóm hàng *</label>
-                            <select id="item_type" value={data.item_type} onChange={e => setData('item_type', e.target.value)} className="w-full px-3 py-2 border border-surface-border rounded bg-surface">
-                                <option value="component">Linh kiện</option><option value="device">Thiết bị</option><option value="accessory">Phụ kiện</option><option value="other">Khác</option>
-                            </select>
-                            {errors.item_type && <div className="text-error-rose text-sm mt-1">{errors.item_type}</div>}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label htmlFor="item_type" className="block font-label-md text-label-md text-secondary mb-1">Nhóm hàng *</label>
+                                <SelectInput
+                                    value={data.item_type}
+                                    onChange={val => setData('item_type', val.toString())}
+                                    options={[
+                                        { value: 'component', label: 'Linh kiện' },
+                                        { value: 'device', label: 'Thiết bị' },
+                                        { value: 'accessory', label: 'Phụ kiện' },
+                                        { value: 'other', label: 'Khác' },
+                                    ]}
+                                />
+                                {errors.item_type && <div className="text-error-rose text-sm mt-1">{errors.item_type}</div>}
+                            </div>
+                            <div>
+                                <label htmlFor="warranty_months" className="block font-label-md text-label-md text-secondary mb-1">Bảo hành (tháng)</label>
+                                <input id="warranty_months" type="number" min="0" max="1200" value={data.warranty_months} onChange={e => setData('warranty_months', e.target.value)} className="w-full px-3 py-2 border border-surface-border rounded bg-surface focus:border-primary outline-none" />
+                                {errors.warranty_months && <div className="text-error-rose text-sm mt-1">{errors.warranty_months}</div>}
+                            </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded">
+                            <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded bg-surface hover:bg-surface-variant transition-colors">
                                 <input type="checkbox" checked={Boolean(data.is_sellable)} onChange={e => setData('is_sellable', e.target.checked)} className="rounded border-surface-border text-primary w-5 h-5" />
-                                <span>Cho phép bán</span>
+                                <span className="font-medium text-on-surface">Cho phép bán</span>
                             </label>
-                            <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded">
+                            <label className="flex items-center gap-3 cursor-pointer p-3 border border-surface-border rounded bg-surface hover:bg-surface-variant transition-colors">
                                 <input type="checkbox" checked={Boolean(data.is_repairable)} onChange={e => setData('is_repairable', e.target.checked)} className="rounded border-surface-border text-primary w-5 h-5" />
-                                <span>Dùng trong sửa chữa</span>
+                                <span className="font-medium text-on-surface">Dùng trong sửa chữa</span>
                             </label>
                         </div>
                         {errors.is_sellable && <div className="text-error-rose text-sm">{errors.is_sellable}</div>}
                         {errors.is_repairable && <div className="text-error-rose text-sm">{errors.is_repairable}</div>}
 
-                        <div>
-                            <label htmlFor="warranty_months" className="block font-label-md text-label-md text-secondary mb-1">Bảo hành (tháng)</label>
-                            <input id="warranty_months" type="number" min="0" max="1200" value={data.warranty_months} onChange={e => setData('warranty_months', e.target.value)} className="w-full px-3 py-2 border border-surface-border rounded bg-surface" />
-                            {errors.warranty_months && <div className="text-error-rose text-sm mt-1">{errors.warranty_months}</div>}
-                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label className="block font-label-md text-label-md text-secondary mb-1">Mô tả</label>
+                                <textarea 
+                                    value={data.description}
+                                    onChange={e => setData('description', e.target.value)}
+                                    className="w-full px-3 py-2 border border-surface-border rounded bg-surface focus:border-primary outline-none"
+                                    rows={6}
+                                ></textarea>
+                                {errors.description && <div className="text-error-rose text-sm mt-1">{errors.description}</div>}
+                            </div>
 
-                        <div>
-                            <label htmlFor="specifications" className="block font-label-md text-label-md text-secondary mb-1">Thông số kỹ thuật (JSON)</label>
-                            <textarea id="specifications" rows={5} value={data.specifications} onChange={e => setData('specifications', e.target.value)} placeholder={'{\n  "CPU": "...",\n  "RAM": "..."\n}'} className="w-full px-3 py-2 border border-surface-border rounded bg-surface font-mono text-sm" />
-                            {errors.specifications && <div className="text-error-rose text-sm mt-1">Nhập JSON hợp lệ, tối đa 10.000 ký tự.</div>}
-                        </div>
-                    </div>
-
-                    <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-5">
-                        <h3 className="font-headline-md text-[18px] text-on-surface border-b border-surface-border pb-3">Hình ảnh linh kiện</h3>
-                        <div>
-                            {mode === 'edit' && part?.images && part.images.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mb-4">
-                                    {part.images.filter((img: any) => !data.deleted_images?.includes(img.id)).map((img: any) => (
-                                        <div key={img.id} className="relative w-24 h-24 border border-surface-border rounded overflow-hidden">
-                                            <img src={img.image_url} alt="Current" className="w-full h-full object-cover" />
-                                            {img.is_primary && (
-                                                <span className="absolute top-1 left-1 bg-primary text-on-primary text-[10px] px-1 rounded">Ảnh đại diện</span>
-                                            )}
-                                            <button type="button" onClick={() => {
-                                                setData('deleted_images', [...(data.deleted_images || []), img.id]);
-                                            }} className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-error-rose">
-                                                <span className="material-symbols-outlined text-[14px]">close</span>
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            {data.images?.length > 0 && (
-                                <div className={`flex flex-wrap gap-2 mb-4 ${mode === 'edit' ? 'border-t border-surface-border pt-4 mt-2' : ''}`}>
-                                    {mode === 'edit' && <p className="w-full text-sm text-secondary font-medium mb-1">Ảnh mới thêm:</p>}
-                                    {data.images.map((file: File, idx: number) => (
-                                        <div key={idx} className="relative w-24 h-24 border border-surface-border rounded overflow-hidden">
-                                            <img src={URL.createObjectURL(file)} alt="preview" className="w-full h-full object-cover" />
-                                            {mode === 'create' && idx === 0 && (
-                                                <span className="absolute top-1 left-1 bg-primary text-on-primary text-[10px] px-1 rounded">Ảnh đại diện</span>
-                                            )}
-                                            <button type="button" onClick={() => {
-                                                const newImages = [...data.images];
-                                                newImages.splice(idx, 1);
-                                                setData('images', newImages);
-                                            }} className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-error-rose">
-                                                <span className="material-symbols-outlined text-[14px]">close</span>
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            <input 
-                                type="file" 
-                                accept="image/*"
-                                multiple
-                                onChange={e => {
-                                    if (e.target.files) {
-                                        setData('images', [...(data.images || []), ...Array.from(e.target.files)]);
-                                    }
-                                }}
-                                className="w-full px-3 py-2 border border-surface-border rounded bg-surface focus:border-primary outline-none file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
-                            />
-                            {errors.images && <div className="text-error-rose text-sm mt-1">{errors.images}</div>}
+                            <div>
+                                <label htmlFor="specifications" className="block font-label-md text-label-md text-secondary mb-1">Thông số kỹ thuật (JSON)</label>
+                                <textarea id="specifications" rows={6} value={data.specifications} onChange={e => setData('specifications', e.target.value)} placeholder={'{\n  "CPU": "...",\n  "RAM": "..."\n}'} className="w-full px-3 py-2 border border-surface-border rounded bg-surface focus:border-primary outline-none font-mono text-sm" />
+                                {errors.specifications && <div className="text-error-rose text-sm mt-1">Nhập JSON hợp lệ, tối đa 10.000 ký tự.</div>}
+                            </div>
                         </div>
                     </div>
 
@@ -408,7 +361,7 @@ export default function PartForm({
                     </div>
                 </div>
 
-                <div className="w-full lg:w-[400px] flex flex-col gap-6 shrink-0">
+                <div className="xl:col-span-4 w-full flex flex-col gap-6 xl:sticky xl:top-6">
                     <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-4">
                         <h3 className="font-headline-md text-[18px] text-on-surface border-b border-surface-border pb-3">Trạng thái & Quản lý</h3>
                         
@@ -514,6 +467,63 @@ export default function PartForm({
                                 </button>
                             </div>
                             {errors.supplier_id && <div className="text-error-rose text-sm mt-1">{errors.supplier_id}</div>}
+                        </div>
+                    </div>
+
+                    <div className="bg-surface-container-lowest border border-surface-border rounded-lg p-6 flex flex-col gap-5">
+                        <h3 className="font-headline-md text-[18px] text-on-surface border-b border-surface-border pb-3">Hình ảnh linh kiện</h3>
+                        <div>
+                            {mode === 'edit' && part?.images && part.images.length > 0 && (
+                                <div className="flex flex-wrap gap-2 mb-4">
+                                    {part.images.filter((img: any) => !data.deleted_images?.includes(img.id)).map((img: any) => (
+                                        <div key={img.id} className="relative w-24 h-24 border border-surface-border rounded overflow-hidden">
+                                            <img src={img.image_url} alt="Current" className="w-full h-full object-cover" />
+                                            {img.is_primary && (
+                                                <span className="absolute top-1 left-1 bg-primary text-on-primary text-[10px] px-1 rounded">Ảnh đại diện</span>
+                                            )}
+                                            <button type="button" onClick={() => {
+                                                setData('deleted_images', [...(data.deleted_images || []), img.id]);
+                                            }} className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-error-rose">
+                                                <span className="material-symbols-outlined text-[14px]">close</span>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {data.images?.length > 0 && (
+                                <div className={`flex flex-wrap gap-2 mb-4 ${mode === 'edit' ? 'border-t border-surface-border pt-4 mt-2' : ''}`}>
+                                    {mode === 'edit' && <p className="w-full text-sm text-secondary font-medium mb-1">Ảnh mới thêm:</p>}
+                                    {data.images.map((file: File, idx: number) => (
+                                        <div key={idx} className="relative w-24 h-24 border border-surface-border rounded overflow-hidden">
+                                            <img src={URL.createObjectURL(file)} alt="preview" className="w-full h-full object-cover" />
+                                            {mode === 'create' && idx === 0 && (
+                                                <span className="absolute top-1 left-1 bg-primary text-on-primary text-[10px] px-1 rounded">Ảnh đại diện</span>
+                                            )}
+                                            <button type="button" onClick={() => {
+                                                const newImages = [...data.images];
+                                                newImages.splice(idx, 1);
+                                                setData('images', newImages);
+                                            }} className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-error-rose">
+                                                <span className="material-symbols-outlined text-[14px]">close</span>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <input 
+                                type="file" 
+                                accept="image/*" 
+                                multiple
+                                onChange={e => {
+                                    if (e.target.files) {
+                                        setData('images', [...(data.images || []), ...Array.from(e.target.files)]);
+                                    }
+                                }}
+                                className="w-full px-3 py-2 border border-surface-border rounded bg-surface focus:border-primary outline-none file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                            />
+                            {errors.images && <div className="text-error-rose text-sm mt-1">{errors.images}</div>}
                         </div>
                     </div>
                 </div>
