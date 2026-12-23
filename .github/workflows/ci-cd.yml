@@ -111,13 +111,17 @@ jobs:
             docker exec warranty_website php artisan optimize:clear
             docker exec warranty_website php artisan optimize
 
+            HEALTH_OK=0
             for i in $(seq 1 15); do
               if curl -fsS http://127.0.0.1:8085/up >/dev/null && curl -fsS http://127.0.0.1:8010/up >/dev/null; then
                 echo "Healthcheck passed for both Admin & Website!"
-                exit 0
+                HEALTH_OK=1
+                break
               fi
               sleep 2
             done
-            echo "Healthcheck failed!"
-            exit 1
+            if [ "$HEALTH_OK" -ne 1 ]; then
+              echo "Healthcheck failed!"
+              exit 1
+            fi
           EOF
